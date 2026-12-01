@@ -141,7 +141,26 @@ t.de.aud.forEach((p, i) => (p[2] = t.en.aud[i][2]));
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const lux = (cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="lb${cls}" cx="38%" cy="30%" r="78%"><stop offset="0%" stop-color="#FFF6CF"/><stop offset="34%" stop-color="#FFD45E"/><stop offset="100%" stop-color="#FF9A1F"/></radialGradient><radialGradient id="lh${cls}" cx="50%" cy="50%" r="50%"><stop offset="55%" stop-color="#FFC24A" stop-opacity=".42"/><stop offset="100%" stop-color="#FFC24A" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="35" r="30" fill="url(#lh${cls})"/><path d="M32 3.5 L33.7 9.3 L39.5 11 L33.7 12.7 L32 18.5 L30.3 12.7 L24.5 11 L30.3 9.3 Z" fill="#FFC23D"/><circle cx="32" cy="35" r="19" fill="url(#lb${cls})" stroke="#E8860F" stroke-opacity=".35" stroke-width=".8"/><ellipse cx="24.5" cy="26.5" rx="5.2" ry="3" fill="#fff" opacity=".5" transform="rotate(-32 24.5 26.5)"/><ellipse cx="22.4" cy="40.6" rx="3" ry="1.7" fill="#FF6F4F" opacity=".26"/><ellipse cx="41.6" cy="40.6" rx="3" ry="1.7" fill="#FF6F4F" opacity=".26"/><g fill="#1d1a33"><ellipse cx="25.8" cy="34" rx="2.4" ry="3.3"/><ellipse cx="38.2" cy="34" rx="2.4" ry="3.3"/><circle cx="26.6" cy="32.6" r=".85" fill="#fff"/><circle cx="39" cy="32.6" r=".85" fill="#fff"/></g><path d="M28.8 41 Q32 43.6 35.2 41" fill="none" stroke="#1d1a33" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+// Lux, the little robot that brings the light: the same drawing as in the app (apps/web/src/components/Lux.tsx),
+// standing still. 'answer' carries both faces; the stylesheet shows the happy one when the answer was right.
+type LuxMood = 'idle' | 'happy' | 'cheer' | 'answer';
+const luxArm = (side: -1 | 1, deg: number) => `<rect x="${(side < 0 ? 21 : 43) - 2.5}" y="45.5" width="5" height="9.5" rx="2.5" fill="#6C5CE7" transform="rotate(${deg} ${side < 0 ? 21 : 43} 47)"/>`;
+const luxSmile = '<g fill="none" stroke="#FFE27A" stroke-width="2.4" stroke-linecap="round"><path d="M22.4 29.2 Q25 25 27.6 29.2"/><path d="M36.4 29.2 Q39 25 41.6 29.2"/></g>';
+const luxFace = {
+  idle: '<g fill="#FFE27A"><rect x="22.4" y="23.6" width="5.2" height="7.4" rx="2.6"/><rect x="36.4" y="23.6" width="5.2" height="7.4" rx="2.6"/><circle cx="26" cy="25.6" r=".95" fill="#fff"/><circle cx="40" cy="25.6" r=".95" fill="#fff"/></g><path d="M29.4 34 Q32 36 34.6 34" fill="none" stroke="#FFE27A" stroke-width="1.6" stroke-linecap="round"/>',
+  happy: `${luxSmile}<path d="M28.6 33.4 Q32 37 35.4 33.4" fill="none" stroke="#FFE27A" stroke-width="1.8" stroke-linecap="round"/>`,
+  cheer: `${luxSmile}<path d="M28.2 33 Q32 38.6 35.8 33 Z" fill="#FFE27A" stroke="#FFE27A" stroke-width=".8" stroke-linejoin="round"/>`,
+};
+let luxCount = 0; // gradient ids must be unique within a page
+function lux(cls: string, mood: LuxMood = 'idle'): string {
+  const id = `lux${++luxCount}`;
+  const up = mood === 'cheer'; // arms hang at the sides; when cheering they go up in front of the head
+  const arms = up ? luxArm(-1, 125) + luxArm(1, -125) : luxArm(-1, 40) + luxArm(1, -40);
+  const face = mood === 'answer' ? `<g class="lux-idle">${luxFace.idle}</g><g class="lux-happy">${luxFace.happy}</g>` : luxFace[mood];
+  return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3DEFA"/></linearGradient><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2869"/><stop offset="1" stop-color="#16133A"/></linearGradient><radialGradient id="${id}h" cx="50%" cy="50%" r="50%"><stop offset="40%" stop-color="#FFC24A" stop-opacity=".32"/><stop offset="100%" stop-color="#FFC24A" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#${id}h)"/><g class="lux-body">${up ? '' : arms}<rect x="21" y="43" width="22" height="14" rx="6.5" fill="url(#${id}s)" stroke="#C9C2F0" stroke-width=".9"/><circle cx="32" cy="50.6" r="2.4" fill="#FFC93D"/><line x1="32" y1="13" x2="32" y2="7.6" stroke="#9A90DE" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="6" r="5.4" fill="#FFC93D" opacity=".25"/><circle cx="32" cy="6" r="3.2" fill="#FFC93D"/><circle cx="31" cy="5" r="1" fill="#fff" opacity=".8"/><rect x="9.4" y="23" width="5" height="11" rx="2.5" fill="#6C5CE7"/><rect x="49.6" y="23" width="5" height="11" rx="2.5" fill="#6C5CE7"/><rect x="12" y="12.5" width="40" height="32" rx="14" fill="url(#${id}s)" stroke="#C9C2F0" stroke-width=".9"/><rect x="17" y="18" width="30" height="21" rx="9" fill="url(#${id}f)"/><path d="M21 21.4 Q24 19.6 28 19.8" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="21.4" cy="33.4" rx="2.3" ry="1.3" fill="#FF8FB3" opacity=".55"/><ellipse cx="42.6" cy="33.4" rx="2.3" ry="1.3" fill="#FF8FB3" opacity=".55"/>${up ? arms : ''}${face}</g></svg>`;
+}
+// The app mark: Lux's head on the brand colour (Logo in apps/web/src/components/ui.tsx, and site/icon.svg).
+const logo = '<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lumen-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b6dff"/><stop offset="1" stop-color="#3b2fd0"/></linearGradient><linearGradient id="lumen-logo-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3defa"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lumen-logo)"/><g transform="translate(32 34) scale(1.08) translate(-32 -22.6)"><line x1="32" y1="13" x2="32" y2="7.6" stroke="#cfc8ff" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="6" r="3.4" fill="#ffc93d"/><rect x="9.4" y="23" width="5" height="11" rx="2.5" fill="#d4ccff"/><rect x="49.6" y="23" width="5" height="11" rx="2.5" fill="#d4ccff"/><rect x="12" y="12.5" width="40" height="32" rx="14" fill="url(#lumen-logo-shell)"/><rect x="17" y="18" width="30" height="21" rx="9" fill="#1f1b4d"/><rect x="22.4" y="23.6" width="5.2" height="7.4" rx="2.6" fill="#ffe27a"/><rect x="36.4" y="23.6" width="5.2" height="7.4" rx="2.6" fill="#ffe27a"/><path d="M29.4 34 Q32 36 34.6 34" fill="none" stroke="#ffe27a" stroke-width="1.8" stroke-linecap="round"/></g></svg>';
 
 const icon = (d: string, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const check = icon('<path d="M20 6 9 17l-5-5"/>');
@@ -150,6 +169,7 @@ const gh = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><pat
 
 function page(l: Locale): string {
   const s = t[l];
+  luxCount = 0;
   const legal = ['/app/#/legal/imprint', '/app/#/legal/privacy'];
   const ids = ['for-you', 'subjects', 'how', 'lux', 'open'];
   const jsonLd = {
@@ -186,7 +206,7 @@ function page(l: Locale): string {
 <body>
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="brand" href="${s.self}">${lux('brand-lux')}Lumen</a>
+    <a class="brand" href="${s.self}">${logo}Lumen</a>
     <nav class="nav-links" aria-label="${l === 'de' ? 'Seiten' : 'Sections'}">${s.nav.map((n, i) => `<a href="#${ids[i]}">${esc(n)}</a>`).join('')}</nav>
     <div class="nav-end">
       <a class="btn quiet small lang" href="${s.otherHref}" hreflang="${s.other}" lang="${s.other}">${s.otherLabel}</a>
@@ -215,7 +235,7 @@ function page(l: Locale): string {
         <div class="bar" role="group" aria-label="${esc(s.demo.hint)}">${Array.from({ length: 8 }, (_, i) => `<button class="seg" type="button" aria-pressed="false" aria-label="${i + 1} / 8"></button>`).join('')}</div>
         <p class="count" id="count" aria-live="polite">${esc(s.demo.count(0))}</p>
         <div class="demo-actions"><button class="btn" type="button" id="checkBtn">${esc(s.demo.check)}</button><span class="xp" id="xp">+3 XP</span></div>
-        <div class="feedback" id="fb" role="status">${lux('fb-lux')}<p id="fbText"></p></div>
+        <div class="feedback" id="fb" role="status">${lux('fb-lux', 'answer')}<p id="fbText"></p></div>
       </div>
     </div>
   </div>
@@ -255,7 +275,7 @@ function page(l: Locale): string {
       <ul class="checks">${s.luxList.map(([b, r]) => `<li>${check}<span><b>${esc(b)}</b>${esc(r)}</span></li>`).join('')}</ul>
     </div>
     <div class="chat reveal" aria-label="${l === 'de' ? 'Beispiel-Gespräch mit Lux' : 'Example conversation with Lux'}">
-      ${s.chat.map(([who, m]) => (who === 'lux' ? `<div class="msg lux">${lux('chat-lux')}<span><span class="who">Lux</span>${esc(m)}</span></div>` : `<div class="msg me">${esc(m)}</div>`)).join('\n      ')}
+      ${s.chat.map(([who, m], i) => (who === 'lux' ? `<div class="msg lux">${lux('chat-lux', i === s.chat.length - 1 ? 'happy' : 'idle')}<span><span class="who">Lux</span>${esc(m)}</span></div>` : `<div class="msg me">${esc(m)}</div>`)).join('\n      ')}
     </div>
   </div>
 </section>
@@ -270,7 +290,7 @@ function page(l: Locale): string {
 <section class="final" style="padding-top:0">
   <div class="wrap">
     <div class="box reveal">
-      ${lux('lux-big')}
+      ${lux('lux-big', 'cheer')}
       <h2>${esc(s.finalH)}</h2>
       <p>${esc(s.finalP)}</p>
       <div class="cta-row"><a class="btn primary lg" href="/app/">${esc(s.start)} ${arrow}</a><a class="btn lg" href="${REPO}">${gh} GitHub</a></div>
