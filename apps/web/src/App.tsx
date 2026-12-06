@@ -6,6 +6,7 @@ import { Discover, ReviewScreen, TopicScreen } from './screens/Browse.tsx';
 import { Home } from './screens/Home.tsx';
 import { Onboarding, Welcome } from './screens/Onboarding.tsx';
 import { Profile } from './screens/Profile.tsx';
+import { SettingsScreen } from './screens/Settings.tsx';
 import { Community, ProfileEdit, UserScreen } from './screens/Community.tsx';
 import { Streak } from './screens/Streak.tsx';
 import { Legal } from './screens/Legal.tsx';
@@ -20,18 +21,22 @@ import { setMonitoringContext, trackScreen } from './lib/monitoring.ts';
 const Player = lazy(() => import('./screens/Player.tsx').then((m) => ({ default: m.Player })));
 const PreviewIndex = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewIndex })));
 const PreviewConcept = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewConcept })));
+const PreviewSounds = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewSounds })));
 
 const Loading = () => <main className="loading-screen"><Logo size={36} /></main>;
 
-function useTabs() {
+/**
+ * Four places: learn, the courses, the community (16 and older) and the profile. Reviews
+ * that are due show on the first of them – they are part of learning, not a place of their own.
+ */
+function useTabs(): { id: string; icon: string; label: string; badge?: number }[] {
   const { t, reviewItems, settings } = useApp();
   const { me } = useSocial();
   const due = dueItems(reviewItems, new Date()).length;
   const socialBadge = me.data ? me.data.unseen + me.data.requests : 0;
   return [
-    { id: '', icon: 'learn', label: t('tab.learn') },
+    { id: '', icon: 'learn', label: t('tab.learn'), badge: due },
     { id: 'discover', icon: 'discover', label: t('tab.discover') },
-    { id: 'review', icon: 'review', label: t('tab.review'), badge: due },
     ...(isKid(settings) ? [] : [{ id: 'community', icon: 'trophy', label: t('tab.community'), badge: socialBadge }]),
     { id: 'profile', icon: 'profile', label: t('tab.profile') },
   ];
@@ -45,7 +50,7 @@ function TabBar({ active }: { active: string }) {
       <nav aria-label={t('nav.main')}>
         {tabs.map((tab) => (
           <a key={tab.id} href={href(tab.id)} aria-current={active === tab.id ? 'page' : undefined}>
-            <Icon name={tab.icon} size={22} strokeWidth={active === tab.id ? 2.3 : 1.9} />
+            <Icon name={tab.icon} size={23} strokeWidth={active === tab.id ? 2.3 : 1.9} />
             {tab.label}
             {tab.badge ? <span className="badge" aria-label={`${tab.badge}`}>{tab.badge}</span> : null}
           </a>
@@ -76,10 +81,6 @@ function Sidebar({ active }: { active: string }) {
           <Ring value={minutes / settings.dailyGoal} size={38} stroke={4}>{minutes}</Ring>
           <div><strong>{t('home.goal')}</strong><span>{minutes} / {settings.dailyGoal} min</span></div>
         </div>
-        <a className="side-stat" href={href('streak')}>
-          <span className="si-round streak"><Icon name="flame" size={20} /></span>
-          <div><strong>{t('home.streakN', { n: progress.streak.current })}</strong><span>{progress.streak.todayDone ? t('home.streakSafe') : t('home.streakOpen')}</span></div>
-        </a>
       </div>
     </aside>
   );
@@ -181,7 +182,11 @@ function Screens() {
       break;
     case 'review':
       screen = <ReviewScreen />;
-      tab = 'review';
+      tab = '';
+      break;
+    case 'settings':
+      screen = <SettingsScreen section={a} />;
+      tab = 'profile';
       break;
     case 'discover':
       screen = <Discover subject={a} />;
@@ -213,7 +218,7 @@ function Screens() {
       tab = 'profile';
       break;
     case 'preview':
-      screen = <Suspense fallback={<p>{t('loading')}</p>}>{a ? <PreviewConcept conceptId={a} /> : <PreviewIndex />}</Suspense>;
+      screen = <Suspense fallback={<p>{t('loading')}</p>}>{a === 'sounds' ? <PreviewSounds /> : a ? <PreviewConcept conceptId={a} /> : <PreviewIndex />}</Suspense>;
       tab = 'profile';
       wide = true;
       break;

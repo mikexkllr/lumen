@@ -38,47 +38,31 @@ export function Streak() {
           <span className="small faint">{t('streak.toGo', { n: next - s.current })}</span>
         </div>
         <div className="progress-bar streak-bar" style={{ marginTop: 10 }} aria-hidden="true"><div style={{ width: `${(100 * (s.current - prev)) / Math.max(1, next - prev)}%` }} /></div>
-        <ol className="milestones" aria-label={t('streak.milestones')}>
-          {STREAK_GOALS.slice(0, 7).map((g) => <li key={g} className={s.longest >= g ? 'on' : ''}><Icon name={s.longest >= g ? 'check' : 'flame'} size={13} /> {g}</li>)}
-        </ol>
       </section>
 
       <Calendar />
 
-      <section className="card row" style={{ marginTop: 14, gap: 14, alignItems: 'flex-start' }}>
-        <span className="si-round tone-info"><Icon name="snow" size={20} /></span>
-        <div>
-          <h2 className="card-title">{t('streak.freezeTitle')}</h2>
-          <p className="small muted" style={{ margin: '4px 0 0' }}>{t('streak.freezeInfo', { n: s.freezesLeftThisWeek })}</p>
-        </div>
-      </section>
+      {/* the rules are there for whoever asks; nobody has to read them to keep a streak */}
+      <details className="fold">
+        <summary>{t('streak.howTitle')} <Icon name="down" size={16} /></summary>
+        <p>{t('streak.how')}</p>
+        <p><strong>{t('streak.freezeTitle')}.</strong> {t('streak.freezeInfo', { n: s.freezesLeftThisWeek })}</p>
+      </details>
 
-      <section className="card row" style={{ marginTop: 10, gap: 14, alignItems: 'flex-start' }}>
-        <span className="si-round tone-ok"><Icon name="target" size={20} /></span>
-        <div>
-          <h2 className="card-title">{t('streak.howTitle')}</h2>
-          <p className="small muted" style={{ margin: '4px 0 0' }}>{t('streak.how')}</p>
-        </div>
-      </section>
-
-      {!isKid(settings) && (
+      {!isKid(settings) && active && withStreak.length > 0 && (
         <section aria-labelledby="fs-h">
           <div className="section-head"><h2 id="fs-h">{t('streak.friendsTitle')}</h2></div>
-          {active && withStreak.length > 0 ? (
-            <ul className="friend-list">
-              {withStreak.map((f) => (
-                <li key={f.id} className="friend-row">
-                  <a href={href(`u/${f.id}`)} className="fr-main">
-                    <Avatar avatar={f.avatar} size={40} />
-                    <span className="fr-body"><strong>{f.name}</strong><span className="small faint">{f.friendStreak.todayDone ? t('friends.bothDone') : f.friendStreak.meToday ? t('friends.waitingFriend', { name: f.name }) : t('friends.waitingMe')}</span></span>
-                  </a>
-                  <span className={`fs-flame ${f.friendStreak.todayDone ? 'on' : ''}`}><Icon name="flame" size={18} /> {f.friendStreak.current}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <a className="btn" href={href(active ? 'community/friends' : 'community')}><Icon name="users" size={16} /> {t('streak.friendsCta')}</a>
-          )}
+          <ul className="friend-list">
+            {withStreak.map((f) => (
+              <li key={f.id} className="friend-row">
+                <a href={href(`u/${f.id}`)} className="fr-main">
+                  <Avatar avatar={f.avatar} size={40} />
+                  <span className="fr-body"><strong>{f.name}</strong><span className="small faint">{f.friendStreak.todayDone ? t('friends.bothDone') : f.friendStreak.meToday ? t('friends.waitingFriend', { name: f.name }) : t('friends.waitingMe')}</span></span>
+                </a>
+                <span className={`fs-flame ${f.friendStreak.todayDone ? 'on' : ''}`}><Icon name="flame" size={18} /> {f.friendStreak.current}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </main>

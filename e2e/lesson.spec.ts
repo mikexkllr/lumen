@@ -15,13 +15,12 @@ test.describe('lessons', () => {
     const solved = await playToEnd(page);
     expect(solved).toBe(first.problems);
 
-    // a flawless run is celebrated as such, with the first badges and the streak
+    // a flawless run is celebrated as such, with the first badge
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Fehlerfrei|Lektion abgeschlossen/);
     await expect(page.getByText('Erster Schritt')).toBeVisible();
-    await expect(page.getByText('Serie verlängert', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Zur Übersicht' }).click();
     // streak and XP on the home screen, the next lesson is up
-    await expect(page.locator('.streak-hero-card')).toContainText('Heute geschafft');
+    await expect(page.locator('.home-bar .pill.streak')).toHaveAttribute('title', 'Heute geschafft');
     await expect(page.locator('.cc-meta')).toContainText(/Lektion 2 von \d+/);
     await page.goto('/#/profile');
     await expect(page.locator('.stat-tile').filter({ hasText: 'Lektionen' }).locator('strong')).toHaveText('1');
@@ -33,7 +32,7 @@ test.describe('lessons', () => {
       return ((await r.json()) as { events: { type: string }[] }).events.some((e) => e.type === 'concept_completed');
     }, { timeout: 15_000 }).toBe(true);
 
-    // its cards are due for review later, the review tab explains that
+    // its cards are due for review later, the review screen explains that
     await page.goto('/#/review');
     await expect(page.getByRole('heading', { name: 'Wiederholen' }).first()).toBeVisible();
   });
@@ -142,7 +141,7 @@ test.describe('lessons', () => {
     const { core } = conceptWithParts(cat, 'math.placevalue');
     const { token } = await apiAccount(request, uniqueEmail('party'));
     await openSignedIn(page, token);
-    await expect(page.locator('.streak-hero-card')).toContainText('Starte heute deine Serie');
+    await expect(page.locator('.home-bar .pill.streak')).toHaveAttribute('title', 'Heute noch offen');
     await page.goto(`/#/learn/${core[0]}`);
     await playToEnd(page, { stopAtStreak: true });
     const party = page.locator('.streak-party');
@@ -150,7 +149,7 @@ test.describe('lessons', () => {
     await expect(page.getByRole('heading', { name: '1 Tag in Folge' })).toBeVisible();
     await expect(party).toContainText('Noch 2 Tage bis zur 3-Tage-Serie');
     await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-    await expect(page.locator('.complete')).toContainText('Serie verlängert');
+    await expect(page.locator('.complete')).toBeVisible();
 
     await page.getByRole('button', { name: 'Nächste Lektion' }).click();
     await expect(page.locator('.lesson-stage')).toBeVisible();
@@ -167,8 +166,11 @@ test.describe('lessons', () => {
     await pushCompletedLesson(request, token, group);
     await openSignedIn(page, token);
     await page.goto('/#/topic/math.placevalue');
-    for (const id of core) await expect(page.locator(`a.lesson-row[href="#/learn/${id}"]`)).toHaveAttribute('data-state', 'done');
-    await expect(page.locator(`a.extra-chip[href="#/learn/${deeper}"]`)).toHaveAttribute('data-state', 'open');
+    // the course shows one row per concept; its lessons and bonus lessons open in a sheet
+    await page.getByRole('button', { name: `${cat.concepts[core[0]].title} – fertig` }).click();
+    const sheet = page.getByRole('dialog');
+    for (const id of core) await expect(sheet.locator(`a.lesson-row[href="#/learn/${id}"]`)).toHaveAttribute('data-state', 'done');
+    await expect(sheet.locator(`a.extra-chip[href="#/learn/${deeper}"]`)).toHaveAttribute('data-state', 'open');
     await page.goto(`/#/learn/${group}`);
     await expect(page).toHaveURL(new RegExp(`learn/${escapeRe(core[0])}$`));
     await expect(page.locator('.lesson-stage')).toBeVisible();
@@ -180,12 +182,14 @@ test.describe('lessons', () => {
     const { token } = await apiAccount(request, uniqueEmail('depth'));
     for (const id of core) await pushCompletedLesson(request, token, id);
     await openSignedIn(page, token);
-    const chip = page.locator(`a.extra-chip[href="#/learn/${deeper}"]`);
+    const title = cat.concepts[core[0]].title;
     await page.goto('/#/topic/math.placevalue');
-    await expect(chip).toHaveAttribute('data-state', 'open');
-    await page.goto('/#/profile');
+    await page.getByRole('button', { name: `${title} – fertig` }).click();
+    await expect(page.getByRole('dialog').locator(`a.extra-chip[href="#/learn/${deeper}"]`)).toHaveAttribute('data-state', 'open');
+    await page.goto('/#/settings/learning');
     await page.getByRole('group', { name: 'Lerntiefe' }).getByRole('button', { name: 'Tiefer' }).click();
     await page.goto('/#/topic/math.placevalue');
-    await expect(chip).toHaveAttribute('data-state', 'next');
+    // now the concept is not finished: its row leads straight to the deeper lesson
+    await expect(page.getByRole('link', { name: `${title} – empfohlen` })).toHaveAttribute('href', `#/learn/${deeper}`);
   });
 });

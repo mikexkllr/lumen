@@ -10,6 +10,7 @@ import { href } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
 import { VIEWS, Visual } from '../widgets/index.tsx';
 import { useEffect } from 'react';
+import { play, type SoundName } from '../lib/sound.ts';
 
 export function PreviewIndex() {
   const { t, lib } = useApp();
@@ -17,7 +18,7 @@ export function PreviewIndex() {
   return (
     <main id="main">
       <PageHeader back="profile" title={t('preview.title')} sub={t('preview.intro')} />
-      <p className="small">Content-Version: <code>{lib.manifest.version}</code> · Schema {lib.manifest.schema}</p>
+      <p className="small">Content-Version: <code>{lib.manifest.version}</code> · Schema {lib.manifest.schema} · <a href={href('preview/sounds')}>Sounds</a></p>
       {lib.catalog.topics.map((tp) => (
         <section key={tp.id} className="card flat" style={{ marginBottom: 12 }}>
           <h2>{tp.title} <span className="small muted">({tp.id})</span></h2>
@@ -116,5 +117,46 @@ function ProblemPreview({ step, locale }: { step: ProblemStep; locale: string })
         <button className="btn small" onClick={() => setState(initialState(rp))}>{t('player.reset')}</button>
       </div>
     </div>
+  );
+}
+
+/** Where each sound is heard, in the order a learner meets them; a number is a version of the sound. */
+const SOUND_BOARD: { name: SoundName; when: string; versions?: [string, number][] }[] = [
+  { name: 'tap', when: 'A key, a slider step, an option' },
+  { name: 'correct', when: 'Right answer; climbs with a run of right answers', versions: [['1', 1], ['2', 2], ['3', 3], ['4+', 4]] },
+  { name: 'wrong', when: 'Not yet' },
+  { name: 'streak', when: '3, 5, 10 … right in a row (follows “correct”)' },
+  { name: 'hint', when: 'A hint appears' },
+  { name: 'reveal', when: 'Something is uncovered; first touch of a visual' },
+  { name: 'pop', when: 'Playing with a visual; climbs with every move', versions: [0, 1, 2, 3, 4, 5, 6, 7].map((n): [string, number] => [`${n + 1}`, n]) },
+  { name: 'achievement', when: 'A visual is solved; a new badge' },
+  { name: 'boing', when: 'Lux pops in' },
+  { name: 'message', when: 'Lux answers in the chat' },
+  { name: 'complete', when: 'Lesson done' },
+  { name: 'ignite', when: 'Streak screen: the flame catches' },
+  { name: 'streakUp', when: 'Streak screen: the day counts' },
+  { name: 'levelUp', when: 'A new level; a streak milestone' },
+];
+
+/** Every sound of the app on one page, to listen to them side by side. */
+export function PreviewSounds() {
+  return (
+    <main id="main">
+      <PageHeader back="preview" title="Sounds" sub="Every sound of the app. They play here even if sounds are switched off in the settings." />
+      <div className="list">
+        {SOUND_BOARD.map((s) => (
+          <div key={s.name} className="list-row" style={{ flexWrap: 'wrap' }}>
+            <span className="lbl"><strong>{s.name}</strong><span className="small muted" style={{ display: 'block' }}>{s.when}</span></span>
+            <span className="row wrap" style={{ gap: 6 }}>
+              {(s.versions ?? [['', 0] as [string, number]]).map(([label, arg]) => (
+                <button key={label} type="button" className="btn small" onClick={() => play(true, s.name, arg)} aria-label={`${s.name} ${label}`.trim()}>
+                  <Icon name="play" size={14} /> {label}
+                </button>
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </main>
   );
 }

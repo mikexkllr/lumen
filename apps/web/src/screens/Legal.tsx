@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { legalText, type LegalPage } from '../lib/legal.ts';
 import { tutorStatus, type TutorStatusInfo } from '../lib/tutor.ts';
+import { voiceInfo } from '../lib/voice.ts';
 import { Markdown } from '../lib/markdown.tsx';
 import { href } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
@@ -18,7 +19,16 @@ export function Legal({ page, back }: { page?: string; back?: string }) {
   useEffect(() => {
     if (p === 'privacy') tutorStatus().then((i) => setAi(i ?? null)).catch(() => {});
   }, [p]);
+  // … and the speech service behind Lux's voice, if the server has one
+  const [voice, setVoice] = useState<string | null>(null);
+  useEffect(() => {
+    if (p === 'privacy') void voiceInfo().then((v) => setVoice(v.enabled ? v.provider : null));
+  }, [p]);
   const sections = legalText(p, settings.locale);
+  if (p === 'privacy' && voice) {
+    const at = sections.findIndex((s) => /Stimme|voice/.test(s.h));
+    if (at >= 0) sections[at] = { ...sections[at], body: `${sections[at].body} ${t('legal.voiceService', { provider: voice })}` };
+  }
   if (p === 'privacy' && ai?.model && ai.provider && !ai.local) {
     const at = sections.findIndex((s) => /Lux/.test(s.h));
     sections.splice(at + 1, 0, { h: t('legal.aiService'), body: t('legal.aiServiceBody', { model: ai.model, provider: ai.provider }) });

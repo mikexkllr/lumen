@@ -20,6 +20,8 @@ export interface Settings {
   fontScale: number;
   reduceMotion: 'system' | 'reduce' | 'full';
   sound: boolean;
+  /** Lux speaks: he walks through the start of a lesson and reads his answers aloud. */
+  voice: boolean;
   haptics: boolean;
   dailyGoal: number;
   reminder: string | null;
@@ -50,6 +52,8 @@ export interface Settings {
   tutorByok: { url: string; model: string; key: string } | null;
   /** Cached social profile (the server is the source of truth). */
   social: { userId: string; handle: string } | null;
+  /** Things Lux has pointed out once (the first lesson's tips), so he does not repeat himself. */
+  seenTips: string[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -60,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontScale: 1,
   reduceMotion: 'system',
   sound: true,
+  voice: true,
   haptics: true,
   dailyGoal: 10,
   reminder: null,
@@ -77,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   serverUrl: null,
   tutorByok: null,
   social: null,
+  seenTips: [],
 };
 
 const KEY = 'lumen.settings.v1';
@@ -105,7 +111,8 @@ export function migrateSettings(raw: Legacy): Settings {
   const fontScale = [0.9, 1, 1.15, 1.3].includes(s.fontScale) ? s.fontScale : 1;
   const dailyGoal = [5, 10, 15, 20].includes(s.dailyGoal) ? s.dailyGoal : 10;
   const depth = ([1, 2, 3] as const).find((d) => d === s.depth) ?? 1;
-  return { ...s, pathId, interests, account, fontScale, dailyGoal, depth };
+  const seenTips = Array.isArray(s.seenTips) ? s.seenTips.filter((x) => typeof x === 'string') : [];
+  return { ...s, pathId, interests, account, fontScale, dailyGoal, depth, seenTips, voice: s.voice !== false };
 }
 
 export function loadSettings(): Settings {
@@ -120,7 +127,7 @@ export function loadSettings(): Settings {
 
 /** Settings after signing out: device preferences stay, everything about the learner goes. */
 export function signedOutSettings(s: Settings): Settings {
-  const keep: (keyof Settings)[] = ['locale', 'theme', 'highContrast', 'hyperlegible', 'fontScale', 'reduceMotion', 'sound', 'haptics'];
+  const keep: (keyof Settings)[] = ['locale', 'theme', 'highContrast', 'hyperlegible', 'fontScale', 'reduceMotion', 'sound', 'voice', 'haptics'];
   const out = { ...DEFAULT_SETTINGS };
   for (const k of keep) (out as Record<string, unknown>)[k] = s[k];
   return out;

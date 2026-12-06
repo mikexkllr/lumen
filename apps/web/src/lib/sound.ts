@@ -1,74 +1,140 @@
-/** Tiny synthesized sounds (no audio files, no network). */
-let ctx: AudioContext | null = null;
+/**
+ * Plays Lumen's sounds. The sounds themselves are computed in lib/synth.ts (no audio files,
+ * no network): each is a short stereo clip, built once – in a worker, so nothing stutters –
+ * and from then on only played back.
+ *
+ * The same audio graph carries Lux's voice (lib/voice.ts): while Lux speaks, the effects
+ * step back, and an analyser on the voice bus drives Lux's mouth.
+ */
+import { allVersions, render, versionOf, type Clip, type SoundName } from './synth.ts';
 
-function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.12) {
-  if (!ctx) ctx = new AudioContext();
-  const t0 = ctx.currentTime + start;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(t0);
-  o.stop(t0 + dur + 0.05);
+export type { SoundName };
+
+export interface AudioRig {
+  ctx: AudioContext;
+  /** Effects go here. */
+  sfx: GainNode;
+  /** Lux's voice goes here. */
+  voice: GainNode;
+  analyser: AnalyserNode;
 }
 
-/** A tone that glides from one pitch to another (a whoosh). */
-function sweep(from: number, to: number, start: number, dur: number, type: OscillatorType = 'sawtooth', gain = 0.05) {
-  if (!ctx) ctx = new AudioContext();
-  const t0 = ctx.currentTime + start;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(from, t0);
-  o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-  g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(gain, t0 + dur * 0.3);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(t0);
-  o.stop(t0 + dur + 0.05);
+let rig: AudioRig | null = null;
+
+function buildRig(ctx: AudioContext): AudioRig {
+  // Lux's voice: evened out a little, and measured for his mouth
+  const out = ctx.createDynamicsCompressor();
+  out.threshold.value = -16;
+  out.knee.value = 14;
+  out.ratio.value = 5;
+  out.attack.value = 0.003;
+  out.release.value = 0.22;
+  out.connect(ctx.destination);
+  const voice = ctx.createGain();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 256;
+  voice.connect(analyser);
+  analyser.connect(out);
+  // the effects are mixed as they should sound; the limiter only catches several at once
+  const limit = ctx.createDynamicsCompressor();
+  limit.threshold.value = -3;
+  limit.knee.value = 3;
+  limit.ratio.value = 20;
+  limit.attack.value = 0.002;
+  limit.release.value = 0.12;
+  limit.connect(ctx.destination);
+  const sfx = ctx.createGain();
+  sfx.connect(limit);
+  return { ctx, sfx, voice, analyser };
 }
 
-const semis = (base: number, n: number) => base * 2 ** (n / 12);
+/** The app's audio graph; null where there is no Web Audio (tests, very old browsers). */
+export function audioRig(): AudioRig | null {
+  if (rig) return rig;
+  const AC = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  try {
+    rig = buildRig(new AC({ latencyHint: 'interactive' }));
+  } catch {
+    rig = null;
+  }
+  return rig;
+}
 
-export const sounds = {
-  /** Rises a semitone with every answer of a combo (capped). */
-  correct(combo = 0) {
-    const k = Math.min(combo, 10);
-    tone(semis(660, k), 0, 0.16);
-    tone(semis(880, k), 0.08, 0.26);
-  },
-  wrong() { tone(220, 0, 0.2, 'triangle', 0.07); },
-  streak() { [0, 4, 7, 12].forEach((s, i) => tone(semis(880, s), i * 0.05, 0.22, 'sine', 0.06)); },
-  /** The streak flame catches fire. */
-  ignite() { sweep(140, 720, 0, 0.36, 'sawtooth', 0.04); tone(988, 0.3, 0.3, 'sine', 0.07); },
-  /** The day counts: a fanfare that starts a little higher the longer the streak is. */
-  streakUp(days = 1) {
-    const base = semis(523, Math.min(Math.max(days, 1) - 1, 7));
-    [0, 4, 7, 12, 16].forEach((s, i) => { tone(semis(base, s), i * 0.075, 0.42, 'triangle', 0.08); tone(semis(base, s) * 2, i * 0.075 + 0.02, 0.24, 'sine', 0.03); });
-    tone(semis(base, 19), 0.45, 0.7, 'sine', 0.07);
-  },
-  /** Lux pops in. */
-  boing() { sweep(300, 620, 0, 0.14, 'sine', 0.06); },
-  complete() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, 'sine', 0.1)); },
-  levelUp() { [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, i * 0.07, 0.4, 'triangle', 0.07); tone(f * 2, i * 0.07 + 0.02, 0.25, 'sine', 0.03); }); },
-  achievement() { tone(1175, 0, 0.18, 'sine', 0.08); tone(1568, 0.1, 0.4, 'sine', 0.08); },
-  reveal() { tone(740, 0, 0.12, 'sine', 0.06); tone(988, 0.06, 0.2, 'sine', 0.06); },
-  tap() { tone(1200, 0, 0.04, 'sine', 0.03); },
-  /** Soft pop for playing with a visual; climbs a pentatonic scale with every move. */
-  pop(n = 0) { const steps = [0, 2, 4, 7, 9, 12, 14, 16]; tone(semis(660, steps[n % steps.length]), 0, 0.09, 'sine', 0.05); },
-};
+/** Browsers start audio suspended until the learner touches the page: wake it on the first touch or key. */
+export function unlockAudio(): void {
+  const ctx = rig?.ctx;
+  if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+}
+if (typeof window !== 'undefined') {
+  for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(ev, () => { audioRig(); unlockAudio(); }, { passive: true, capture: true });
+}
 
-type SoundName = keyof typeof sounds;
+/** Effects step back while Lux speaks. */
+export function duck(on: boolean): void {
+  if (!rig) return;
+  const t = rig.ctx.currentTime;
+  rig.sfx.gain.cancelScheduledValues(t);
+  rig.sfx.gain.setTargetAtTime(on ? 0.35 : 1, t, 0.08);
+}
 
+// ---------------------------------------------------------------- the clips
+
+const clips = new Map<string, Clip>();
+const buffers = new Map<string, AudioBuffer>();
+let warmed = false;
+
+/** Has the worker compute every sound; until a clip has arrived, `buffer` computes it on the spot. */
+function warm(sampleRate: number): void {
+  if (warmed) return;
+  warmed = true;
+  if (typeof Worker === 'undefined') return;
+  try {
+    const worker = new Worker(new URL('./synth.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<{ name: SoundName; version: number; clip: Clip }>) => {
+      const key = `${e.data.name}:${e.data.version}`;
+      if (!buffers.has(key)) clips.set(key, e.data.clip);
+    };
+    worker.onerror = () => worker.terminate();
+    worker.postMessage({ sampleRate, list: allVersions() });
+  } catch {
+    /* no worker: the sounds are computed when they are first played */
+  }
+}
+
+function buffer(r: AudioRig, name: SoundName, version: number): AudioBuffer {
+  const key = `${name}:${version}`;
+  let b = buffers.get(key);
+  if (!b) {
+    const clip = clips.get(key) ?? render(name, version, r.ctx.sampleRate);
+    b = r.ctx.createBuffer(2, clip.left.length, clip.sampleRate);
+    b.getChannelData(0).set(clip.left);
+    b.getChannelData(1).set(clip.right);
+    buffers.set(key, b);
+    clips.delete(key);
+  }
+  return b;
+}
+
+/**
+ * Plays a sound – if sounds are on. Some take a number: `correct` the length of the run of
+ * right answers, `pop` the count of moves.
+ */
 export function play(enabled: boolean, name: SoundName, arg?: number) {
   if (!enabled) return;
   try {
-    (sounds[name] as (n?: number) => void)(arg);
+    const r = audioRig();
+    if (!r) return;
+    unlockAudio();
+    // a sound asked for before the learner ever touched the page would pile up and play late
+    if (r.ctx.state !== 'running' && (navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === false) return;
+    warm(r.ctx.sampleRate);
+    const src = r.ctx.createBufferSource();
+    src.buffer = buffer(r, name, versionOf(name, arg));
+    // no two taps of a real finger sound the same
+    if (name === 'tap') src.playbackRate.value = 0.985 + Math.random() * 0.03;
+    src.connect(r.sfx);
+    src.start();
   } catch {
     /* audio not available */
   }

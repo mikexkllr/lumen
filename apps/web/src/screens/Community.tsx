@@ -2,13 +2,13 @@
  * Community: weekly league, friends with friend streaks, and a feed of
  * milestones – 16+, backed by the Lumen server, set up with the account.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Avatar, errorText, relTime, Sheet, TierBadge, tierName } from '../components/social.tsx';
 import { BackButton, Empty, Icon, LoadingRow, Note, PageHeader, Switch, useConfirm } from '../components/ui.tsx';
 import { href, navigate } from '../lib/router.ts';
 import { isKid } from '../lib/settings.ts';
 import {
-  AVATAR_COLORS, AVATAR_ICONS, createProfile, daysLeft, inviteLink, REACTIONS, reactionEmoji, REPORT_REASONS, serverHasSocial, social, TIERS, useQuery,
+  AVATAR_COLORS, AVATAR_ICONS, createProfile, daysLeft, inviteLink, REACTIONS, reactionEmoji, REPORT_REASONS, serverHasSocial, social, useQuery,
   type FeedItem, type Friend, type FriendsResponse, type LeagueResponse, type Notice, type PublicUser, type SocialConn, type Tier, type UserSummary,
 } from '../lib/social.ts';
 import { useSocial } from '../lib/socialContext.tsx';
@@ -184,44 +184,24 @@ export function ProfileEdit() {
 function LeagueView() {
   const { t, syncNonce } = useApp();
   const { conn, me } = useSocial();
-  const [mode, setMode] = useState<'league' | 'friends'>('league');
   const league = useQuery<LeagueResponse>(conn ? `league:${conn.token}:${syncNonce}` : null, () => social.league(conn!));
-  const friends = useQuery<FriendsResponse>(conn && mode === 'friends' ? `friends:${conn.token}:${syncNonce}` : null, () => social.friends(conn!));
   const d = league.data;
   const tier = (d?.tier ?? me.data?.profile.tier ?? 'spark') as Tier;
-  const ti = TIERS.indexOf(tier);
-  const left = daysLeft();
-  const row = useRef<HTMLDivElement>(null);
-  // On narrow screens the row scrolls: keep the current tier in view.
-  useEffect(() => {
-    const r = row.current;
-    const el = r?.children[ti] as HTMLElement | undefined;
-    if (!r || !el) return;
-    const a = r.getBoundingClientRect();
-    const b = el.getBoundingClientRect();
-    r.scrollLeft += b.left - a.left - a.width / 2 + b.width / 2;
-  }, [ti]);
   return (
     <section aria-labelledby="league-h">
-      <div className="tier-row" aria-hidden="true" ref={row}>
-        {TIERS.map((x, i) => <TierBadge key={x} tier={x} size={i === ti ? 52 : 30} locked={i > ti} current={i === ti} />)}
-      </div>
       <div className="league-head">
-        <h2 id="league-h">{t('league.title', { tier: tierName(t, tier) })}</h2>
-        <p className="small muted">{t('league.daysLeft', { n: left })}{d?.promote ? ` · ${t('league.promoteInfo', { n: d.promote })}` : ''}{d?.demote ? `, ${t('league.demoteInfo', { n: d.demote })}` : ''}</p>
+        <TierBadge tier={tier} size={48} current />
+        <div>
+          <h2 id="league-h">{t('league.title', { tier: tierName(t, tier) })}</h2>
+          <p className="small muted">{t('league.daysLeft', { n: daysLeft() })}{d?.promote ? ` · ${t('league.promoteInfo', { n: d.promote })}` : ''}</p>
+        </div>
       </div>
       {d?.outcome && d.outcome !== 'stayed' && <Note tone={d.outcome === 'promoted' ? 'ok' : 'warn'} icon="trophy" role="status" style={{ marginBottom: 14 }}>{t(d.outcome === 'promoted' ? 'league.promoted' : 'league.demoted', { tier: tierName(t, tier) })}</Note>}
-      <div className="segmented" role="group" aria-label={t('social.tab.league')} style={{ marginBottom: 12 }}>
-        <button type="button" aria-pressed={mode === 'league'} onClick={() => setMode('league')}>{t('league.mode.league')}</button>
-        <button type="button" aria-pressed={mode === 'friends'} onClick={() => setMode('friends')}>{t('league.mode.friends')}</button>
-      </div>
-      {mode === 'league' ? (
-        league.error ? <Note tone="bad" role="alert">{errorText(t, league.error)}</Note>
+      {league.error ? <Note tone="bad" role="alert">{errorText(t, league.error)}</Note>
         : !d ? <LoadingRow />
         : d.optedOut ? <Empty icon="trophy">{t('league.optedOut')}</Empty>
         : !d.joined ? <Empty icon="trophy" action={<a className="btn primary" href={href('')}>{t('league.notJoinedCta')} <Icon name="arrow" size={17} className="arrow" /></a>}>{t('league.notJoined')}</Empty>
-        : <Standings list={d.standings ?? []} />
-      ) : friends.data ? <FriendsBoard data={friends.data} /> : friends.error ? <Note tone="bad" role="alert">{errorText(t, friends.error)}</Note> : <LoadingRow />}
+        : <Standings list={d.standings ?? []} />}
     </section>
   );
 }
@@ -244,26 +224,6 @@ function Standings({ list }: { list: NonNullable<LeagueResponse['standings']> })
   });
   return <ol className="rank-list">{rows}</ol>;
 }
-
-function FriendsBoard({ data }: { data: FriendsResponse }) {
-  const { t } = useApp();
-  if (!data.friends.length) return <Empty icon="users" action={<a className="btn primary" href={href('community/friends')}><Icon name="userPlus" size={17} /> {t('friends.add')}</a>}>{t('league.friendsEmpty')}</Empty>;
-  const all = [{ ...data.me, me: true }, ...data.friends.map((f) => ({ ...f, me: false }))].sort((a, b) => b.xpWeek - a.xpWeek);
-  return (
-    <ol className="rank-list">
-      {all.map((u, i) => (
-        <li key={u.id} className={`rank-row ${u.me ? 'me' : ''}`}>
-          <span className={`rank ${i < 3 ? `top top${i + 1}` : ''}`}>{i + 1}</span>
-          <a href={href(`u/${u.id}`)} aria-label={u.name}><Avatar avatar={u.avatar} size={38} /></a>
-          <span className="rr-name">{u.me ? t('league.you') : u.name}</span>
-          <span className="rr-xp tnum">{u.xpWeek} XP</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-// ---------------------------------------------------------------- friends
 
 function FriendsView() {
   const { t, syncNonce } = useApp();

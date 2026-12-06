@@ -13,6 +13,8 @@ import { Markdown } from '../lib/markdown.tsx';
 import { Icon } from './ui.tsx';
 import { Lux, type LuxMood } from './Lux.tsx';
 import { href } from '../lib/router.ts';
+import { play } from '../lib/sound.ts';
+import { speak, stopSpeaking, useSpeaking } from '../lib/voice.ts';
 
 const REPORT_REASONS: LuxReportReason[] = ['wrong', 'solution', 'inappropriate', 'other'];
 
@@ -177,7 +179,8 @@ export function LuxChat({
   action?: { label: string; onClick(): void } | null;
   reduce: boolean;
 }) {
-  const { t, settings } = useApp();
+  const { t, settings, updateSettings } = useApp();
+  const speaking = useSpeaking();
   const [draft, setDraft] = useState('');
   const [reporting, setReporting] = useState<number | null>(null);
   const [info, setInfo] = useState<TutorStatusInfo | null | undefined>(undefined);
@@ -210,6 +213,22 @@ export function LuxChat({
     return () => removeEventListener('keydown', h);
   }, [open, onClose]);
 
+  // Lux says what he writes: every new answer of his, while the panel is open.
+  const said = useRef(lux.messages.length);
+  useEffect(() => {
+    const n = lux.messages.length;
+    const last = lux.messages[n - 1];
+    if (open && n > said.current && last?.role === 'assistant') {
+      play(settings.sound, 'message');
+      if (settings.voice) speak(last.content, { locale: settings.locale, auto: true });
+    }
+    said.current = n;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lux.messages.length, open]);
+  useEffect(() => {
+    if (!open) stopSpeaking();
+  }, [open]);
+
   const scroll = useCallback(() => {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -224,7 +243,7 @@ export function LuxChat({
     void lux.send(awaiting ? 'reasoning' : 'chat', text.slice(0, 500));
   };
 
-  const mood: LuxMood = lux.busy ? 'think' : status === 'correct' ? 'happy' : status === 'wrong' && lux.messages.length < 2 ? 'oops' : 'idle';
+  const mood: LuxMood = lux.busy ? 'think' : speaking ? 'talk' : status === 'correct' ? 'happy' : status === 'wrong' && lux.messages.length < 2 ? 'oops' : 'idle';
   const online = settings.tutor !== false && !isKid(settings) && info;
   const sub = lux.busy
     ? t('lux.thinking')
@@ -265,6 +284,9 @@ export function LuxChat({
                 <div className="name">Lux</div>
                 <div className="sub" aria-live="polite">{sub}</div>
               </div>
+              <button type="button" className="icon-btn voice-toggle" aria-pressed={settings.voice} aria-label={t(settings.voice ? 'voice.off' : 'voice.on')} title={t(settings.voice ? 'voice.off' : 'voice.on')} onClick={() => { if (settings.voice) stopSpeaking(); updateSettings({ voice: !settings.voice }); }}>
+                <Icon name={settings.voice ? 'volume' : 'mute'} size={18} />
+              </button>
               <button type="button" className="icon-btn" onClick={onClose} aria-label={t('lux.close')}>
                 <Icon name="close" size={19} />
               </button>

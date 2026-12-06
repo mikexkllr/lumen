@@ -78,13 +78,13 @@ export function StreakParty({ onContinue }: { onContinue(): void }) {
 
   useEffect(() => {
     if (reduce) {
-      play(settings.sound, 'streak');
+      play(settings.sound, 'streakUp');
       return;
     }
     const timers = [
       window.setTimeout(() => { setBeat(1); play(settings.sound, 'ignite'); vibrate(settings.haptics, 30); }, 500),
-      window.setTimeout(() => { setBeat(2); play(settings.sound, milestone ? 'levelUp' : 'streakUp', n); vibrate(settings.haptics, [20, 50, 20, 50, 40]); }, 1050),
-      window.setTimeout(() => { setBeat(3); play(settings.sound, 'pop', 5); }, 1650),
+      window.setTimeout(() => { setBeat(2); play(settings.sound, milestone ? 'levelUp' : 'streakUp'); vibrate(settings.haptics, [20, 50, 20, 50, 40]); }, 1050),
+      window.setTimeout(() => setBeat(3), 1650),
     ];
     return () => timers.forEach(clearTimeout);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

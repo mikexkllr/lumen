@@ -63,6 +63,7 @@ test.describe('account', () => {
     await page.goto('/#/profile');
     await expect(page.locator('.stat-tile').filter({ hasText: 'XP gesamt' }).locator('strong')).toHaveText('10');
 
+    await page.goto('/#/settings/account');
     await page.getByRole('button', { name: 'Abmelden' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Abmelden' }).click();
     await expect(page.getByRole('button', { name: /Los geht/ })).toBeVisible();
@@ -84,7 +85,7 @@ test.describe('account', () => {
     const { token } = await apiAccount(request, email);
     await pushCompletedLesson(request, token);
     await openSignedIn(page, token);
-    await page.goto('/#/profile');
+    await page.goto('/#/settings/account');
 
     await page.getByRole('button', { name: 'Konto löschen' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('endgültig');
@@ -101,11 +102,11 @@ test.describe('account', () => {
   test('cancelling the sign-out dialog keeps the learner signed in', async ({ page, request }) => {
     const { token } = await apiAccount(request, uniqueEmail('stay'));
     await openSignedIn(page, token);
-    await page.goto('/#/profile');
+    await page.goto('/#/settings/account');
     await page.getByRole('button', { name: 'Abmelden' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Abbrechen' }).click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Konto' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Konto', exact: true })).toBeVisible();
   });
 
   test('a sync code from before sign-in keeps working as the account', async ({ page, request }) => {
@@ -118,6 +119,7 @@ test.describe('account', () => {
     }, code);
     await page.goto('/#/profile');
     await expect(page.locator('.stat-tile').filter({ hasText: 'XP gesamt' }).locator('strong')).toHaveText('10');
+    await page.goto('/#/settings/account');
     await expect(page.getByText('Verknüpfe eine Anmeldung', { exact: false })).toBeVisible();
   });
 

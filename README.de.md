@@ -67,6 +67,8 @@ Die iOS-App kommt aus derselben Pipeline (CI → Job `ios` auf einem macOS-Runne
 
 Lux leitet durch jede Lektion, verrät aber nie die Lösung. Die Engine (`packages/engine/src/tutor.ts`) baut aus Aufgabe, Antwort, Fehlvorstellung und Hinweisen einen festen Kontext; der Server baut daraus den Prompt (Clients können ihn nicht ersetzen) und prüft jede Modellantwort mit dem Leak-Schutz. Verrät das Modell die Lösung zweimal oder wiederholt es nur seine letzte Nachricht, antwortet der Regel-Tutor.
 
+Lux spricht auch: Am Anfang einer Lektion sagt er, worum es geht, und führt durch die erste Idee – ein, zwei Sätze nach dem anderen, der Text leuchtet im Takt seiner Stimme auf. Seine Antworten im Chat liest er vor, und ein Lautsprecher-Knopf liest jede Erklärung. Mit `LUMEN_VOICE_*` erzeugt der Server die Sprache mit einer neuronalen Stimme (ElevenLabs oder ein Server mit OpenAIs `/audio/speech`-API) und bewahrt jede Aufnahme auf – die Einleitung einer Lektion wird für alle nur einmal erzeugt; ohne spricht Lux mit der Stimme des Geräts. Alle Klänge der App entstehen im Browser (`apps/web/src/lib/synth.ts`), ohne Audiodateien.
+
 Lokal mit einem kleinen Modell testen (Mac mit 8 GB reicht):
 
 ```bash
@@ -87,7 +89,7 @@ Die Web-App (`npm run dev -w @lumen/web`) leitet `/api` an den Server weiter. In
 | `LUMEN_TUTOR_RATE_LIMIT` | Anfragen pro Minute und IP | 30 |
 | `LUMEN_TUTOR=off` | nur Regel-Tutor | – |
 
-Standard ist das Modell des Servers (z. B. ein günstiges OpenRouter-Modell, Schlüssel nur auf dem Server); wer mehr will, hinterlegt im Profil einen eigenen API-Schlüssel – er bleibt auf dem Gerät, die Anfragen gehen direkt zum eigenen Anbieter. Vor der ersten Antwort des Modells fragt Lux nach der Einwilligung und nennt Modell und Anbieter; wer ablehnt, bekommt den Regel-Tutor. Jede Modell-Antwort lässt sich im Chat melden (`GET /v1/admin/tutor-reports` für die Moderation).
+Standard ist das Modell des Servers (z. B. ein günstiges OpenRouter-Modell, Schlüssel nur auf dem Server); wer mehr will, hinterlegt in den Einstellungen einen eigenen API-Schlüssel – er bleibt auf dem Gerät, die Anfragen gehen direkt zum eigenen Anbieter. Vor der ersten Antwort des Modells fragt Lux nach der Einwilligung und nennt Modell und Anbieter; wer ablehnt, bekommt den Regel-Tutor. Jede Modell-Antwort lässt sich im Chat melden (`GET /v1/admin/tutor-reports` für die Moderation).
 
 Datenschutz: Lux schickt Aufgabe, Antwort und Nachrichten an den Lumen-Server und dessen Modell; der Server loggt nur den Grund eines Rückfalls, nie Inhalte. In den Einstellungen lässt sich das Modell abschalten.
 
@@ -132,7 +134,7 @@ Karten sind Aufgaben mit Varianten-Generator, und jede Wiederholung zeigt neue Z
 
 Siehe [docs/content-format.md](docs/content-format.md) und [CONTRIBUTING.md](CONTRIBUTING.md). Kurzfassung:
 
-1. `npm run dev`, dann **Profil → Autor:innen-Vorschau** öffnen. Jede gespeicherte YAML-Datei lädt die Seite neu, inklusive Live-Evals.
+1. `npm run dev`, dann **Profil → Einstellungen → Über Lumen → Autor:innen-Vorschau** öffnen. Jede gespeicherte YAML-Datei lädt die Seite neu, inklusive Live-Evals.
 2. `npm run check` muss mit 0 Fehlern und 0 Warnungen durchlaufen. Die CI prüft das mit `--strict`.
 
 ## Signierte Content-Bundles

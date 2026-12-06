@@ -8,7 +8,7 @@
  * the engine). What used to be stages inside one long lesson are lessons of
  * their own now, so there is nothing to resume in the middle.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   buildExplainContext,
@@ -18,12 +18,10 @@ import {
   type RecallCheck,
   checkProblem,
   dailyPuzzle,
-  dailyQuests,
   deriveAchievements,
   levelInfo,
   openMistakes,
   deriveRating,
-  getWidget,
   initialState,
   isAnswered,
   placementRecommendation,
@@ -41,7 +39,7 @@ import { Burst, Glow } from '../components/celebrate.tsx';
 import { Icon, Note, useConfirm } from '../components/ui.tsx';
 import { Lux, type LuxMood } from '../components/Lux.tsx';
 import { LuxPeek, LuxPop, LuxSay, type LuxPopData } from '../components/LuxMoments.tsx';
-import { StreakParty, WeekStrip } from '../components/Streaks.tsx';
+import { StreakParty } from '../components/Streaks.tsx';
 import { depthOfLesson, lessonName, lessonTag, nextAfter } from '../lib/lessons.ts';
 import { useSocial } from '../lib/socialContext.tsx';
 import { setMonitoringContext } from '../lib/monitoring.ts';
@@ -52,6 +50,7 @@ import { reportProblem } from '../lib/report.ts';
 import { navigate } from '../lib/router.ts';
 import { prefersReducedMotion } from '../lib/settings.ts';
 import { play, vibrate } from '../lib/sound.ts';
+import { beats, preloadSpeech, speak, stopSpeaking, useSpeaking } from '../lib/voice.ts';
 import { useApp, type NewEvent } from '../lib/store.tsx';
 import { VIEWS, Visual } from '../widgets/index.tsx';
 import { TIER_COLORS } from '../lib/gamify.ts';
@@ -95,17 +94,6 @@ interface Outcome {
 const MAX_REVISITS = 12;
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-
-/** Reads a text aloud with the browser's speech synthesis (formulas and markup stripped). */
-function speak(text: string, locale: string) {
-  if (typeof speechSynthesis === 'undefined') return;
-  speechSynthesis.cancel();
-  const plain = text.replace(/\$\$?([^$]+)\$\$?/g, ' $1 ').replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1 / $2').replace(/\\[a-zA-Z]+/g, ' ').replace(/[*_`{}\\]/g, '').replace(/\s+/g, ' ');
-  const u = new SpeechSynthesisUtterance(plain);
-  u.lang = locale.startsWith('de') ? 'de-DE' : 'en-US';
-  u.rate = 0.98;
-  speechSynthesis.speak(u);
-}
 
 export function Player({ mode }: { mode: PlayerMode }) {
   const app = useApp();
@@ -226,8 +214,9 @@ export function Player({ mode }: { mode: PlayerMode }) {
     const next = [...outcomes, o];
     setOutcomes(next);
     setStepDone(false);
-    if (items && index + 1 < items.length) setIndex(index + 1);
-    else finish(next);
+    if (items && index + 1 < items.length) {
+      setIndex(index + 1);
+    } else finish(next);
   };
 
   // Lux drops in: when a lesson without an intro screen starts, and before the last step.
@@ -297,7 +286,9 @@ export function Player({ mode }: { mode: PlayerMode }) {
               </motion.span>
             )}
           </AnimatePresence>
-          {combo < 2 && <span className="lesson-count" aria-hidden="true">{index + 1}/{items.length}</span>}
+          <button type="button" className="icon-btn voice-toggle" aria-pressed={app.settings.voice} aria-label={t(app.settings.voice ? 'voice.off' : 'voice.on')} title={t(app.settings.voice ? 'voice.off' : 'voice.on')} onClick={() => { if (app.settings.voice) stopSpeaking(); app.updateSettings({ voice: !app.settings.voice }); }}>
+            <Icon name={app.settings.voice ? 'volume' : 'mute'} size={20} />
+          </button>
         </div>
       </div>
       <LuxPop pop={stepDone ? null : pop} reduce={reduce} />
@@ -338,11 +329,6 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
   const quizTimer = useRef<number | null>(null);
   const finished = useRef(false);
   const [luxOpen, setLuxOpen] = useState(false);
-  const [explainAuto, setExplainAuto] = useState<{ intent: LuxOpener; key: string } | null>(null);
-  const askCount = useRef(0);
-  /** Intro screens: how far the learner has played with the visual (rewards on first touch and when it is complete). */
-  const [played, setPlayed] = useState<'none' | 'some' | 'done'>('none');
-  const [spark, setSpark] = useState(0);
   // a crash report says which lesson, step and widget it happened in
   useEffect(() => {
     setMonitoringContext({ mode: mode.kind, concept: item.conceptId ?? null, step: item.step.id, widget: item.step.kind === 'problem' ? (item.step as ProblemStep).widget : 'explain', seed: item.seed });
@@ -354,7 +340,7 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
     return buildExplainContext(text, { locale, ...lessonTitles(app, item) });
   });
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
-  useEffect(() => () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); if (quizTimer.current) clearTimeout(quizTimer.current); }, []);
+  useEffect(() => () => { stopSpeaking(); if (quizTimer.current) clearTimeout(quizTimer.current); }, []);
   const logBase: LogBase = {
     stepId: item.step.id,
     conceptId: item.conceptId,
@@ -382,7 +368,7 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
       }
       // reading becomes retrieval: one tap on the key term before moving on
       if (check && quiz === 'off') {
-        if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+        stopSpeaking();
         setLuxOpen(false);
         setQuiz('asking');
         return;
@@ -397,89 +383,7 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
       play(settings.sound, right ? 'correct' : 'wrong');
       if (right) quizTimer.current = window.setTimeout(finish, reduce ? 600 : 950);
     };
-    if (s.intro) {
-      const titles = lessonTitles(app, item);
-      const topic = app.lib?.catalog.topics.find((tp) => tp.id === item.topicId);
-      const onPlay = ({ moves, solved }: { moves: number; solved: boolean }) => {
-        if (solved && played !== 'done') {
-          setPlayed('done');
-          setSpark((n) => n + 1);
-          play(settings.sound, 'achievement');
-          vibrate(settings.haptics, [15, 40, 25]);
-        } else if (played === 'none') {
-          setPlayed('some');
-          setSpark((n) => n + 1);
-          play(settings.sound, 'reveal');
-          vibrate(settings.haptics, 12);
-        } else play(settings.sound, 'pop', moves);
-      };
-      const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.45, delay, ease: EASE } });
-      return (
-        <>
-          <Stage reduce={reduce}>
-            <div className="intro-hero">
-              <div className="intro-art" aria-hidden="true"><Cover motif={topic?.icon} color={topic?.color} /></div>
-              <div className="intro-hero-text">
-                <motion.span className="intro-chip" {...rise(0.05)}><Icon name="sparkles" size={13} /> {t('intro.chip')}{titles.course ? ` · ${titles.course}` : ''}</motion.span>
-                <motion.h1 ref={headingRef} tabIndex={-1} className="intro-title" {...(reduce ? {} : { initial: { opacity: 0, y: 18, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { type: 'spring', stiffness: 260, damping: 20, delay: 0.12 } })}>
-                  {s.title ?? titles.lesson}
-                </motion.h1>
-                {titles.lesson && s.title && <motion.p className="intro-lesson" {...rise(0.22)}>{titles.lesson}</motion.p>}
-              </div>
-              {meta && (
-                <motion.ul className="intro-meta" {...rise(0.3)} aria-label={t('intro.about')}>
-                  {meta.minutes ? <li><Icon name="clock" size={14} /> {t('intro.minutes', { n: meta.minutes })}</li> : null}
-                  <li><Icon name="target" size={14} /> {t('intro.problems', { n: meta.problems })}</li>
-                  {meta.part && <li><Icon name="layers" size={14} /> {meta.part}</li>}
-                </motion.ul>
-              )}
-            </div>
-            <motion.div {...rise(0.38)}>
-              <Markdown text={s.body} className="explain-body intro-body" />
-            </motion.div>
-            {s.visual && (
-              <motion.div className={`intro-play ${played}`} {...rise(0.5)}>
-                <AnimatePresence>
-                  {played === 'none' && s.visual.interactive && (
-                    <motion.span key="nudge" className="intro-nudge" exit={{ opacity: 0, scale: 0.9 }}><span aria-hidden="true">👆</span> {t('intro.try')}</motion.span>
-                  )}
-                </AnimatePresence>
-                <Visual widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} onChange={onPlay} />
-                {spark > 0 && !reduce && <Burst key={spark} color={topic?.color} power={played === 'done' ? 3 : 1} seed={spark} x="50%" y="40%" />}
-                <AnimatePresence mode="wait">
-                  {played !== 'none' && (
-                    <motion.p key={played} className={`intro-praise ${played}`} role="status" initial={reduce ? false : { opacity: 0, y: 6, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}>
-                      {played === 'done' ? t('intro.done') : t('intro.played')}
-                    </motion.p>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            )}
-            <div className="explain-tools" role="group" aria-label={t('lux.quick')}>
-              {typeof speechSynthesis !== 'undefined' && (
-                <button type="button" className="tool-chip" onClick={() => speak([s.title, s.body].filter(Boolean).join('. '), locale)}>
-                  <Icon name="volume" size={14} /> {t('player.readAloud')}
-                </button>
-              )}
-              {(['simpler', 'example'] as const).map((intent) => (
-                <button key={intent} type="button" className="tool-chip" onClick={() => { setExplainAuto({ intent, key: `${intent}-${++askCount.current}` }); setLuxOpen(true); }}>
-                  {t(`lux.chip.${intent}`)}
-                </button>
-              ))}
-            </div>
-          </Stage>
-          <Footer state="idle" onEnter={luxOpen ? undefined : finish}>
-            <div className="foot-actions">
-              <LuxButton onClick={() => setLuxOpen(true)} label={t('lux.ask')} reduce={reduce} />
-              <button className={`btn grow primary intro-go ${played !== 'none' && !reduce ? 'ready' : ''}`} onClick={finish} autoFocus>
-                {t('intro.go')} <Icon name="arrow" size={18} className="arrow" />
-              </button>
-            </div>
-          </Footer>
-          <LuxChat open={luxOpen} onClose={() => setLuxOpen(false)} lux={explainLux} status="explain" autoIntent={explainAuto?.intent} autoKey={explainAuto?.key} reduce={reduce} />
-        </>
-      );
-    }
+    if (s.intro) return <IntroView item={item} step={s} meta={meta} headingRef={headingRef} onFinish={finish} />;
     if (check && quiz !== 'off') {
       return (
         <>
@@ -507,7 +411,10 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
     return (
       <>
         <Stage reduce={reduce}>
-          <span className="step-chip"><Icon name={s.visual?.interactive ? 'sparkles' : s.reveal ? 'eye' : 'bulb'} size={13} /> {s.visual?.interactive ? t('player.tryIt') : s.reveal ? t('player.think') : t('player.idea')}</span>
+          <div className="step-head">
+            {(s.visual?.interactive || s.reveal) && <span className="step-chip"><Icon name={s.visual?.interactive ? 'sparkles' : 'eye'} size={13} /> {s.visual?.interactive ? t('player.tryIt') : t('player.think')}</span>}
+            {mode.kind !== 'placement' && <SayButton text={[s.title, s.body, revealed ? s.reveal?.body : undefined].filter(Boolean).join('. ')} locale={locale} />}
+          </div>
           <h1 ref={headingRef} tabIndex={-1} className={s.title ? 'explain-title' : 'sr-only'}>{s.title ?? t('player.idea')}</h1>
           <Markdown text={s.body} className="explain-body" />
           {s.visual && <Visual widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} />}
@@ -516,20 +423,6 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
               <img src={s.image.src} alt={s.image.alt} style={{ maxWidth: '100%', borderRadius: 'var(--r)' }} />
               {s.image.caption && <figcaption className="small muted">{s.image.caption}</figcaption>}
             </figure>
-          )}
-          {mode.kind !== 'placement' && (
-            <div className="explain-tools" role="group" aria-label={t('lux.quick')}>
-              {typeof speechSynthesis !== 'undefined' && (
-                <button type="button" className="tool-chip" onClick={() => speak([s.title, s.body].filter(Boolean).join('. '), locale)}>
-                  <Icon name="volume" size={14} /> {t('player.readAloud')}
-                </button>
-              )}
-              {(['simpler', 'example', 'deeper', 'quiz'] as const).map((intent) => (
-                <button key={intent} type="button" className="tool-chip" onClick={() => { setExplainAuto({ intent, key: `${intent}-${++askCount.current}` }); setLuxOpen(true); }}>
-                  {t(`lux.chip.${intent}`)}
-                </button>
-              ))}
-            </div>
           )}
           {s.reveal && (
             <div className="reveal-box">
@@ -553,11 +446,199 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
             <button className={`btn grow ${needsReveal ? '' : 'primary'}`} onClick={go} autoFocus>{needsReveal ? t('player.reveal') : t('player.continue')}</button>
           </div>
         </Footer>
-        <LuxChat open={luxOpen} onClose={() => setLuxOpen(false)} lux={explainLux} status="explain" autoIntent={explainAuto?.intent} autoKey={explainAuto?.key} reduce={reduce} />
+        <LuxChat open={luxOpen} onClose={() => setLuxOpen(false)} lux={explainLux} status="explain" reduce={reduce} />
       </>
     );
   }
   return <ProblemView item={item} mode={mode} combo={combo} logBase={logBase} onDone={onDone} onConcluded={onConcluded} headingRef={headingRef} stepStart={stepStart} />;
+}
+
+/** Reads a text aloud in Lux's voice; a second tap stops him. */
+function SayButton({ text, locale }: { text: string; locale: string }) {
+  const { t } = useApp();
+  const speaking = useSpeaking();
+  const [mine, setMine] = useState(false);
+  useEffect(() => { if (!speaking) setMine(false); }, [speaking]);
+  const on = mine && speaking;
+  return (
+    <button type="button" className={`say-btn ${on ? 'on' : ''}`} aria-pressed={on} aria-label={t('player.readAloud')} title={t('player.readAloud')} onClick={() => { if (on) return stopSpeaking(); setMine(true); speak(text, { locale }); }}>
+      <Icon name={on ? 'stop' : 'volume'} size={16} />
+    </button>
+  );
+}
+
+/**
+ * Lux walks through a script beat by beat. With his voice on, a beat lasts as long as he
+ * speaks it; without (or when no voice is to be had) the beats follow at reading pace.
+ * `lit` is how many beats have been reached – the text lights up along with it.
+ */
+function useGuide(script: string[], o: { locale: string; voice: boolean; reduce: boolean; skip?: (i: number) => boolean }) {
+  const [at, setAt] = useState(0);
+  const [started, setStarted] = useState(false);
+  const skip = useRef(o.skip);
+  skip.current = o.skip;
+  // fetch the clips ahead, so the beats follow each other without a gap (only if Lux is going to speak)
+  useEffect(() => {
+    if (o.voice) preloadSpeech(script, o.locale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [o.voice]);
+  useEffect(() => {
+    if (at >= script.length) return;
+    let cancelled = false;
+    let timer = 0;
+    const next = () => {
+      if (cancelled) return;
+      setStarted(false);
+      setAt((i) => i + 1);
+    };
+    if (skip.current?.(at)) {
+      next();
+      return;
+    }
+    const timed = () => {
+      setStarted(true);
+      timer = window.setTimeout(next, o.reduce ? 0 : Math.min(2400, 450 + script[at].length * 13));
+    };
+    if (!o.voice) {
+      timed();
+      return () => { cancelled = true; clearTimeout(timer); };
+    }
+    const speech = speak(script[at], { locale: o.locale, auto: true, onStart: () => { if (!cancelled) setStarted(true); } });
+    void speech.finished.then((spoken) => {
+      if (cancelled) return;
+      if (spoken) timer = window.setTimeout(next, 180);
+      else timed();
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      speech.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, o.voice, o.reduce, script]);
+  const replay = useCallback((from = 0) => { setStarted(false); setAt(from); }, []);
+  const finish = useCallback(() => { setStarted(true); setAt(script.length); }, [script.length]);
+  return { at, lit: Math.min(script.length, at + (started ? 1 : 0)), done: at >= script.length, replay, finish };
+}
+
+/**
+ * The start of a lesson: Lux says what it is about and walks through the first idea – the
+ * title, then the text a sentence or two at a time, then the nudge to try the visual. The
+ * text is all there from the start (nobody has to wait for him) and lights up as he speaks.
+ */
+function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayItem; step: Extract<Step, { kind: 'explain' }>; meta?: LessonMeta; headingRef: React.RefObject<HTMLHeadingElement | null>; onFinish(): void }) {
+  const app = useApp();
+  const { t, settings } = app;
+  const locale = settings.locale;
+  const reduce = prefersReducedMotion(settings);
+  const speaking = useSpeaking();
+  const titles = lessonTitles(app, item);
+  const topic = app.lib?.catalog.topics.find((tp) => tp.id === item.topicId);
+  const title = s.title ?? titles.lesson ?? '';
+  const interactive = !!s.visual?.interactive;
+  /** How far the learner has played with the visual (rewards on first touch and when it is complete). */
+  const [played, setPlayed] = useState<'none' | 'some' | 'done'>('none');
+  const playedRef = useRef(played);
+  playedRef.current = played;
+  const [spark, setSpark] = useState(0);
+  const [luxOpen, setLuxOpen] = useState(false);
+  // The very first lesson: Lux says who he is before anything else.
+  const [first] = useState(() => !settings.seenTips.includes('hello'));
+  useEffect(() => {
+    if (first) app.updateSettings({ seenTips: [...settings.seenTips, 'hello'] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lines = useMemo(() => beats(s.body), [s.body]);
+  const head = first ? 2 : 1;
+  const script = useMemo(() => [...(first ? [t('guide.intro')] : []), t('guide.hello', { title }), ...lines, ...(interactive ? [t('intro.try')] : [])], [first, title, lines, interactive, settings.locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tryAt = interactive ? script.length - 1 : -1;
+  const guide = useGuide(script, { locale, voice: settings.voice && !luxOpen, reduce, skip: (i) => i === tryAt && playedRef.current !== 'none' });
+  const lux = useLux(() => buildExplainContext([s.title, s.body].filter(Boolean).join('\n'), { locale, ...titles }));
+
+  const onPlay = ({ moves, solved }: { moves: number; solved: boolean }) => {
+    if (solved && played !== 'done') {
+      setPlayed('done');
+      setSpark((n) => n + 1);
+      play(settings.sound, 'achievement');
+      vibrate(settings.haptics, [15, 40, 25]);
+      // done playing is the cue to move on: Lux says so instead of finishing his walk-through
+      guide.finish();
+      if (settings.voice) speak(t('intro.done'), { locale, auto: true });
+    } else if (played === 'none') {
+      setPlayed('some');
+      setSpark((n) => n + 1);
+      play(settings.sound, 'reveal');
+      vibrate(settings.haptics, 12);
+    } else play(settings.sound, 'pop', moves);
+  };
+  const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.45, delay, ease: EASE } });
+  const mood: LuxMood = speaking ? 'talk' : played === 'done' ? 'cheer' : guide.done ? 'happy' : 'wave';
+  const bubble = first && guide.at === 0 ? t('guide.intro') : null;
+  return (
+    <>
+      <Stage reduce={reduce}>
+        <header className="intro-hero" style={topicVars(topic?.color)}>
+          <div className="intro-art" aria-hidden="true"><Cover motif={topic?.icon} color={topic?.color} /></div>
+          <motion.p className="intro-chip" {...rise(0.05)}>{[titles.course, meta?.part].filter(Boolean).join(' · ') || t('intro.chip')}</motion.p>
+          <motion.h1 ref={headingRef} tabIndex={-1} className={`intro-title ${guide.lit >= head ? 'lit' : ''}`} {...(reduce ? {} : { initial: { opacity: 0, y: 18, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { type: 'spring', stiffness: 260, damping: 20, delay: 0.1 } })}>
+            {title}
+          </motion.h1>
+          {meta && <motion.p className="intro-meta" {...rise(0.2)}>{[meta.minutes ? t('intro.minutes', { n: meta.minutes }) : null, t('intro.problems', { n: meta.problems })].filter(Boolean).join(' · ')}</motion.p>}
+        </header>
+        <motion.section className={`guide ${speaking ? 'speaking' : ''}`} aria-label={t('lux.role')} {...rise(0.28)}>
+          <div className="guide-who">
+            <Lux mood={mood} size={64} still={reduce} />
+            <div className="guide-id">
+              <strong>Lux</strong>
+              <span className="guide-wave" aria-hidden="true"><i /><i /><i /><i /></span>
+            </div>
+            <div className="guide-tools">
+              <button type="button" className="tool-chip" onClick={() => (speaking ? (stopSpeaking(), guide.finish()) : guide.replay(0))} aria-label={t(speaking ? 'guide.stop' : 'guide.replay')} title={t(speaking ? 'guide.stop' : 'guide.replay')}>
+                <Icon name={speaking ? 'stop' : 'volume'} size={15} />
+              </button>
+              <button type="button" className="tool-chip" onClick={() => { stopSpeaking(); setLuxOpen(true); }} aria-label={t('lux.ask')}>
+                <Icon name="chat" size={15} /> <span aria-hidden="true">{t('guide.ask')}</span>
+              </button>
+            </div>
+          </div>
+          <div className="guide-bubble">
+            <AnimatePresence initial={false}>
+              {bubble && <motion.p key="hi" className="guide-beat lit hi" exit={reduce ? undefined : { opacity: 0, height: 0, marginBottom: 0 }}>{bubble}</motion.p>}
+            </AnimatePresence>
+            {lines.map((line, i) => (
+              <Markdown key={i} text={line} className={`explain-body guide-beat ${guide.lit > head + i ? 'lit' : ''} ${guide.at === head + i && !guide.done ? 'now' : ''}`} />
+            ))}
+          </div>
+        </motion.section>
+        {s.visual && (
+          <motion.div className={`intro-play ${played} ${guide.done || guide.at >= tryAt ? 'ready' : ''}`} {...rise(0.4)}>
+            <AnimatePresence>
+              {played === 'none' && interactive && (guide.done || guide.at >= tryAt) && (
+                <motion.span key="nudge" className="intro-nudge" initial={reduce ? false : { opacity: 0, y: 6, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}><span aria-hidden="true">👆</span> {t('intro.try')}</motion.span>
+              )}
+            </AnimatePresence>
+            <Visual widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} onChange={onPlay} />
+            {spark > 0 && !reduce && <Burst key={spark} color={topic?.color} power={played === 'done' ? 3 : 1} seed={spark} x="50%" y="40%" />}
+            <AnimatePresence mode="wait">
+              {played !== 'none' && (
+                <motion.p key={played} className={`intro-praise ${played}`} role="status" initial={reduce ? false : { opacity: 0, y: 6, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}>
+                  {played === 'done' ? t('intro.done') : t('intro.played')}
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </Stage>
+      <Footer state="idle" onEnter={luxOpen ? undefined : onFinish}>
+        <div className="foot-actions">
+          <button className={`btn grow primary intro-go ${(played !== 'none' || guide.done) && !reduce ? 'ready' : ''}`} onClick={onFinish} autoFocus>
+            {t('intro.go')} <Icon name="arrow" size={18} className="arrow" />
+          </button>
+        </div>
+      </Footer>
+      <LuxChat open={luxOpen} onClose={() => setLuxOpen(false)} lux={lux} status="explain" reduce={reduce} />
+    </>
+  );
 }
 
 /** Fixed bottom bar; Enter triggers the primary action unless focus is on an interactive element. */
@@ -637,6 +718,7 @@ function ProblemView({
   /** Reward on a right answer: burst size grows with the streak; a banner at streak milestones. */
   const [party, setParty] = useState<{ power: number; milestone: number | null } | null>(null);
   const firstTry = useRef(true);
+  const lastTick = useRef(0);
   const lastCheck = useRef(Date.now());
   const [praise] = useState(() => t('player.correctAlt'));
   const [luxOpen, setLuxOpen] = useState(false);
@@ -646,6 +728,17 @@ function ProblemView({
   /** The first wrong answer of this step, to revisit it with Lux at the end. */
   const firstWrong = useRef<unknown>(undefined);
   const lux = useLux(() => buildTutorContext(rp!, state, { status: TUTOR_STATUS[phase], attempts: attemptNo, hintsShown: hints, ...lessonTitles(app, item) }), { revisit: !!revisit });
+  /** The first problem a learner ever sees: Lux says once that he is there to help. */
+  const [coach, setCoach] = useState(() => mode.kind === 'lesson' && !revisit && !settings.seenTips.includes('help'));
+  useEffect(() => {
+    if (!coach) return;
+    app.updateSettings({ seenTips: [...settings.seenTips, 'help'] });
+    const line = t('coach.help');
+    const id = setTimeout(() => { if (settings.voice) speak(line, { locale, auto: true }); }, 700);
+    const off = setTimeout(() => setCoach(false), 9000);
+    return () => { clearTimeout(id); clearTimeout(off); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!rp || state === null) return;
@@ -694,6 +787,12 @@ function ProblemView({
 
   const dispatch = (a: unknown) => {
     if (!editable) return;
+    // every move ticks softly (a dragged slider ticks like a dial, not like a machine gun)
+    const now = Date.now();
+    if (now - lastTick.current > 80) {
+      lastTick.current = now;
+      play(settings.sound, 'tap');
+    }
     setState((s: unknown) => rp.widget.applyAction(s, a, rp.params));
   };
 
@@ -764,6 +863,7 @@ function ProblemView({
   };
 
   const openLux = (intent: LuxOpener | null) => {
+    setCoach(false);
     if (phase === 'answering' || phase === 'wrong') helped.current = true;
     setLuxAuto(intent ? { intent, key: `${phase}-${attemptNo}-${intent}` } : null);
     setLuxOpen(true);
@@ -787,6 +887,7 @@ function ProblemView({
 
   const showHint = () => {
     if (hints >= Math.min(2, rp.hints.length)) return;
+    play(settings.sound, 'hint');
     setShownHint(rp.hints[hints]);
     setHints(hints + 1);
   };
@@ -805,14 +906,15 @@ function ProblemView({
   const primary = phase === 'answering' ? check : phase === 'wrong' ? retry : next;
   const streakNow = phase === 'correct' && firstTry.current && assisted === 0 ? combo + 1 : 0;
   const title = phase === 'correct' ? (streakNow >= 10 ? t('player.streak10', { n: streakNow }) : streakNow >= 5 ? t('player.streak5', { n: streakNow }) : streakNow >= 3 ? t('player.streak3', { n: streakNow }) : praise) : phase === 'wrong' ? (revisit && attemptNo === 2 ? t('mistakes.earlier') : t('player.wrong')) : t('player.solution');
-  const widgetTitle = getWidget(rp.widget.kind)?.title;
+  // a choice or a number is changed by tapping again; only what is built up in several moves gets a "start over"
+  const canReset = !['choice', 'numeric'].includes(rp.widget.kind);
   // Lux looks over the feedback panel: wild on a streak, glad after a hit, wincing after a miss
   const peekMood: LuxMood | null = luxOpen ? null : phase === 'correct' ? (streakNow >= 3 ? 'party' : firstTry.current ? 'cheer' : 'love') : phase === 'wrong' ? 'oops' : phase === 'revealed' ? 'think' : null;
 
   return (
     <>
       <Stage reduce={reduce}>
-        {!placement && <span className="step-chip"><Icon name={revisit ? 'reset' : 'target'} size={13} /> {revisit ? t('mistakes.chip') : mode.kind === 'review' ? t('player.reviewChip') : mode.kind === 'daily' ? t('daily.title') : t('player.task')}{widgetTitle && !['choice', 'numeric'].includes(rp.widget.kind) ? ` · ${locale.startsWith('de') ? widgetTitle.de : widgetTitle.en}` : ''}</span>}
+        {(revisit || mode.kind === 'review' || mode.kind === 'daily') && <span className="step-chip"><Icon name={revisit ? 'reset' : mode.kind === 'daily' ? 'puzzle' : 'review'} size={13} /> {revisit ? t('mistakes.chip') : mode.kind === 'review' ? t('player.reviewChip') : t('daily.title')}</span>}
         {rp.body && <Markdown text={rp.body} className="context" />}
         {rp.visual && <Visual key={`${rp.step.id ?? ''}-${rp.seed}`} widget={rp.visual.widget} params={rp.visual.params} locale={locale} alt={rp.visual.alt} interactive={rp.visual.interactive} />}
         <h1 ref={headingRef} tabIndex={-1} id={promptId} className="prompt">
@@ -884,9 +986,14 @@ function ProblemView({
                     </button>
                   )}
                   {(phase === 'correct' || phase === 'revealed') && (
-                    <button type="button" className="lux-cta quiet" onClick={() => openLux(rp.widget.kind === 'teach' ? 'teach-feedback' : 'why-right')}>
-                      <Lux mood={phase === 'correct' ? 'happy' : 'idle'} size={24} still={reduce} /> {t(rp.widget.kind === 'teach' ? 'lux.teachFeedback' : 'lux.why')}
-                    </button>
+                    <div className="ff-more">
+                      <button type="button" className="lux-cta quiet" onClick={() => openLux(rp.widget.kind === 'teach' ? 'teach-feedback' : 'why-right')}>
+                        <Lux mood={phase === 'correct' ? 'happy' : 'idle'} size={24} still={reduce} /> {t(rp.widget.kind === 'teach' ? 'lux.teachFeedback' : 'lux.why')}
+                      </button>
+                      <button type="button" className="ff-report" onClick={report} aria-label={t('player.report')} title={t('player.report')}>
+                        <Icon name="flag" size={16} />
+                      </button>
+                    </div>
                   )}
                 </div>
               </motion.div>
@@ -896,10 +1003,17 @@ function ProblemView({
         </div>
         <div className="foot-actions">
           {phase === 'answering' && !placement && (
-            <div className="foot-tools">
-              <button className="tool-btn icon" onClick={() => { setState(initialState(rp)); setShownHint(null); }} aria-label={t('player.reset')} title={t('player.reset')}>
-                <Icon name="reset" size={19} />
-              </button>
+            <div className={`foot-tools ${canReset ? '' : 'lux-first'}`}>
+              <AnimatePresence>
+                {coach && !luxOpen && (
+                  <motion.p key="coach" className="coach-tip" role="note" initial={reduce ? false : { opacity: 0, y: 8, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.5 }}>{t('coach.help')}</motion.p>
+                )}
+              </AnimatePresence>
+              {canReset && (
+                <button className="tool-btn icon" onClick={() => { setState(initialState(rp)); setShownHint(null); }} aria-label={t('player.reset')} title={t('player.reset')}>
+                  <Icon name="reset" size={19} />
+                </button>
+              )}
               <LuxButton onClick={() => openLux(null)} label={t('lux.ask')} reduce={reduce} badge={attemptNo > 1 && !lux.used} />
               <button className="tool-btn" onClick={showHint} disabled={!hintsLeft} aria-label={hintsLeft ? t('player.hint') : t('player.noMoreHints')} title={t('player.hint')}>
                 <Icon name="bulb" size={18} /> <span className="tb-label">{t('player.hint')}</span>
@@ -908,11 +1022,6 @@ function ProblemView({
           )}
           {phase === 'wrong' && (
             <button className="btn quiet" onClick={giveUp}>{t('player.showSolution')}</button>
-          )}
-          {(phase === 'correct' || phase === 'revealed') && (
-            <button className="tool-btn icon" onClick={report} aria-label={t('player.report')} title={t('player.report')}>
-              <Icon name="flag" size={18} />
-            </button>
           )}
           <button
             className={`btn grow ${phase === 'correct' ? 'ok' : 'primary'}`}
@@ -944,7 +1053,6 @@ interface Snapshot {
   level: number;
   xp: number;
   unlocked: Set<string>;
-  questsDone: Set<string>;
   minutes: number;
   streakDone: boolean;
   completed: Set<string>;
@@ -956,7 +1064,6 @@ function snapshot(app: ReturnType<typeof useApp>): Snapshot {
     level: levelInfo(app.progress.xpTotal).level,
     xp: app.progress.xpTotal,
     unlocked: new Set(deriveAchievements(app.events, catalog, app.progress).filter((a) => a.unlocked).map((a) => a.def.id)),
-    questsDone: new Set(dailyQuests(app.events, app.today, { dailyGoal: app.settings.dailyGoal, catalog }).filter((q) => q.done).map((q) => q.kind)),
     minutes: app.progress.minutesToday,
     streakDone: app.progress.streak.todayDone,
     completed: new Set(app.progress.completedConcepts),
@@ -965,7 +1072,7 @@ function snapshot(app: ReturnType<typeof useApp>): Snapshot {
 
 function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topicId, before, onReviewMistakes }: { mode: PlayerMode; outcomes: Outcome[]; xpGained: number; placementResult: { topic: string; unit?: string } | null; durationMs: number; topicId?: string; before: Snapshot; onReviewMistakes(): void }) {
   const app = useApp();
-  const { t, lib, progress, reviewItems, settings, today } = app;
+  const { t, lib, progress, settings } = app;
   const reduce = prefersReducedMotion(settings);
   const de = settings.locale.startsWith('de');
   const problems = outcomes.filter((o) => o.problem);
@@ -977,8 +1084,6 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
   const lvl = levelInfo(progress.xpTotal);
   const levelUp = lvl.level > before.level;
   const newBadges = useMemo(() => deriveAchievements(app.events, lib?.catalog ?? null, progress).filter((a) => a.unlocked && !before.unlocked.has(a.def.id)), [app.events]); // eslint-disable-line react-hooks/exhaustive-deps
-  const quests = dailyQuests(app.events, today, { dailyGoal: settings.dailyGoal, catalog: lib?.catalog });
-  const newQuests = quests.filter((q) => q.done && !before.questsDone.has(q.kind));
   const goalNow = before.minutes < settings.dailyGoal && after.minutes >= settings.dailyGoal;
   const dailyOk = mode.kind === 'daily' && outcomes.some((o) => o.correct);
   const sessionMistakes = outcomes.filter((o) => o.mistake).length;
@@ -1002,14 +1107,16 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
   useEffect(() => {
     if (showParty) return;
     const timers: number[] = [];
+    if (settings.voice && mode.kind !== 'placement') timers.push(window.setTimeout(() => speak(luxLine, { locale: settings.locale, auto: true }), 900));
     if (levelUp) timers.push(window.setTimeout(() => play(settings.sound, 'levelUp'), 700));
-    else if (newBadges.length || newQuests.length) timers.push(window.setTimeout(() => play(settings.sound, 'achievement'), 900));
+    else if (newBadges.length) timers.push(window.setTimeout(() => play(settings.sound, 'achievement'), 900));
     return () => timers.forEach(clearTimeout);
   }, [showParty]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => stopSpeaking, []);
+
   let nextConcept: string | null = null;
   let bonusConcept: string | null = null;
-  let reviewIn: number | null = null;
   let conceptTitle = '';
   let lessonDepth: 1 | 2 | 3 = 1;
   if (mode.kind === 'lesson' && lib) {
@@ -1017,10 +1124,7 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
     conceptTitle = lessonName(meta, t);
     lessonDepth = depthOfLesson(meta);
     ({ next: nextConcept, bonus: bonusConcept } = nextAfter(lib.catalog, topic, mode.conceptId, progress.completedConcepts, settings.depth));
-    const dues = meta?.srsCards.map((id) => reviewItems.get(id)?.card.due).filter(Boolean).map((d) => new Date(d!).getTime()) ?? [];
-    if (dues.length) reviewIn = Math.max(1, Math.round((Math.min(...dues) - Date.now()) / 86400000));
   }
-  const nextMeta = nextConcept ? lib?.catalog.concepts[nextConcept] : null;
   const bonusMeta = bonusConcept ? lib?.catalog.concepts[bonusConcept] : null;
   const bonusDepth = depthOfLesson(bonusMeta);
   const title = mode.kind === 'lesson' ? (perfect ? t('complete.perfect') : t('complete.title')) : mode.kind === 'review' ? t('complete.review') : mode.kind === 'daily' ? (dailyOk ? t('daily.doneTitle') : t('daily.title')) : t('complete.placement');
@@ -1031,15 +1135,15 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
   const [luxLine] = useState(() => (mode.kind === 'lesson' ? (perfect ? t('complete.luxPerfect') : acc >= 60 ? t('complete.luxGood') : t('complete.luxKeep')) : mode.kind === 'daily' ? t('complete.luxDaily') : t('complete.luxReview')));
   const luxMood: LuxMood = perfect || levelUp || courseJustDone ? 'party' : acc >= 60 ? 'cheer' : 'happy';
   const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.4, delay, ease: EASE } });
-  const fromPct = levelUp ? 0 : Math.max(0, Math.min(100, ((before.xp - (lvl.nextAt - lvl.span)) / lvl.span) * 100));
-  const toPct = Math.min(100, lvl.progress * 100);
-  const chips = [
-    perfect && mode.kind === 'lesson' ? { icon: 'sparkles', text: t('complete.chipPerfect') } : null,
-    mode.kind === 'lesson' && lessonDepth > 1 ? { icon: lessonDepth === 3 ? 'trophy' : 'layers', text: t(lessonDepth === 3 ? 'depth.chip3' : 'depth.chip2') } : null,
-    courseJustDone ? { icon: 'trophy', text: t('complete.chipCourse') } : null,
-    goalNow ? { icon: 'target', text: t('complete.chipGoal') } : null,
-    ...newQuests.map((q) => ({ icon: 'calendar', text: `${t('complete.chipQuest')}: ${de ? q.title.de : q.title.en}` })),
-  ].filter(Boolean) as { icon: string; text: string }[];
+  // What this session won beyond its three numbers, one quiet line each. The streak had its own
+  // screen a moment ago, daily quests fill up on the home screen, "no mistakes" is the headline.
+  const wins = [
+    levelUp && mode.kind !== 'placement' ? { key: 'level', level: lvl.level, title: t('level.up', { n: lvl.level }), sub: t('level.toNext', { xp: lvl.span - lvl.inLevel, n: lvl.level + 1 }) } : null,
+    courseJustDone ? { key: 'course', icon: 'trophy', title: t('complete.chipCourse') } : null,
+    mode.kind === 'lesson' && lessonDepth > 1 ? { key: 'depth', icon: lessonDepth === 3 ? 'trophy' : 'layers', title: t(lessonDepth === 3 ? 'depth.chip3' : 'depth.chip2') } : null,
+    ...newBadges.map((b) => ({ key: b.def.id, icon: b.def.icon, tier: TIER_COLORS[b.def.tier], title: de ? b.def.title.de : b.def.title.en, sub: t('badges.new') })),
+    goalNow ? { key: 'goal', icon: 'target', title: t('complete.chipGoal') } : null,
+  ].filter(Boolean) as { key: string; icon?: string; level?: number; tier?: string; title: string; sub?: string }[];
 
   if (showParty) return <StreakParty onContinue={() => setPartyOver(true)} />;
 
@@ -1090,54 +1194,17 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
             </div>
           </motion.section>
         )}
-        {mode.kind !== 'placement' && (
-          <motion.div className={`level-card ${levelUp ? 'up' : ''}`} {...rise(0.38)}>
-            <div className="lv-row">
-              <span className="lv-badge"><span>{lvl.level}</span></span>
-              <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                <strong>{levelUp ? t('level.up', { n: lvl.level }) : t('level.label', { n: lvl.level })}</strong>
-                <span className="small faint" style={{ display: 'block' }}>{t('level.toNext', { xp: lvl.span - lvl.inLevel, n: lvl.level + 1 })}</span>
-              </span>
-            </div>
-            <div className="lv-bar" aria-hidden="true">
-              <motion.div initial={reduce ? false : { width: `${fromPct}%` }} animate={{ width: `${toPct}%` }} transition={{ duration: 1.1, delay: 0.6, ease: EASE }} />
-            </div>
-          </motion.div>
+        {wins.length > 0 && (
+          <motion.ul className="wins" {...rise(0.42)}>
+            {wins.map((w) => (
+              <li key={w.key}>
+                {w.level ? <span className="lv-badge"><span>{w.level}</span></span> : <span className="w-ico" style={w.tier ? { ['--tier' as string]: w.tier } : undefined}><Icon name={w.icon!} size={18} strokeWidth={2.2} /></span>}
+                <span className="w-body"><strong>{w.title}</strong>{w.sub && <span>{w.sub}</span>}</span>
+              </li>
+            ))}
+          </motion.ul>
         )}
-        {chips.length > 0 && (
-          <motion.div className="chip-list" {...rise(0.46)}>
-            {chips.map((c) => <span key={c.text} className="win-chip"><Icon name={c.icon} size={14} /> {c.text}</span>)}
-          </motion.div>
-        )}
-        {newBadges.map((b, i) => (
-          <motion.div key={b.def.id} className="badge-unlock" initial={reduce ? false : { opacity: 0, scale: 0.85, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 22, delay: 0.9 + i * 0.15 }}>
-            <span className="medal" style={{ ['--tier' as string]: TIER_COLORS[b.def.tier] }}><Icon name={b.def.icon} size={22} strokeWidth={2.2} /></span>
-            <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <span className="eyebrow">{t('badges.new')}</span>
-              <strong style={{ display: 'block' }}>{de ? b.def.title.de : b.def.title.en}</strong>
-              <span className="small faint">{de ? b.def.desc.de : b.def.desc.en}</span>
-            </span>
-          </motion.div>
-        ))}
-        {progress.streak.current > 0 && (
-          <motion.div className={`streak-card ${streakExtended ? 'extended' : ''}`} {...rise(0.52)}>
-            {streakExtended && <span className="eyebrow">{t('streak.extended')}</span>}
-            <strong><Icon name="flame" size={18} /> {t('complete.streak', { n: progress.streak.current })}</strong>
-            <WeekStrip />
-          </motion.div>
-        )}
-        {nextMeta && topic && (
-          <motion.div className="next-card" {...rise(0.58)}>
-            <span className="thumb"><Cover motif={topic.icon} color={topic.color} /></span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span className="eyebrow">{t('complete.upNext')}</span>
-              <strong style={{ display: 'block', marginTop: 2 }}>{lessonName(nextMeta, t)}</strong>
-            </span>
-            <span className="small faint">{t('home.minutes', { n: nextMeta.estimated_minutes })}</span>
-          </motion.div>
-        )}
-        {reviewIn !== null && <motion.p className="small faint" style={{ marginTop: 14 }} {...rise(0.6)}>{t('complete.reviewSoon', { n: reviewIn })}</motion.p>}
-        <motion.div className="complete-actions" {...rise(0.64)}>
+        <motion.div className="complete-actions" {...rise(0.5)}>
           {nextConcept && (
             <button className="btn primary lg block" autoFocus onClick={() => navigate(`learn/${nextConcept}`)}>
               {t('complete.next')} <Icon name="arrow" size={18} className="arrow" />

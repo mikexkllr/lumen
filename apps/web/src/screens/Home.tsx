@@ -8,13 +8,11 @@ import { useGamification } from '../lib/gamify.ts';
 import { useEffect, useState } from 'react';
 import { type LuxMood } from '../components/Lux.tsx';
 import { LuxSay } from '../components/LuxMoments.tsx';
-import { StreakHero, STREAK_GOALS } from '../components/Streaks.tsx';
-import { depthOfLesson, lessonBlurb, lessonTag, type DepthGoal } from '../lib/lessons.ts';
+import { StreakHero } from '../components/Streaks.tsx';
+import { depthOfLesson, lessonBlurb, type DepthGoal } from '../lib/lessons.ts';
+import { AnimatePresence, motion } from 'motion/react';
 import { prefersReducedMotion } from '../lib/settings.ts';
 import { play } from '../lib/sound.ts';
-import { useSocial } from '../lib/socialContext.tsx';
-import { social, useQuery, type FriendsResponse, type LeagueResponse } from '../lib/social.ts';
-import { Avatar, TierBadge, tierName } from '../components/social.tsx';
 
 export type NodeState = 'done' | 'next' | 'later' | 'locked';
 
@@ -136,64 +134,152 @@ function greeting(locale: string): string {
   return de ? 'Guten Abend' : 'Good evening';
 }
 
-export function StatPills() {
+/** A concept on the path: its short core lessons in order and the optional lessons that go deeper. */
+export interface PathConcept {
+  key: string;
+  title: string;
+  summary?: string;
+  parts: PathNode[];
+  extras: PathExtra[];
+  state: NodeState;
+  /** The lesson a tap on the concept leads to: the next open one, else the first (to repeat it). */
+  target: string;
+  minutes: number;
+}
+
+/**
+ * Lessons of a unit, bundled by concept. A concept is cut into several short lessons and
+ * has bonus lessons – the path shows one row per concept and keeps the rest one tap away.
+ */
+export function groupConcepts(catalog: Catalog, nodes: PathNode[]): PathConcept[] {
+  const out: PathConcept[] = [];
+  for (const n of nodes) {
+    const key = catalog.concepts[n.conceptId]?.group ?? n.conceptId;
+    const last = out[out.length - 1];
+    if (last && last.key === key) {
+      last.parts.push(n);
+      last.extras.push(...n.extras);
+    } else out.push({ key, title: n.title, summary: n.summary, parts: [n], extras: [...n.extras], state: 'later', target: n.conceptId, minutes: 0 });
+  }
+  for (const c of out) {
+    const open = c.parts.find((p) => p.state !== 'done');
+    const nextPart = c.parts.find((p) => p.state === 'next');
+    const nextExtra = c.extras.find((x) => x.state === 'next');
+    c.state = nextPart || nextExtra ? 'next' : open ? open.state : 'done';
+    c.target = nextPart?.conceptId ?? nextExtra?.conceptId ?? open?.conceptId ?? c.parts[0].conceptId;
+    c.minutes = c.parts.reduce((sum, p) => sum + p.minutes, 0);
+  }
+  return out;
+}
+
+/** The streak, top right on the home screen: lit once today counts. XP and levels live on the profile. */
+function StreakPill() {
   const { t, progress } = useApp();
-  const { level } = useGamification();
   return (
-    <div className="stat-pills">
-      <a className="pill level" href={href('profile')} aria-label={t('level.aria', { n: level.level, xp: level.span - level.inLevel })}>
-        <Ring value={level.progress} size={20} stroke={3}>{''}</Ring> {t('level.short', { n: level.level })}
-      </a>
-      <a className={`pill streak ${progress.streak.todayDone ? 'on' : ''}`} href={href('streak')} title={progress.streak.todayDone ? t('home.streakSafe') : t('home.streakOpen')} aria-label={t('home.streakN', { n: progress.streak.current })}>
-        <Icon name="flame" size={17} /> {progress.streak.current}
-      </a>
-      <a className="pill xp" href={href('profile')} aria-label={`${progress.xpThisWeek} ${t('home.xp')}`}>
-        <Icon name="bolt" size={17} /> {progress.xpThisWeek}
-      </a>
-    </div>
+    <a className={`pill streak ${progress.streak.todayDone ? 'on' : ''}`} href={href('streak')} title={progress.streak.todayDone ? t('home.streakSafe') : t('home.streakOpen')} aria-label={`${t('home.streakN', { n: progress.streak.current })} – ${progress.streak.todayDone ? t('home.streakSafe') : t('home.streakOpen')}`}>
+      <Icon name="flame" size={17} /> {progress.streak.current}
+    </a>
   );
 }
 
-/** Units of one course as a vertical lesson timeline. */
-export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) {
+const NODE_ICON: Record<NodeState, string | null> = { done: 'check', next: 'play', locked: 'lock', later: null };
+
+/** Everything inside one concept: its lessons in order and the bonus lessons. */
+function ConceptSheet({ concept, onClose }: { concept: PathConcept; onClose(): void }) {
   const { t } = useApp();
+  const target = [...concept.parts, ...concept.extras].find((x) => x.conceptId === concept.target);
+  return (
+    <Sheet label={concept.title} onClose={onClose}>
+      {concept.summary && <p className="muted sheet-lead">{concept.summary}</p>}
+      <ol className="lesson-list in-sheet">
+        {concept.parts.map((n, i) => (
+          <li key={n.conceptId}>
+            <a className="lesson-row" data-state={n.state} href={href(`learn/${n.conceptId}`)} aria-label={`${n.part ? t('lesson.part', { n: n.part.n, total: n.part.total }) : n.title} – ${t(`node.${n.state}` as 'node.done')}`}>
+              <span className="node">{NODE_ICON[n.state] ? <Icon name={NODE_ICON[n.state]!} size={n.state === 'done' ? 17 : 15} strokeWidth={2.5} /> : i + 1}</span>
+              <span className="lr-body">
+                <span className="t">{n.part ? t('lesson.part', { n: n.part.n, total: n.part.total }) : n.title}</span>
+                <span className="s">{i > 0 && n.summary ? `${n.summary} · ` : ''}{t('intro.problems', { n: n.problems })} · {t('home.minutes', { n: n.minutes })}</span>
+              </span>
+              <span className="lr-cta">{n.state === 'next' ? t('home.start') : n.state === 'done' ? <Icon name="reset" size={15} /> : <Icon name="chevron" size={16} />}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      {concept.extras.length > 0 && (
+        <>
+          <p className="eyebrow sheet-sub">{t('lesson.extras')}</p>
+          <div className="extra-row" role="group" aria-label={t('lesson.extras')}>
+            {concept.extras.map((x) => (
+              <a key={x.conceptId} className={`extra-chip d${x.depth}`} data-state={x.state} href={href(`learn/${x.conceptId}`)} aria-label={`${concept.title} – ${t(`depth.name${x.depth}`)}${x.state === 'done' ? ` – ${t('node.done')}` : ''}`}>
+                <Icon name={x.state === 'done' ? 'check' : x.depth === 3 ? 'trophy' : 'layers'} size={14} strokeWidth={x.state === 'done' ? 3 : 2} />
+                {t(`depth.name${x.depth}`)}
+                <span className="x-meta">{t('home.minutes', { n: x.minutes })}</span>
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+      <a className="btn primary lg block sheet-go" href={href(`learn/${concept.target}`)}>
+        {concept.state === 'done' ? t('path.again') : concept.state === 'next' && concept.parts.some((p) => p.state === 'done') ? t('home.continue') : t('home.start')}
+        {target && 'part' in target && target.part ? ` · ${t('lesson.part', { n: target.part.n, total: target.part.total })}` : ''} <Icon name="arrow" size={18} className="arrow" />
+      </a>
+    </Sheet>
+  );
+}
+
+/** Units of one course: a row per concept, the unit's review at the end. */
+export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) {
+  const { t, lib } = useApp();
+  const [open, setOpen] = useState<PathConcept | null>(null);
+  if (!lib) return null;
   return (
     <div style={topicVars(topic.color)}>
       {units.map((u) => {
-        const done = u.nodes.filter((n) => n.state === 'done').length;
+        const concepts = groupConcepts(lib.catalog, u.nodes);
+        const done = concepts.filter((c) => c.state === 'done').length;
         return (
           <section key={u.unitId} className="unit-block" aria-labelledby={`u-${u.unitId}`}>
             <div className="unit-head">
-              <span className="unit-no">{String(u.unitIndex).padStart(2, '0')}</span>
+              <span className="unit-no">{u.unitIndex}</span>
               <div>
                 <h3 id={`u-${u.unitId}`}>{u.title}</h3>
-                <p>{t('home.unitProgress', { done, n: u.nodes.length })}</p>
+                <p>{t('home.unitProgress', { done, n: concepts.length })}</p>
               </div>
             </div>
             <ol className="lesson-list">
-              {u.nodes.map((n, i) => (
-                <li key={n.conceptId}>
-                  <a className="lesson-row" data-state={n.state} href={href(`learn/${n.conceptId}`)} aria-label={`${n.title}${n.part ? ` – ${t('lesson.part', { n: n.part.n, total: n.part.total })}` : ''} – ${t(`node.${n.state}` as 'node.done')}`}>
-                    <span className="node">{n.state === 'done' ? <Icon name="check" size={17} strokeWidth={2.6} /> : n.state === 'next' ? <Icon name="play" size={15} strokeWidth={2.4} /> : n.state === 'locked' ? <Icon name="lock" size={15} /> : i + 1}</span>
+              {concepts.map((c, i) => {
+                const many = c.parts.length + c.extras.length > 1;
+                const label = `${c.title} – ${t(`node.${c.state}` as 'node.done')}`;
+                const inner = (
+                  <>
+                    <span className="node">{NODE_ICON[c.state] ? <Icon name={NODE_ICON[c.state]!} size={c.state === 'done' ? 17 : 15} strokeWidth={2.5} /> : i + 1}</span>
                     <span className="lr-body">
-                      <span className="t">{n.title}{n.part && <span className="part-tag">{n.part.n}/{n.part.total}</span>}</span>
-                      <span className="s">{n.summary ?? t('intro.problems', { n: n.problems })} · {t('home.minutes', { n: n.minutes })}</span>
+                      <span className="t">{c.title}</span>
+                      <span className="s">{c.summary ?? t('home.minutes', { n: c.minutes })}</span>
                     </span>
-                    <span className="lr-cta">{n.state === 'next' ? t('home.start') : n.state === 'done' ? <Icon name="reset" size={15} /> : <Icon name="chevron" size={16} />}</span>
-                  </a>
-                  {n.extras.length > 0 && (
-                    <div className="extra-row" role="group" aria-label={t('lesson.extras')}>
-                      {n.extras.map((x) => (
-                        <a key={x.conceptId} className={`extra-chip d${x.depth}`} data-state={x.state} href={href(`learn/${x.conceptId}`)} aria-label={`${n.title} – ${t(`depth.name${x.depth}`)}${x.state === 'done' ? ` – ${t('node.done')}` : ''}`}>
-                          <Icon name={x.state === 'done' ? 'check' : x.depth === 3 ? 'trophy' : 'layers'} size={13} strokeWidth={x.state === 'done' ? 3 : 2} />
-                          {t(`depth.name${x.depth}`)}
-                          <span className="x-meta">{t('home.minutes', { n: x.minutes })}</span>
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              ))}
+                    {c.state === 'next' ? (
+                      <span className="lr-cta">{t('home.start')}</span>
+                    ) : many ? (
+                      <span className="pips" aria-hidden="true">
+                        {c.parts.map((p) => <i key={p.conceptId} data-on={p.state === 'done'} />)}
+                        {c.extras.map((x) => <i key={x.conceptId} className="x" data-on={x.state === 'done'} />)}
+                      </span>
+                    ) : (
+                      <span className="lr-cta">{c.state === 'done' ? <Icon name="reset" size={15} /> : <Icon name="chevron" size={16} />}</span>
+                    )}
+                  </>
+                );
+                return (
+                  <li key={c.key}>
+                    {/* the next lesson starts with one tap; a concept with several lessons opens to show them */}
+                    {many && c.state !== 'next' ? (
+                      <button type="button" className="lesson-row" data-state={c.state} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(c)}>{inner}</button>
+                    ) : (
+                      <a className="lesson-row" data-state={c.state} href={href(`learn/${c.target}`)} aria-label={label}>{inner}</a>
+                    )}
+                  </li>
+                );
+              })}
               {u.review && (
                 <li>
                   <a className="lesson-row review-row" data-state={u.review.state === 'done' ? 'done' : 'later'} href={href(`practice/unit/${u.unitId}`)}>
@@ -210,37 +296,27 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
           </section>
         );
       })}
+      {open && <ConceptSheet concept={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-export function CourseRow({ topic, done }: { topic: Topic; done: number }) {
-  const { t } = useApp();
-  const all = conceptsOf(topic);
-  return (
-    <a className="course-row" href={href(`topic/${topic.id}`)} style={topicVars(topic.color)}>
-      <span className="thumb"><Cover motif={topic.icon} color={topic.color} /></span>
-      <span className="cr-body">
-        <strong>{topic.title}</strong>
-        <span>{t('discover.concepts', { n: all.length })} · {done ? t('home.doneN', { n: done }) : topic.level}</span>
-        <div className="progress-bar" aria-hidden="true"><div style={{ width: `${(100 * done) / Math.max(1, all.length)}%` }} /></div>
-      </span>
-      <Icon name="chevron" size={18} className="faint" />
-    </a>
-  );
-}
-
+/**
+ * The home screen answers one question: what do I do now? The next lesson is the one big
+ * thing on it; below it, what else today has to offer, in at most three quiet lines.
+ * Everything else has its own place – the course with its chapters behind its name, all
+ * courses under Courses, the streak behind its number, levels and badges on the profile.
+ */
 export function Home() {
   const app = useApp();
-  const { t, lib, progress, settings, reviewItems, events } = app;
+  const { t, lib, progress, settings, events } = app;
   const [picker, setPicker] = useState(false);
   if (!lib) return null;
   const catalog = lib.catalog;
   const pathId = settings.pathId ?? defaultPathId(catalog, events);
   const path = catalog.paths.find((p) => p.id === pathId) ?? catalog.paths[0];
   const reviewedUnits = new Set(events.flatMap((e) => (e.type === 'review_session_completed' && e.unitId ? [e.unitId] : [])));
-  const { units, next } = buildPath(catalog, pathId, progress, settings.startAt, reviewedUnits, settings.depth);
-  const due = dueItems(reviewItems, new Date()).length;
+  const { next } = buildPath(catalog, pathId, progress, settings.startAt, reviewedUnits, settings.depth);
   const nextMeta = next ? catalog.concepts[next] : null;
   const currentTopic = catalog.topics.find((tp) => tp.id === (nextMeta?.topicId ?? path?.topics[0]));
   const topicConcepts = currentTopic ? conceptsOf(currentTopic) : [];
@@ -248,47 +324,28 @@ export function Home() {
   // an extra (deeper, expert) counts as part of the core lesson it hangs below
   const nextCore = nextMeta && depthOfLesson(nextMeta) > 1 ? ([...(catalog.groups?.[nextMeta.group] ?? [])].reverse().find((id) => depthOfLesson(catalog.concepts[id]) === 1) ?? next) : next;
   const lessonNo = nextCore ? topicConcepts.indexOf(nextCore) + 1 : topicConcepts.length;
-  const nextTag = lessonTag(nextMeta, t);
-  const unitOfNext = currentTopic?.units.findIndex((u) => nextCore && u.concepts.includes(nextCore)) ?? -1;
-  const doneIn = (tp: Topic) => conceptsOf(tp).filter((c) => progress.completedConcepts.has(c)).length;
-  const pathTopics = (path?.topics ?? []).map((id) => catalog.topics.find((tp) => tp.id === id)).filter(Boolean) as Topic[];
-  const interests = new Set(settings.interests);
-  const explore = catalog.topics.filter((tp) => !path?.topics.includes(tp.id)).sort((a, b) => Number(interests.has(b.area)) - Number(interests.has(a.area))).slice(0, 8);
-  const minutes = Math.floor(progress.minutesToday);
-  const streak = progress.streak;
-  const streakGoal = STREAK_GOALS.find((g) => g > streak.current) ?? streak.current + 100;
-  const streakFrom = [...STREAK_GOALS].reverse().find((g) => g <= streak.current) ?? 0;
-  const dateLabel = new Date().toLocaleDateString(settings.locale, { weekday: 'short', day: 'numeric', month: 'short' });
-
-  const startReview = () => {
-    const session = buildReviewSession(reviewItems, new Date(), sessionSize(settings.dailyGoal));
-    navigate(`practice/review/${session.map((s) => encodeURIComponent(s.itemId)).join(',')}`);
-  };
-
-  const at = currentTopic ? pathTopics.findIndex((tp) => tp.id === currentTopic.id) : -1;
-  const upcoming = pathTopics.slice(at + 1, at + 4);
 
   return (
-    <main id="main" className="fade-in">
-      <header className="home-head">
-        <div className="hh-top">
-          <p className="eyebrow">{dateLabel}</p>
-          <StatPills />
-        </div>
-        <LuxHello greeting={greeting(settings.locale)} />
+    <main id="main" className="home fade-in">
+      <header className="home-bar">
+        <button type="button" className="path-switch" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={`${t('home.pickPath')}: ${path?.title ?? ''}`}>
+          <span className="ps-thumb"><Cover motif={path?.icon} color={path?.color} /></span>
+          <span className="ps-name">{path?.title}</span>
+          <Icon name="down" size={16} />
+        </button>
+        <StreakPill />
       </header>
+      <LuxHello greeting={greeting(settings.locale)} />
 
       <div className="home-layout">
-        {/* the one thing to do next */}
-        <div className="home-top">
+        <div className="home-main">
           {nextMeta && currentTopic ? (
             <section className="continue-card" style={topicVars(currentTopic.color)} aria-labelledby="cc-title">
-              <a className="cc-art cover-frame" href={href(`topic/${currentTopic.id}`)} aria-label={currentTopic.title}><Cover motif={currentTopic.icon} color={currentTopic.color} /></a>
+              <div className="cc-art cover-frame" aria-hidden="true"><Cover motif={currentTopic.icon} color={currentTopic.color} /></div>
               <div className="cc-body">
-                <p className="eyebrow">{currentTopic.title}{unitOfNext >= 0 ? ` · ${t('home.unitN', { n: unitOfNext + 1 })}` : ''}</p>
+                <a className="eyebrow cc-course" href={href(`topic/${currentTopic.id}`)}>{currentTopic.title} <Icon name="chevron" size={13} strokeWidth={2.4} /></a>
                 <h2 id="cc-title">{nextMeta.title}</h2>
-                {nextMeta.summary && <p className="cc-sum">{nextMeta.summary}</p>}
-                <div className="cc-meta"><span>{t('home.lessonOf', { n: lessonNo, total: topicConcepts.length })}</span>{nextTag && <span>{nextTag}</span>}<span>{t('home.minutes', { n: nextMeta.estimated_minutes })}</span></div>
+                <p className="cc-meta">{t('home.lessonOf', { n: lessonNo, total: topicConcepts.length })} · {t('home.minutes', { n: nextMeta.estimated_minutes })}</p>
                 <div className="progress-bar" aria-hidden="true"><div style={{ width: `${(100 * topicDone) / Math.max(1, topicConcepts.length)}%` }} /></div>
                 <button className="btn primary lg" onClick={() => navigate(`learn/${nextMeta.id}`)}>
                   {progress.completedConcepts.size ? t('home.continue') : t('home.start')} <Icon name="arrow" size={18} className="arrow" />
@@ -298,72 +355,14 @@ export function Home() {
           ) : (
             <Note tone="info" icon="trophy">{t('home.allDone')}</Note>
           )}
-          {due > 0 && (
-            <button className="review-strip" onClick={startReview}>
-              <span className="ri"><Icon name="review" size={20} /></span>
-              <span style={{ flex: 1 }}>
-                <strong>{t('home.reviewDue', { n: due })}</strong>
-                <span className="small muted">{t('home.reviewFirst')}</span>
-              </span>
-              <Icon name="chevron" size={18} />
-            </button>
-          )}
+
+          <Today />
         </div>
 
-        {/* today: streak, puzzle, quests, friends – beside the path on wide screens */}
-        <aside className="home-rail" aria-label={t('home.today')}>
+        {/* wide screens have room for the streak beside the path */}
+        <aside className="home-rail" aria-label={t('home.streak')}>
           <StreakHero />
-          <DailyAndQuests />
-          <div className="home-grid">
-            <section className="mini-card" aria-label={t('home.goal')}>
-              <Ring value={minutes / settings.dailyGoal} size={46} stroke={5}>{minutes}</Ring>
-              <div>
-                <div className="mc-t">{minutes >= settings.dailyGoal ? t('home.goalDone') : t('home.goal')}</div>
-                <div className="mc-s">{minutes} / {settings.dailyGoal} {t('home.minShort')}</div>
-              </div>
-            </section>
-            <a className="mini-card" href={href('streak')} aria-label={t('streak.next', { n: streakGoal })}>
-              <Ring value={(streak.current - streakFrom) / Math.max(1, streakGoal - streakFrom)} size={46} stroke={5} color="var(--streak)"><Icon name="flame" size={18} /></Ring>
-              <div style={{ minWidth: 0 }}>
-                <div className="mc-t">{t('streak.next', { n: streakGoal })}</div>
-                <div className="mc-s">{t('streak.toGo', { n: streakGoal - streak.current })}</div>
-              </div>
-            </a>
-          </div>
-          <SocialStrip />
         </aside>
-
-        <div className="home-rest">
-          {currentTopic && (
-            <section aria-labelledby="path-h">
-              <div className="section-head">
-                <div>
-                  <p className="eyebrow">{t('home.currentCourse')}</p>
-                  <h2 id="path-h" style={{ marginTop: 4 }}><a href={href(`topic/${currentTopic.id}`)}>{currentTopic.title}</a></h2>
-                </div>
-                <button className="btn small" onClick={() => setPicker(true)} aria-haspopup="dialog">
-                  <Icon name="layers" size={15} /> {path?.title}
-                </button>
-              </div>
-              <UnitList topic={currentTopic} units={units.filter((u) => u.topicId === currentTopic.id)} />
-            </section>
-          )}
-
-          {pathTopics.length > 1 && (
-            <section aria-labelledby="inpath-h">
-              <div className="section-head"><h2 id="inpath-h">{upcoming.length ? t('home.nextCourses') : t('home.inPath', { path: path.title })}</h2></div>
-              <div className="course-rows">{(upcoming.length ? upcoming : pathTopics.slice(0, 3)).map((tp) => <CourseRow key={tp.id} topic={tp} done={doneIn(tp)} />)}</div>
-              <a className="btn more-row" href={href(path.area ? `discover/${path.area}` : 'discover')}>{t('home.pathMore', { n: pathTopics.length })} <Icon name="chevron" size={16} /></a>
-            </section>
-          )}
-
-          {explore.length > 0 && (
-            <section aria-labelledby="explore-h">
-              <div className="section-head"><h2 id="explore-h">{t('home.explore')}</h2><a className="btn quiet small" href={href('discover')}>{t('home.allCourses')} <Icon name="chevron" size={15} /></a></div>
-              <div className="shelf-row">{explore.map((tp) => <CourseCard key={tp.id} topic={tp} done={doneIn(tp)} />)}</div>
-            </section>
-          )}
-        </div>
       </div>
 
       {picker && <PathPicker onClose={() => setPicker(false)} />}
@@ -404,7 +403,7 @@ function LuxHello({ greeting }: { greeting: string }) {
   };
   const now = poke ?? line;
   return (
-    <LuxSay className="hh-lux" mood={now.mood} size={72} still={reduce} bubbleKey={poke ? `poke-${poke.n}` : stateKey} onTap={onTap} tapLabel={t('lux.role')}>
+    <LuxSay className="hh-lux" mood={now.mood} size={60} still={reduce} bubbleKey={poke ? `poke-${poke.n}` : stateKey} onTap={onTap} tapLabel={t('lux.role')}>
       <h1>{greeting}</h1>
       <p>{now.text}</p>
     </LuxSay>
@@ -448,83 +447,69 @@ export function PathPicker({ onClose }: { onClose(): void }) {
           );
         })}
       </div>
+      <a className="btn quiet block" style={{ marginTop: 12 }} href={href('discover')}>{t('home.allCourses')} <Icon name="chevron" size={16} /></a>
     </Sheet>
   );
 }
 
 const QUEST_ICONS: Record<string, string> = { solve: 'target', combo: 'flame', lesson: 'book', minutes: 'clock', xp: 'bolt', daily: 'puzzle', perfect: 'sparkles', review: 'review' };
 
-export function DailyAndQuests() {
-  const { t, lib, settings } = useApp();
+/**
+ * What else today has to offer, in at most three lines: reviews that are due, the puzzle of
+ * the day and the daily quests (folded – they fill up on their own while learning).
+ */
+export function Today() {
+  const { t, lib, settings, reviewItems } = useApp();
   const { quests, daily, dailyState } = useGamification();
+  const [open, setOpen] = useState(false);
   if (!lib) return null;
+  const reduce = prefersReducedMotion(settings);
+  const due = dueItems(reviewItems, new Date()).length;
   const topic = daily ? lib.catalog.topics.find((tp) => tp.id === daily.topicId) : null;
   const de = settings.locale.startsWith('de');
   const doneCount = quests.filter((q) => q.done).length;
+  const startReview = () => {
+    const session = buildReviewSession(reviewItems, new Date(), sessionSize(settings.dailyGoal));
+    navigate(`practice/review/${session.map((s) => encodeURIComponent(s.itemId)).join(',')}`);
+  };
   return (
-    <div className="today-grid">
+    <section className="today" aria-labelledby="today-h">
+      <h2 id="today-h" className="sr-only">{t('home.today')}</h2>
+      {due > 0 && (
+        <button type="button" className="today-row" onClick={startReview}>
+          <span className="tr-ico tone-warn"><Icon name="review" size={19} /></span>
+          <span className="tr-body"><strong>{t('home.reviewDue', { n: due })}</strong><span>{t('home.reviewFirst')}</span></span>
+          <Icon name="chevron" size={18} className="faint" />
+        </button>
+      )}
       {daily && topic && (
-        <a className="daily-card" href={href('daily')} style={topicVars(topic.color)} data-state={dailyState}>
-          <span className="daily-art cover-frame"><Cover motif={topic.icon} color={topic.color} /></span>
-          <span className="daily-body">
-            <span className="eyebrow">{t('daily.title')}</span>
-            <strong>{dailyState === 'open' ? t('daily.cta') : dailyState === 'solved' ? t('daily.solved') : t('daily.revealed')}</strong>
-            <span className="small faint">{t('daily.from', { topic: topic.title })}</span>
-          </span>
-          <span className="daily-state">{dailyState === 'solved' ? <Icon name="check" size={18} strokeWidth={2.6} /> : <Icon name="puzzle" size={18} />}</span>
+        <a className="today-row" href={href('daily')} data-state={dailyState}>
+          <span className={`tr-ico ${dailyState === 'solved' ? 'tone-ok' : 'tone-accent'}`}><Icon name={dailyState === 'solved' ? 'check' : 'puzzle'} size={19} strokeWidth={dailyState === 'solved' ? 2.6 : 1.9} /></span>
+          <span className="tr-body"><strong>{t('daily.title')}</strong><span>{dailyState === 'open' ? t('daily.from', { topic: topic.title }) : dailyState === 'solved' ? t('daily.solved') : t('daily.revealed')}</span></span>
+          {dailyState === 'open' ? <span className="tr-new">{t('home.new')}</span> : <Icon name="chevron" size={18} className="faint" />}
         </a>
       )}
-      <section className="quests" aria-labelledby="quests-h">
-        <div className="q-head">
-          <h3 id="quests-h">{t('quests.title')}</h3>
-          <span className={`q-count ${doneCount === quests.length ? 'all' : ''}`}>{doneCount === quests.length ? <><Icon name="gift" size={14} /> {t('quests.all')}</> : `${doneCount}/${quests.length}`}</span>
-        </div>
-        <ul>
-          {quests.map((q) => (
-            <li key={q.kind} className="quest" data-done={q.done}>
-              <span className="q-ico"><Icon name={q.done ? 'check' : QUEST_ICONS[q.kind] ?? 'target'} size={15} strokeWidth={q.done ? 2.8 : 2} /></span>
-              <span className="q-body">
-                <span className="q-t">{de ? q.title.de : q.title.en}</span>
-                <span className="progress-bar" aria-hidden="true"><div style={{ width: `${(100 * q.value) / q.target}%` }} /></span>
-              </span>
-              <span className="q-val tnum">{q.value}/{q.target}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
-}
-
-/** League rank and friend streaks at a glance (only with a community profile). */
-function SocialStrip() {
-  const { t, syncNonce } = useApp();
-  const { active, conn } = useSocial();
-  const league = useQuery<LeagueResponse>(active && conn ? `league:${conn.token}:${syncNonce}` : null, () => social.league(conn!));
-  const friends = useQuery<FriendsResponse>(active && conn ? `friends:${conn.token}:${syncNonce}` : null, () => social.friends(conn!));
-  if (!active || (!league.data && !friends.data)) return null;
-  const lg = league.data;
-  const me = lg?.standings?.find((s) => s.me);
-  const fs = (friends.data?.friends ?? []).filter((f) => f.friendStreak.current > 0).sort((a, b) => b.friendStreak.current - a.friendStreak.current).slice(0, 5);
-  return (
-    <div className="home-grid">
-      {lg && !lg.optedOut && (
-        <a className="mini-card" href={href('community/league')}>
-          <TierBadge tier={lg.tier} size={42} />
-          <div style={{ minWidth: 0 }}>
-            <div className="mc-t">{t('home.league', { tier: tierName(t, lg.tier) })}</div>
-            <div className="mc-s">{me ? t('home.leagueRank', { rank: me.rank, xp: me.xp }) : t('home.leagueJoin')}</div>
-          </div>
-        </a>
-      )}
-      <a className="mini-card" href={href('community/friends')}>
-        <div style={{ minWidth: 0 }}>
-          <div className="mc-t">{t('home.friendStreaks')}</div>
-          {fs.length ? (
-            <div className="fs-mini" aria-hidden="true">{fs.map((f) => <span key={f.id} className={f.friendStreak.todayDone ? 'on' : ''}><Avatar avatar={f.avatar} size={26} /><b>{f.friendStreak.current}</b></span>)}</div>
-          ) : <div className="mc-s">{t('streak.friendsCta')}</div>}
-        </div>
-      </a>
-    </div>
+      <button type="button" className="today-row" aria-expanded={open} aria-controls="quest-list" onClick={() => setOpen(!open)}>
+        <span className="tr-ico ring"><Ring value={doneCount / Math.max(1, quests.length)} size={38} stroke={4}><Icon name={doneCount === quests.length ? 'gift' : 'target'} size={15} /></Ring></span>
+        <span className="tr-body"><strong>{t('quests.title')}</strong><span>{doneCount === quests.length ? t('quests.all') : t('quests.progress', { done: doneCount, n: quests.length })}</span></span>
+        <Icon name="down" size={18} className={`faint tr-fold ${open ? 'open' : ''}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.ul id="quest-list" className="quests" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
+            {quests.map((q) => (
+              <li key={q.kind} className="quest" data-done={q.done}>
+                <span className="q-ico"><Icon name={q.done ? 'check' : QUEST_ICONS[q.kind] ?? 'target'} size={15} strokeWidth={q.done ? 2.8 : 2} /></span>
+                <span className="q-body">
+                  <span className="q-t">{de ? q.title.de : q.title.en}</span>
+                  <span className="progress-bar" aria-hidden="true"><div style={{ width: `${(100 * q.value) / q.target}%` }} /></span>
+                </span>
+                <span className="q-val tnum">{q.value}/{q.target}</span>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }

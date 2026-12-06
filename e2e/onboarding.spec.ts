@@ -22,8 +22,9 @@ test.describe('first start: onboarding and sign-in', () => {
     await expect(page.getByLabel('Anzeigename')).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Profil' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Ada Lovelace', level: 1 })).toBeVisible();
+    await page.goto('/#/settings/account');
     await expect(page.getByText('Angemeldet per E-Mail')).toBeVisible();
-    await expect(page.getByText('Ada Lovelace')).toBeVisible();
     // no sync codes anywhere any more
     await expect(page.getByText(/Sync-Code|Synchronisation/)).toHaveCount(0);
   });
@@ -46,8 +47,13 @@ test.describe('first start: onboarding and sign-in', () => {
 
     await page.goto('/#/community');
     await expect(page.getByText('Freunde, Ligen und Neuigkeiten gibt es ab 16 Jahren.')).toBeVisible();
-    await page.goto('/#/profile');
-    await expect(page.getByRole('heading', { name: 'Community-Profil' })).toHaveCount(0);
+    await page.goto('/#/settings');
+    const menu = page.locator('.settings-menu');
+    await expect(menu.getByRole('link', { name: /^Lernen/ })).toBeVisible();
+    await expect(menu.getByRole('link', { name: /^Community/ })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: /^Lux und KI/ })).toHaveCount(0);
+    // and their pages do not open by address either
+    await page.goto('/#/settings/lux');
     await expect(page.getByRole('heading', { name: 'KI-Modell für Lux' })).toHaveCount(0);
   });
 

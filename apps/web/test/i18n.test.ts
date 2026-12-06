@@ -44,7 +44,7 @@ describe('UI strings', () => {
     expect(translate('de', 'home.streakN', { n: 1 })).toBe('1 Tag in Folge');
     expect(translate('de', 'home.streakN', { n: 3 })).toBe('3 Tage in Folge');
     expect(translate('en', 'home.streakUnit', { n: 1 })).toBe('day in a row');
-    expect(translate('en', 'profile.activeDays', { n: 1, weeks: 18 })).toBe('1 active day in 18 weeks');
+    expect(translate('en', 'level.toNext', { xp: 40, n: 2 })).toBe('40 XP to level 2');
     expect(translate('de', 'signin.codeSent', { email: 'a@b.de' })).toContain('a@b.de');
   });
 

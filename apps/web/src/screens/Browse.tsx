@@ -2,9 +2,8 @@
 import { useMemo, useState } from 'react';
 import { buildReviewSession, dueItems, LEVELS, levelIndex, nextDue, openMistakes, retrievability, sessionSize, type Topic } from '@lumen/engine';
 import { Cover, topicVars } from '../components/art.tsx';
-import { Empty, Icon, PageHeader, relativeDay, Ring } from '../components/ui.tsx';
+import { BackButton, Empty, Icon, PageHeader, relativeDay, Ring } from '../components/ui.tsx';
 import { Lux } from '../components/Lux.tsx';
-import { depthOfLesson, lessonName } from '../lib/lessons.ts';
 import { href, navigate } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
 import { buildPath, CourseCard, UnitList } from './Home.tsx';
@@ -18,10 +17,6 @@ export function TopicScreen({ topicId }: { topicId: string }) {
   const all = conceptsOf(topic);
   const done = all.filter((c) => progress.completedConcepts.has(c)).length;
   const minutes = all.reduce((s, c) => s + (lib.catalog.concepts[c]?.estimated_minutes ?? 0), 0);
-  const problems = all.reduce((s, c) => s + (lib.catalog.concepts[c]?.problems ?? 0), 0);
-  // deeper and expert lessons of this course: optional, counted on their own
-  const extras = Object.values(lib.catalog.concepts).filter((c) => c.topicId === topic.id && depthOfLesson(c) > 1);
-  const extrasDone = extras.filter((c) => progress.completedConcepts.has(c.id)).length;
   const reviewed = new Set(events.flatMap((e) => (e.type === 'review_session_completed' && e.unitId ? [e.unitId] : [])));
   // Render this course's units with the same lesson states as on the home path.
   const fakePath = { ...lib.catalog, paths: [{ id: '__t', type: 'path', title: '', description: '', locale: 'de', topics: [topic.id] } as never] };
@@ -39,12 +34,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
         <p className="eyebrow"><a href={href(`discover/${topic.area}`)}>{t(`areaLong.${topic.area}` as 'areaLong.math')}</a> · {t('stage.n', { n: levelIndex(topic.level) + 1 })} · {t(`stage.${topic.level}` as 'stage.Einstieg')}</p>
         <h1 className="display" style={{ marginTop: 8 }}>{topic.title}</h1>
         <p className="lead">{topic.description}</p>
-        <div className="meta-row">
-          <span><Icon name="book" size={16} /> {t('discover.concepts', { n: all.length })}</span>
-          <span><Icon name="target" size={16} /> {problems} {t('topic.problems')}</span>
-          <span><Icon name="clock" size={16} /> ≈ {minutes} {t('home.minShort')}</span>
-          {extras.length > 0 && <span><Icon name="layers" size={16} /> {t('topic.extras', { done: extrasDone, n: extras.length })}</span>}
-        </div>
+        <p className="meta-line">{t('discover.concepts', { n: all.length })} · ≈ {minutes} {t('home.minShort')}</p>
         <div className="progress-line">
           <div className="progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={done} aria-label={`${done}/${all.length}`}>
             <div style={{ width: `${(100 * done) / Math.max(1, all.length)}%` }} />
@@ -58,7 +48,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
         )}
         {next && (
           <button className="btn primary lg block" style={{ marginTop: 6 }} onClick={() => navigate(`learn/${next}`)}>
-            {done ? t('home.continue') : t('topic.start')} · {lessonName(lib.catalog.concepts[next], t)} <Icon name="arrow" size={18} className="arrow" />
+            {done ? t('home.continue') : t('topic.start')} <Icon name="arrow" size={18} className="arrow" />
           </button>
         )}
       </div>
@@ -103,9 +93,6 @@ export function Discover({ subject }: { subject?: string }) {
   const doneIn = (tp: Topic) => conceptsOf(tp).filter((c) => progress.completedConcepts.has(c)).length;
   const started = catalog.topics.filter((tp) => doneIn(tp) > 0 && doneIn(tp) < conceptsOf(tp).length);
   const searching = q.trim().length > 0;
-  const totalLessons = Object.keys(catalog.concepts).length;
-  const interests = new Set(settings.interests);
-  const featured = [...catalog.topics].filter((tp) => doneIn(tp) === 0 && levelIndex(tp.level) <= 1).sort((a, b) => Number(interests.has(b.area)) - Number(interests.has(a.area)))[new Date().getDate() % 3] ?? catalog.topics[0];
   const subjects = SUBJECT_ORDER.filter((a) => catalog.topics.some((tp) => tp.area === a));
   const pathOf = (a: string) => catalog.paths.find((p) => p.area === a);
   // Courses of a subject in learning order: its path first, then anything not yet placed.
@@ -124,19 +111,18 @@ export function Discover({ subject }: { subject?: string }) {
   };
   return (
     <main id="main" className="fade-in">
-      <PageHeader title={t('discover.title')} sub={t('discover.stats', { n: catalog.topics.length, lessons: totalLessons })} />
-      <div className="search-field">
-        <span className="ico"><Icon name="search" size={18} /></span>
-        <label htmlFor="search" className="sr-only">{t('discover.search')}</label>
-        <input id="search" type="search" placeholder={t('discover.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      <div className="chip-row" role="group" aria-label={t('discover.area')}>
-        {['all', ...subjects].map((a) => (
-          <button key={a} className="chip" aria-pressed={area === a} onClick={() => go(a)}>
-            {a === 'all' ? t('discover.allSubjects') : t(`areaLong.${a}` as 'areaLong.math')}
-          </button>
-        ))}
-      </div>
+      {area === 'all' ? (
+        <>
+          <PageHeader title={t('discover.title')} />
+          <div className="search-field">
+            <span className="ico"><Icon name="search" size={18} /></span>
+            <label htmlFor="search" className="sr-only">{t('discover.search')}</label>
+            <input id="search" type="search" placeholder={t('discover.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </>
+      ) : (
+        <BackButton className="solo" to={() => go('all')} />
+      )}
 
       {searching ? (
         <section>
@@ -161,7 +147,7 @@ export function Discover({ subject }: { subject?: string }) {
       ) : area === 'all' ? (
         <>
           <section>
-            <div className="section-head"><h2>{t('discover.subjects')}</h2><span className="count">{subjects.length}</span></div>
+            <div className="section-head"><h2>{t('discover.subjects')}</h2></div>
             <div className="subject-grid">
               {subjects.map((a) => {
                 const list = ordered(a);
@@ -172,7 +158,7 @@ export function Discover({ subject }: { subject?: string }) {
                   <button key={a} className="subject-card" aria-current={!!p && settings.pathId === p.id} onClick={() => go(a)}>
                     <span className="cover-bg"><Cover motif={p?.icon} color={p?.color} /></span>
                     <strong>{t(`areaLong.${a}` as 'areaLong.math')}</strong>
-                    <span className="sc-meta">{t('discover.subjectMeta', { n: list.length, lessons: concepts.length })}</span>
+                    <span className="sc-meta">{done > 0 ? t('discover.subjectDone', { done, total: concepts.length }) : t('discover.coursesN', { n: list.length })}</span>
                     <span className="stage-dots" aria-hidden="true">
                       {LEVELS.map((l) => {
                         const inStage = list.filter((tp) => tp.level === l);
@@ -180,7 +166,6 @@ export function Discover({ subject }: { subject?: string }) {
                         return <i key={l} data-has={inStage.length > 0} data-done={finished} />;
                       })}
                     </span>
-                    {done > 0 && <span className="sc-meta">{t('discover.subjectDone', { done, total: concepts.length })}</span>}
                   </button>
                 );
               })}
@@ -194,17 +179,6 @@ export function Discover({ subject }: { subject?: string }) {
             </section>
           )}
 
-          {featured && (
-            <a className="feature-card" href={href(`topic/${featured.id}`)} style={{ ...topicVars(featured.color), marginTop: 28 }}>
-              <div className="fc-art cover-frame"><Cover motif={featured.icon} color={featured.color} /></div>
-              <div className="fc-body">
-                <p className="eyebrow">{t('discover.featured')} · {t(`areaLong.${featured.area}` as 'areaLong.math')}</p>
-                <h2>{featured.title}</h2>
-                <p className="muted">{featured.description}</p>
-                <span className="btn primary" style={{ marginTop: 8 }}>{t('topic.start')} <Icon name="arrow" size={17} className="arrow" /></span>
-              </div>
-            </a>
-          )}
         </>
       ) : (
         <Roadmap subject={area} topics={ordered(area)} doneIn={doneIn} />
@@ -218,8 +192,6 @@ function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]
   const { t, lib, settings, updateSettings } = useApp();
   const path = lib?.catalog.paths.find((p) => p.area === subject);
   const firstOpen = topics.find((tp) => doneIn(tp) < conceptsOf(tp).length);
-  const lessons = topics.reduce((s, tp) => s + conceptsOf(tp).length, 0);
-  const finished = topics.filter((tp) => doneIn(tp) >= conceptsOf(tp).length).length;
   const isMine = !!path && settings.pathId === path.id;
   return (
     <section className="roadmap" style={topicVars(path?.color)}>
@@ -229,11 +201,6 @@ function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]
           <p className="eyebrow">{t('discover.roadmap')}</p>
           <h2>{t(`areaLong.${subject}` as 'areaLong.math')}</h2>
           {path?.description && <p className="muted">{path.description}</p>}
-          <div className="meta-row">
-            <span><Icon name="layers" size={16} /> {t('discover.coursesN', { n: topics.length })}</span>
-            <span><Icon name="book" size={16} /> {t('discover.concepts', { n: lessons })}</span>
-            <span><Icon name="done" size={16} /> {finished}/{topics.length}</span>
-          </div>
           {path && (
             <button className={`btn ${isMine ? '' : 'primary'}`} disabled={isMine} onClick={() => { updateSettings({ pathId: path.id, startAt: null }); navigate(''); }}>
               {isMine ? <><Icon name="check" size={17} /> {t('discover.isPath')}</> : <>{t('discover.usePath')} <Icon name="arrow" size={17} className="arrow" /></>}
@@ -276,7 +243,6 @@ function RoadCourse({ topic, done, next }: { topic: Topic; done: number; next: b
       <span className="thumb cover-frame"><Cover motif={topic.icon} color={topic.color} /></span>
       <span className="rc-body">
         <strong>{topic.title}</strong>
-        <span className="desc">{topic.description}</span>
         <span className="meta">
           {t('discover.concepts', { n: all.length })} · {minutes} {t('home.minShort')}
           {next && <span className="next-tag"> · {done > 0 ? t('home.continue') : t('discover.nextUp')}</span>}
@@ -303,7 +269,7 @@ export function ReviewScreen() {
   const avg = items.length ? Math.round((100 * items.reduce((s, it) => s + retrievability(it, now), 0)) / items.length) : 0;
   return (
     <main id="main" className="fade-in">
-      <PageHeader title={t('review.title')} sub={t('review.intro')} />
+      <PageHeader back="" title={t('review.title')} sub={t('review.intro')} />
       <section className="continue-card" style={topicVars('#c2410c')}>
         <div className="cc-art cover-frame"><Cover motif="review" color="#c2410c" /></div>
         <div className="cc-body">

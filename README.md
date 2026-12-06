@@ -79,6 +79,8 @@ The iOS app ships from the same pipeline (CI → `ios` job on a macOS runner): e
 
 Lux guides you through every lesson but never gives away the solution. The engine (`packages/engine/src/tutor.ts`) builds a fixed context from the problem, the answer, the misconception and the hints; the server builds the prompt from it (clients cannot replace it) and checks every model reply with the leak guard. If the model leaks the solution twice or only repeats its last message, the rule tutor answers instead. Lux replies in the learner's language.
 
+Lux also speaks: at the start of a lesson he says what it is about and walks through the first idea, a sentence or two at a time, while the text lights up along with his voice; he reads his chat answers aloud, and a speaker button reads any explanation. With `LUMEN_VOICE_*` set, the server turns the text into speech with a neural voice (ElevenLabs, or any server with OpenAI's `/audio/speech` API) and keeps every clip, so a lesson's intro is synthesized once for everyone; without it Lux uses the device's own voice. All sound effects are synthesized in the browser (`apps/web/src/lib/synth.ts`) – no audio files.
+
 Test locally with a small model (a Mac with 8 GB is enough):
 
 ```bash
@@ -99,7 +101,7 @@ The web app (`npm run dev -w @lumen/web`) proxies `/api` to the server. In produ
 | `LUMEN_TUTOR_RATE_LIMIT` | requests per minute and IP | 30 |
 | `LUMEN_TUTOR=off` | rule tutor only | – |
 
-The server's model (e.g. a cheap OpenRouter model, key only on the server) is the default; learners who want more can bring their own API key in the profile – it stays on the device and requests go straight to their provider. Before the model answers for the first time, Lux asks for consent and names model and provider; declining leaves the rule tutor. Every model reply can be reported in the chat (`GET /v1/admin/tutor-reports` for moderators).
+The server's model (e.g. a cheap OpenRouter model, key only on the server) is the default; learners who want more can bring their own API key in the settings – it stays on the device and requests go straight to their provider. Before the model answers for the first time, Lux asks for consent and names model and provider; declining leaves the rule tutor. Every model reply can be reported in the chat (`GET /v1/admin/tutor-reports` for moderators).
 
 Privacy: Lux sends the problem, the answer and the messages to the Lumen server and its model; the server only logs the reason for a fallback, never content. The model can be switched off in settings.
 
@@ -144,7 +146,7 @@ Cards are problems with a variant generator, so every review shows new numbers. 
 
 See [docs/content-format.md](docs/content-format.md) and [CONTRIBUTING.md](CONTRIBUTING.md). In short:
 
-1. `npm run dev`, then open **Profile → Author preview**. Every saved YAML file reloads the page, including live evals.
+1. `npm run dev`, then open **Profile → Settings → About Lumen → Author preview**. Every saved YAML file reloads the page, including live evals.
 2. `npm run check` must pass with 0 errors and 0 warnings. CI checks this with `--strict`.
 
 To translate, put `name.<locale>.yaml` next to `name.yaml`, set `locale: <locale>` and translate only the wording. Check with `node scripts/check-translation.ts en <topic folder>`: the `i18n.parity` eval rejects any change to steps, ids, numbers, conditions or `{{templates}}`, and untranslated files are listed.

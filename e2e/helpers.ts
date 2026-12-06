@@ -134,6 +134,7 @@ export async function openSignedIn(page: Page, token: string, opts: SeedOptions 
     pathId: 'path.math',
     dailyGoal: 10,
     sound: false,
+    voice: false,
     haptics: false,
     reduceMotion: 'reduce',
     account: { serverUrl: '/api', token, lastSync: null, cursor: 0, method: 'email' },

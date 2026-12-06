@@ -7,13 +7,35 @@
  * Bewegung, alles als SVG (das App-Icon zeigt denselben Lux, apps/mobile/assets/icon-ios.svg).
  */
 import { motion } from 'motion/react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { voiceLevel } from '../lib/voice.ts';
 
 export type LuxMood = 'idle' | 'think' | 'talk' | 'happy' | 'cheer' | 'oops' | 'wave' | 'party' | 'love' | 'wow' | 'sleepy';
 
 const GLOW = '#FFE27A';
 const BULB = '#FFC93D';
 const PURPLE = '#6C5CE7';
+
+/** The mouth while Lux speaks: it follows the loudness of his voice, and chatters along when that cannot be measured. */
+function TalkMouth({ still }: { still: boolean }) {
+  const ref = useRef<SVGEllipseElement>(null);
+  useEffect(() => {
+    if (still || typeof requestAnimationFrame === 'undefined') return;
+    let raf = 0;
+    let open = 0;
+    const tick = (t: number) => {
+      const level = voiceLevel();
+      const target = level ?? 0.4 + 0.4 * Math.sin(t / 70) * Math.sin(t / 190);
+      open += (Math.max(0, target) - open) * 0.4;
+      ref.current?.setAttribute('ry', (0.5 + open * 2.7).toFixed(2));
+      ref.current?.setAttribute('rx', (2.5 - open * 0.6).toFixed(2));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [still]);
+  return <ellipse ref={ref} cx="32" cy="34.8" rx="2.2" ry="1.1" fill={GLOW} />;
+}
 
 export function Lux({ mood = 'idle', size = 40, still = false, label = 'Lux', className }: { mood?: LuxMood; size?: number; still?: boolean; label?: string; className?: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -51,6 +73,8 @@ export function Lux({ mood = 'idle', size = 40, still = false, label = 'Lux', cl
                 ? { animate: { rotate: [0, -7, 4, -2, 0] }, transition: { duration: 0.7 } }
                 : mood === 'sleepy'
                   ? { animate: { y: [0, 1.4, 0], rotate: [0, 2.5, 0] }, transition: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' as const } }
+                  : mood === 'talk'
+                    ? { animate: { y: [0, -1.2, 0, -0.6, 0], rotate: [0, -1.6, 1.2, -0.8, 0] }, transition: { duration: 1.9, repeat: Infinity, ease: 'easeInOut' as const } }
                   : { animate: { y: [0, -1.6, 0] }, transition: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' as const } };
   // eyes look up and to the side while thinking
   const ex = mood === 'think' ? 1.4 : 0;
@@ -151,7 +175,7 @@ export function Lux({ mood = 'idle', size = 40, still = false, label = 'Lux', cl
         )}
         {/* mouth */}
         {mood === 'talk' ? (
-          <motion.ellipse cx="32" cy="34.6" rx="2.2" fill={GLOW} animate={{ ry: [0.6, 1.8, 0.8, 1.6, 0.6] }} transition={{ duration: 0.9, repeat: Infinity }} />
+          <TalkMouth still={still} />
         ) : mood === 'cheer' || mood === 'party' ? (
           <path d="M28.2 33 Q32 38.6 35.8 33 Z" fill={GLOW} stroke={GLOW} strokeWidth="0.8" strokeLinejoin="round" />
         ) : mood === 'wow' ? (

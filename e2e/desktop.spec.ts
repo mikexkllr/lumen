@@ -25,10 +25,12 @@ test.describe('desktop, English @desktop', () => {
     const side = page.locator('.sidebar');
     await expect(side).toBeVisible();
     await expect(page.locator('.tabbar')).toBeHidden();
-    for (const [label, heading] of [['Discover', 'Discover'], ['Review', 'Review'], ['Community', 'Community'], ['Profile', 'Profile']]) {
+    for (const [label, heading] of [['Discover', 'Discover'], ['Community', 'Community'], ['Profile', 'Lin']]) {
       await side.getByRole('link', { name: new RegExp(`^${label}`) }).click();
       await expect(page.getByRole('heading', { name: heading, level: 1 }).first()).toBeVisible();
     }
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('link', { name: /^Account and data/ }).click();
     await expect(page.getByText('Signed in with email')).toBeVisible();
   });
 
@@ -38,7 +40,6 @@ test.describe('desktop, English @desktop', () => {
     await openSignedIn(page, token, { locale: 'en' });
     await page.goto('/#/profile');
     await expect(page.locator('.stat-tile').filter({ hasText: 'Lessons' }).locator('strong')).toHaveText('1');
-    await expect(page.getByText(/1 active day in 18 weeks/).first()).toBeVisible();
     await expect(page.locator('body')).not.toContainText(/Lektion|Einstellungen|Sync/);
   });
 });
