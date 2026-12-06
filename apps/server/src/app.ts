@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { EventStore } from './store.ts';
 import { parseTutorRequest, tutorReply, type TutorConfig } from './tutor.ts';
+import { parseVoiceRequest, voiceService, type VoiceConfig } from './voice.ts';
 import { clientToday } from './social/logic.ts';
 import { registerSocialRoutes, socialService } from './social/routes.ts';
 import type { SocialStore } from './social/store.ts';
@@ -36,6 +37,10 @@ export interface ServerOptions {
   tutor?: TutorConfig | null;
   /** Tutor requests per minute per client IP. */
   tutorRateLimit?: number;
+  /** Lux's voice (text to speech); null or absent: the app speaks with the device voice. */
+  voice?: VoiceConfig | null;
+  /** Voice requests per minute per client IP. */
+  voiceRateLimit?: number;
   fetchImpl?: typeof fetch;
   /** Social features (profiles, friends, leagues, feed); null or absent disables them. */
   social?: SocialStore | null;
@@ -132,7 +137,7 @@ export function buildServer(opts: ServerOptions): FastifyInstance {
   const service = deps ? socialService(deps) : null;
   // The Google client ids are public; the app needs them to start Google's sign-in.
   app.get('/v1/features', async () => ({
-    sync: true, tutor: true, social: !!social, apple: !!apple, email: !!(auth && opts.email),
+    sync: true, tutor: true, social: !!social, apple: !!apple, email: !!(auth && opts.email), voice: !!opts.voice,
     google: google ? { web: google.webClientId ?? null, ios: google.iosClientId ?? null } : null,
   }));
   if (deps && service) registerSocialRoutes(app, deps, service);
@@ -182,6 +187,42 @@ export function buildServer(opts: ServerOptions): FastifyInstance {
       opts.reportWarning?.('Lux fell back to the rule tutor', { reason: out.fallback, intent: parsed.intent });
     }
     return out;
+  });
+
+  // Lux's voice: the text Lux is about to say comes in, an MP3 goes out. Clips are cached on
+  // the server, so the app's own cache and this one keep repeated lessons free.
+  const voice = opts.voice ? voiceService(opts.voice, opts.fetchImpl, opts.now) : null;
+  const voiceLimit = opts.voiceRateLimit ?? 60;
+  const voiceBuckets = new Map<string, { count: number; reset: number }>();
+  let budgetWarned = '';
+  app.get('/v1/voice', async () => ({ enabled: !!voice, provider: opts.voice?.label ?? null }));
+  app.post('/v1/voice', async (req, reply) => {
+    if (!voice) return reply.code(404).send({ error: 'not_found' });
+    const t = Date.now();
+    const b = voiceBuckets.get(req.ip);
+    if (!b || b.reset < t) voiceBuckets.set(req.ip, { count: 1, reset: t + 60_000 });
+    else if (++b.count > voiceLimit) return reply.code(429).send({ error: 'rate_limited' });
+    if (voiceBuckets.size > 10_000) for (const [k, v] of voiceBuckets) if (v.reset < t) voiceBuckets.delete(k);
+    const parsed = parseVoiceRequest(req.body);
+    if (typeof parsed === 'string') return reply.code(400).send({ error: 'invalid_request', detail: parsed });
+    const out = await voice.speak(parsed);
+    if ('error' in out) {
+      // reason only – never the text
+      if (out.error === 'budget') {
+        const day = new Date(t).toISOString().slice(0, 10);
+        if (budgetWarned !== day) {
+          budgetWarned = day;
+          req.log.warn({ voice: 'budget' }, 'voice budget for today is used up');
+          opts.reportWarning?.('Lux voice: daily budget used up', { day });
+        }
+        return reply.code(429).send({ error: 'voice_budget' });
+      }
+      req.log.warn({ voice: out.detail }, 'voice synthesis failed');
+      opts.reportWarning?.('Lux voice: synthesis failed', { reason: out.detail ?? 'unknown' });
+      return reply.code(502).send({ error: 'voice_unavailable' });
+    }
+    // the clip only depends on the text: the app may keep it
+    return reply.header('Content-Type', 'audio/mpeg').header('Cache-Control', 'private, max-age=31536000, immutable').send(out.audio);
   });
 
   app.post('/v1/sync', async (req, reply) => {

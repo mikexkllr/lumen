@@ -135,6 +135,15 @@ a sync server on another origin in their profile, that origin must be in `connec
 | `LUMEN_TUTOR_REASONING` | `reasoning_effort` sent to the model | `none` locally |
 | `LUMEN_TUTOR_MAX_TOKENS`, `LUMEN_TUTOR_TEMPERATURE`, `LUMEN_TUTOR_TIMEOUT_MS` | model tuning | `220`, `0.3`, `20000` |
 | `LUMEN_TUTOR_RATE_LIMIT` | tutor requests per minute and IP | `30` |
+| `LUMEN_VOICE_PROVIDER` | Lux's voice: `elevenlabs`, or `openai` for any server with OpenAI's `/audio/speech` API; unset: the device's own voice | – |
+| `LUMEN_VOICE_API_KEY` | API key of the speech provider (required for ElevenLabs) | – |
+| `LUMEN_VOICE_ID`, `LUMEN_VOICE_ID_DE`, `LUMEN_VOICE_ID_EN` | voice (an ElevenLabs voice id, or a voice name), one for all or one per language | – (`coral` with `openai`) |
+| `LUMEN_VOICE_MODEL`, `LUMEN_VOICE_URL` | model and API base | `eleven_multilingual_v2` at `https://api.elevenlabs.io/v1`; `gpt-4o-mini-tts` at `https://api.openai.com/v1` |
+| `LUMEN_VOICE_LABEL` | provider name shown in the app's settings and privacy notes | `ElevenLabs`, `OpenAI` or the API host |
+| `LUMEN_VOICE_INSTRUCTIONS`, `LUMEN_VOICE_SPEED` | how to speak (models that take a direction) and the pace (0.7–1.3) | – |
+| `LUMEN_VOICE_DAILY_CHARS` | characters synthesized per day; beyond it the app uses the device voice | `150000` |
+| `LUMEN_VOICE_RATE_LIMIT` | voice requests per minute and IP | `60` |
+| `LUMEN_VOICE_CACHE` | where clips are kept (every text is synthesized once) | `voice/` next to the database |
 
 Leave unused variables out instead of setting them to an empty value. The server sits
 behind a proxy that strips `/api`; it trusts `X-Forwarded-For` for rate limiting, so only
@@ -180,4 +189,8 @@ endpoints answer 404.
 - **Lux:** with a hosted model, the problem, the learner's answer and chat messages go
   to the model provider. Choose a provider and model whose data policy fits (e.g. no
   training on inputs, EU hosting) and name it in the privacy notice.
+- **Lux's voice:** with a speech provider, the text Lux speaks (lesson text and his
+  answers) goes to that provider – without any identifier of the learner, and from the
+  server's address. Name the provider in your records; the app's privacy notes describe the
+  processing and show the provider's name (`LUMEN_VOICE_LABEL`).
 - **Updates and backups:** see [deploy-vps.md](deploy-vps.md).

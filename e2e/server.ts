@@ -24,6 +24,25 @@ const fakeModel = (async (_url: string | URL | Request, init?: RequestInit) => {
     : 'First count the squares to the flag. How many times does the robot have to move forward – and when does it need to turn?';
   return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
 }) as typeof fetch;
+// E2E_VOICE=fake: a stand-in speech service. It "speaks" a soft tone that lasts as long as the
+// text would take to say, so the app's voice path (fetch, decode, play, lip sync) can be tried
+// without a provider.
+const fakeVoice = process.env.E2E_VOICE === 'fake';
+function toneWav(seconds: number): Buffer {
+  const rate = 22050;
+  const n = Math.floor(rate * seconds);
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    // syllables: a hum that opens and closes about four times a second
+    const syllable = Math.max(0, Math.sin(2 * Math.PI * 4 * t)) ** 2;
+    const edge = Math.min(1, t * 20, (seconds - t) * 20);
+    buf.writeInt16LE(Math.round(Math.sin(2 * Math.PI * (190 + 30 * Math.sin(t * 3)) * t) * syllable * edge * 0.25 * 32767), 44 + i * 2);
+  }
+  return buf;
+}
 const codes = new Map<string, string>();
 
 export const GOOGLE_CLIENT = 'e2e-web.apps.googleusercontent.com';
@@ -31,6 +50,10 @@ const googleKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const googleJwk = { ...(googleKey.publicKey.export({ format: 'jwk' }) as object), kid: 'e2e-google', alg: 'RS256', use: 'sig' };
 const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
   if (String(url) === 'https://www.googleapis.com/oauth2/v3/certs') return new Response(JSON.stringify({ keys: [googleJwk] }), { status: 200 });
+  if (fakeVoice && String(url).startsWith('https://voice.e2e.test/')) {
+    const text = String((JSON.parse(String(init?.body ?? '{}')) as { input?: string }).input ?? '');
+    return new Response(new Uint8Array(toneWav(Math.min(6, 0.4 + text.length * 0.055))), { status: 200 });
+  }
   return fakeTutor ? fakeModel(url as string, init) : fetch(url, init);
 }) as typeof fetch;
 
@@ -45,6 +68,8 @@ const app = buildServer({
   signInLimits: { mailPerHour: 10_000, verifyPer10Min: 10_000, applePer10Min: 10_000, googlePer10Min: 10_000 },
   google: { webClientId: GOOGLE_CLIENT },
   tutor: fakeTutor ? { url: 'https://model.e2e.test/v1', model: 'lux-demo', provider: 'Demo', maxTokens: 300, temperature: 0.3, timeoutMs: 5000 } : null,
+  voice: fakeVoice ? { provider: 'openai', label: 'Demo', url: 'https://voice.e2e.test/v1', model: 'demo', voice: { de: 'demo', en: 'demo' }, cacheDir: null, dailyChars: 1_000_000, timeoutMs: 5000 } : null,
+  voiceRateLimit: 100_000,
   fetchImpl,
   email: {
     pepper: 'e2e-pepper-0123456789',

@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { buildServer } from './app.ts';
 import { sqliteStore } from './store.ts';
 import { tutorConfigFromEnv, warmUp } from './tutor.ts';
+import { voiceConfigFromEnv } from './voice.ts';
 import { socialStore } from './social/store.ts';
 import { tutorReportStore } from './reports.ts';
 import { appleConfigFromEnv, authStore, googleConfigFromEnv, normalizeEmail } from './auth.ts';
@@ -17,6 +18,7 @@ mkdirSync(dirname(dbPath), { recursive: true });
 const origins = process.env.LUMEN_CORS_ORIGINS ? process.env.LUMEN_CORS_ORIGINS.split(',').map((s) => s.trim()) : '*';
 
 const tutor = tutorConfigFromEnv();
+const voice = voiceConfigFromEnv(process.env, dirname(dbPath));
 const social = process.env.LUMEN_SOCIAL === 'off' ? null : socialStore(dbPath);
 const adminToken = process.env.LUMEN_ADMIN_TOKEN || null;
 if (adminToken && adminToken.length < 16) console.warn('LUMEN_ADMIN_TOKEN is shorter than 16 characters – moderation endpoints stay disabled.');
@@ -45,8 +47,8 @@ function emailLogin() {
   }
   return { send: smtpSender(mail), pepper, review: reviewLogin() };
 }
-const app = buildServer({ store: sqliteStore(dbPath), corsOrigins: origins, rateLimit: Number(process.env.LUMEN_RATE_LIMIT ?? 120), logger: true, tutor, tutorRateLimit: Number(process.env.LUMEN_TUTOR_RATE_LIMIT ?? 30), social, reports: tutorReportStore(dbPath), adminToken, auth: authStore(dbPath), apple: appleConfigFromEnv(), google: googleConfigFromEnv(), email: emailLogin(), setup: monitorFastify, reportError: captureServerError, reportWarning: captureServerWarning });
-app.listen({ port, host }).then(() => console.log(`Lumen server on http://${host}:${port} (db: ${dbPath}; tutor: ${tutor ? `${tutor.model} @ ${tutor.url}` : 'rules only'}; social: ${social ? 'on' : 'off'}; moderation: ${adminToken && adminToken.length >= 16 ? 'on' : 'off'}; apple sign-in: ${appleConfigFromEnv() ? 'on' : 'off'}; google sign-in: ${googleConfigFromEnv() ? 'on' : 'off'}; email sign-in: ${mailConfigFromEnv() ? 'on' : 'off'}; crash reports: ${monitoring ? 'on' : 'off'})`));
+const app = buildServer({ store: sqliteStore(dbPath), corsOrigins: origins, rateLimit: Number(process.env.LUMEN_RATE_LIMIT ?? 120), logger: true, tutor, tutorRateLimit: Number(process.env.LUMEN_TUTOR_RATE_LIMIT ?? 30), voice, voiceRateLimit: Number(process.env.LUMEN_VOICE_RATE_LIMIT ?? 60), social, reports: tutorReportStore(dbPath), adminToken, auth: authStore(dbPath), apple: appleConfigFromEnv(), google: googleConfigFromEnv(), email: emailLogin(), setup: monitorFastify, reportError: captureServerError, reportWarning: captureServerWarning });
+app.listen({ port, host }).then(() => console.log(`Lumen server on http://${host}:${port} (db: ${dbPath}; tutor: ${tutor ? `${tutor.model} @ ${tutor.url}` : 'rules only'}; voice: ${voice ? `${voice.model} @ ${voice.label}` : 'device only'}; social: ${social ? 'on' : 'off'}; moderation: ${adminToken && adminToken.length >= 16 ? 'on' : 'off'}; apple sign-in: ${appleConfigFromEnv() ? 'on' : 'off'}; google sign-in: ${googleConfigFromEnv() ? 'on' : 'off'}; email sign-in: ${mailConfigFromEnv() ? 'on' : 'off'}; crash reports: ${monitoring ? 'on' : 'off'})`));
 
 if (tutor && /localhost|127\.0\.0\.1/.test(tutor.url)) void warmUp(tutor).then((ok) => console.log(ok ? `Lux: ${tutor.model} geladen` : `Lux: ${tutor.url} nicht erreichbar – Regel-Tutor aktiv`));
 
