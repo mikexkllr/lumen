@@ -1,6 +1,6 @@
 /** Game-like widgets: Nim vs computer, Tower of Hanoi, angle dial, rectangle builder, swap sorting. */
-import { useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { useId, useRef, useState } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
 import {
   angleWidget,
   canMove,
@@ -108,9 +108,10 @@ export function HanoiView({ params, state, dispatch, readOnly, locale }: WidgetV
     setSel(null);
   };
   const n = params.disks;
+  const group = useId();
   return (
     <div className="hanoi" role="group" aria-label={hanoiWidget.describe(state, params, locale)}>
-      <div className="hanoi-pegs">
+      <LayoutGroup id={group}><div className="hanoi-pegs">
         {state.pegs.map((peg, i) => (
           <button key={i} type="button" className={`peg ${sel === i ? 'sel' : ''} ${bad === i ? 'bad' : ''} ${i === params.target ? 'target' : ''}`} onClick={() => tap(i)} disabled={readOnly} aria-pressed={sel === i} aria-label={tr(locale, `Stab ${names[i]}${i === params.target ? ' (Ziel)' : ''}: ${peg.length} Scheiben`, `Peg ${names[i]}${i === params.target ? ' (target)' : ''}: ${peg.length} disks`)}>
             <span className="rod" />
@@ -129,7 +130,7 @@ export function HanoiView({ params, state, dispatch, readOnly, locale }: WidgetV
             <span className="peg-name">{names[i]}{i === params.target ? ' ★' : ''}</span>
           </button>
         ))}
-      </div>
+      </div></LayoutGroup>
       <p className="hanoi-info tnum">
         {tr(locale, `Züge: ${state.moves}`, `Moves: ${state.moves}`)} · {tr(locale, `Minimum: ${minMoves(n)}`, `Minimum: ${minMoves(n)}`)}
         {params.maxMoves !== undefined && state.moves > params.maxMoves && <span className="warn-text"> · {tr(locale, 'zu viele', 'too many')}</span>}
@@ -198,7 +199,7 @@ export function AngleView({ params, state, dispatch, readOnly, locale }: WidgetV
               <line x1={cx - R - 18} x2={cx + R + 18} y1={cy} y2={cy} stroke="var(--axis)" strokeWidth="1.2" />
               <line y1={cy - R - 18} y2={cy + R + 18} x1={cx} x2={cx} stroke="var(--axis)" strokeWidth="1.2" />
               <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--line-2)" strokeWidth="1.5" />
-              <text x={cx + R + 4} y={cy - 6} fontSize="11" fill="var(--ink-3)">1</text>
+              {cosv < 0.9 && <text x={cx + R + 4} y={cy - 6} fontSize="11" fill="var(--ink-3)">1</text>}
               <text x={cx + 5} y={cy - R - 4} fontSize="11" fill="var(--ink-3)">1</text>
             </g>
           )}
@@ -221,7 +222,7 @@ export function AngleView({ params, state, dispatch, readOnly, locale }: WidgetV
               <line x1={cx} y1={cy} x2={cx + R * cosv} y2={cy} stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" />
               <line x1={ex} y1={cy} x2={ex} y2={ey} stroke="var(--amber)" strokeWidth="4" strokeLinecap="round" />
               <text x={cx + (R * cosv) / 2} y={cy + (sinv >= 0 ? 16 : -8)} fontSize="11" fontWeight="700" textAnchor="middle" fill="var(--accent)">cos {formatNumber(Math.round(cosv * 100) / 100, locale)}</text>
-              <text x={ex + (cosv >= 0 ? 6 : -6)} y={cy - (R * sinv) / 2} fontSize="11" fontWeight="700" textAnchor={cosv >= 0 ? 'start' : 'end'} fill="var(--amber-deep)">sin {formatNumber(Math.round(sinv * 100) / 100, locale)}</text>
+              <text x={ex + (cosv >= 0 ? 6 : -6)} y={Math.abs(R * sinv) < 34 ? cy + (sinv >= 0 ? 20 : -12) : cy - (R * sinv) / 2} fontSize="11" fontWeight="700" textAnchor={cosv >= 0 ? 'start' : 'end'} fill="var(--amber-deep)">sin {formatNumber(Math.round(sinv * 100) / 100, locale)}</text>
             </g>
           )}
           <line x1={cx} y1={cy} x2={ex} y2={ey} stroke="var(--topic, var(--accent))" strokeWidth="3.5" strokeLinecap="round" />

@@ -5,6 +5,7 @@
 import { figureText, gateShown, GATE_NAMES, type FigureLabel, type FigureOf, type FigureScene } from '@lumen/engine';
 import type { ReactNode, SVGProps } from 'react';
 import { Svg, head } from './FigureSvg.tsx';
+import { svgText } from './svgText.tsx';
 
 type SceneProps<S extends FigureScene> = { p: FigureOf<S>; locale: string };
 const VW = 320;
@@ -231,13 +232,13 @@ export function GatesScene({ p, locale }: SceneProps<'gates'>) {
           return (
             <g key={g.id} className="fig-pop">
               <GateShape g={g} cx={cx} cy={cy} />
-              {g.label !== undefined && <text className="fig-s fig-strong" x={cx} y={cy - h / 2 - 6} textAnchor="middle">{T(g.label)}</text>}
+              {g.label !== undefined && <text className="fig-s fig-strong" x={cx} y={cy - h / 2 - 6} textAnchor="middle">{svgText(g.label, locale)}</text>}
               {p.names && <text className="fig-s" x={cx} y={cy + h / 2 + 13} textAnchor="middle" fill="var(--ink-3)">{GATE_NAMES[g.kind][locale.startsWith('de') ? 0 : 1]}</text>}
             </g>
           );
         })}
         {p.inputs.map((i) => (
-          <text key={i.id} className="fig-strong" x={lx} y={y.get(i.id)! + 5} textAnchor="end">{T(i.label)}</text>
+          <text key={i.id} className="fig-strong" x={lx} y={y.get(i.id)! + 5} textAnchor="end">{svgText(i.label, locale)}</text>
         ))}
         {badges.map((id) => {
           const v = valueOf(id);
@@ -253,7 +254,7 @@ export function GatesScene({ p, locale }: SceneProps<'gates'>) {
           <text key={`o${i}`} className={`fig-strong ${asked(o.from) ? 't-accent fig-tone' : ''}`} x={ex + 5} y={outY.get(i)! + 5}>{outText(o)}</text>
         ))}
       </g>
-      {p.caption !== undefined && <text className="fig-s" x={VW / 2} y={H - 8} textAnchor="middle" fill="var(--ink-2)">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-s" x={VW / 2} y={H - 8} textAnchor="middle" fill="var(--ink-2)">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -339,7 +340,7 @@ export function OpampScene({ p, locale }: SceneProps<'opamp'>) {
       <Sub className="fig-s fig-strong" text={lab('uin')} x={28} y={PT - 12} textAnchor="middle" />
       <Sub className="fig-s fig-strong" text={lab('uout')} x={284} y={AY - 12} textAnchor="middle" />
       </g>
-      {p.caption !== undefined && <text className="fig-s" x={VW / 2} y={H - up + 12} textAnchor="middle" fill="var(--ink-2)">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-s" x={VW / 2} y={H - up + 12} textAnchor="middle" fill="var(--ink-2)">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -490,7 +491,7 @@ export function TransistorScene({ p, locale }: SceneProps<'transistor'>) {
   return (
     <Svg h={H + (p.caption !== undefined ? 22 : 0)}>
       {body}
-      {p.caption !== undefined && <text className="fig-s" x={VW / 2} y={H + 12} textAnchor="middle" fill="var(--ink-2)">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-s" x={VW / 2} y={H + 12} textAnchor="middle" fill="var(--ink-2)">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }

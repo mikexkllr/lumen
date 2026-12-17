@@ -10,6 +10,8 @@ import { AngleView, HanoiView, NimView, RectView, SwapView } from './Games.tsx';
 import { EstimateView, SwipeView, ClozeView, TeachView, FlipView } from './Micro.tsx';
 import { SimView } from './Sim.tsx';
 import { FigureView } from './Figure.tsx';
+import { BondsView, CurveView, HuntView, JugsView, LaserView, OutbreakView, RacerView, RiverView } from './ArcadeBoards.tsx';
+import { CodebreakView, DuelView, MemoryView, MergeView, QubitView, ReactionView, RewriteView, StreamView } from './ArcadeCards.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { WidgetViewProps } from './types.ts';
 
@@ -47,13 +49,29 @@ export const VIEWS: Record<string, ComponentType<WidgetViewProps>> = {
   sim: SimView,
   flip: FlipView,
   figure: FigureView,
+  rewrite: RewriteView,
+  hunt: HuntView,
+  codebreak: CodebreakView,
+  racer: RacerView,
+  outbreak: OutbreakView,
+  reaction: ReactionView,
+  bonds: BondsView,
+  curve: CurveView,
+  stream: StreamView,
+  memory: MemoryView,
+  merge: MergeView,
+  jugs: JugsView,
+  river: RiverView,
+  laser: LaserView,
+  qubit: QubitView,
+  duel: DuelView,
 };
 
 /** Widgets that draw no own surface get a card behind them. */
 const CARDED = new Set(['fraction', 'balance', 'distribution', 'bits', 'pixels', 'chart', 'logic-grid', 'robot']);
 
 /** Display-only rendering of a widget (explain visuals, problem visuals). `onChange` hears every interaction (intro rewards). */
-export function Visual({ widget, params, locale, alt, interactive = false, onChange }: { widget: string; params: Record<string, unknown>; locale: string; alt?: string; interactive?: boolean; onChange?(info: { moves: number; solved: boolean }): void }) {
+export function Visual({ widget, params, locale, alt, interactive = false, onChange }: { widget: string; params: Record<string, unknown>; locale: string; alt?: string; interactive?: boolean; onChange?(info: { moves: number; solved: boolean; state: unknown }): void }) {
   const def = getWidget(widget);
   const View = VIEWS[widget];
   // a picture with broken params is left out; it must never take the lesson down with it (evals report it)
@@ -71,7 +89,7 @@ export function Visual({ widget, params, locale, alt, interactive = false, onCha
     } catch {
       /* a visual without a goal */
     }
-    listener.current?.({ moves: moves.current, solved });
+    listener.current?.({ moves: moves.current, solved, state });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   if (!def || !View || !parsed?.success) return null;

@@ -12,12 +12,15 @@ import { tutorReportStore } from '../apps/server/src/reports.ts';
 import { socialStore } from '../apps/server/src/social/store.ts';
 import { sqliteStore } from '../apps/server/src/store.ts';
 import type { Mail } from '../apps/server/src/mail.ts';
+import { fakeGuide } from './fakeGuide.ts';
 
 const port = Number(process.env.E2E_API_PORT ?? 8790);
 // E2E_TUTOR=fake: a stand-in language model that answers like Lux (for the store screenshots)
 const fakeTutor = process.env.E2E_TUTOR === 'fake';
 const fakeModel = (async (_url: string | URL | Request, init?: RequestInit) => {
   const body = String(init?.body ?? '');
+  const guided = fakeGuide((JSON.parse(body) as { messages: { role: string; content: string }[] }).messages);
+  if (guided) return new Response(JSON.stringify({ choices: [{ message: { content: guided } }] }), { status: 200 });
   const de = /Roboter|Aufgabe|Feld|Flagge|ä|ö|ü/.test(body);
   const content = de
     ? 'Zähl erst mal die Felder bis zur Flagge. Wie oft muss der Roboter dafür »vorwärts« fahren – und wann muss er sich drehen?'

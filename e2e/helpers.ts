@@ -61,7 +61,7 @@ export function today(): string {
 
 export const WEB = `http://127.0.0.1:${process.env.E2E_WEB_PORT ?? 4180}`;
 
-export interface CatalogLesson { id: string; title: string; topicId: string; group: string; depth: 1 | 2 | 3; part: number; parts: number; steps: number; problems: number; srsCards: string[] }
+export interface CatalogLesson { id: string; title: string; topicId: string; group: string; depth: 1 | 2 | 3; part: number; parts: number; steps: number; problems: number; srsCards: string[]; mode?: 'game' | 'lux'; game?: string }
 export interface TestCatalog {
   concepts: Record<string, CatalogLesson>;
   groups: Record<string, string[]>;
@@ -208,8 +208,12 @@ export async function playToEnd(page: Page, opts: { max?: number; stopAtStreak?:
     }
     const check = page.getByRole('button', { name: 'Prüfen' });
     if (await check.isVisible()) {
-      await solve(page);
-      await check.click();
+      // on Lux' stage the hook answers as well
+      if (await page.locator('.ls-task').isVisible()) await page.evaluate(() => (window as { __lumenSolve?: () => boolean }).__lumenSolve?.());
+      else {
+        await solve(page);
+        await check.click();
+      }
       solved++;
       await page.getByRole('button', { name: 'Weiter', exact: true }).click();
       continue;
@@ -225,9 +229,20 @@ export async function playToEnd(page: Page, opts: { max?: number; stopAtStreak?:
       await reveal.click();
       continue;
     }
+    const play = page.locator('.lesson').getByRole('button', { name: 'Spielen', exact: true }).first();
+    if (await play.isVisible()) {
+      await play.click();
+      continue;
+    }
     const more = page.getByRole('button', { name: 'Weiter', exact: true }).first();
     if (await more.isVisible()) {
       await more.click();
+      continue;
+    }
+    // a game, or a question from Lux: there is no button to check, the result comes by itself
+    if (await page.evaluate(() => (window as { __lumenSolve?: () => boolean }).__lumenSolve?.() ?? false)) {
+      solved++;
+      await page.getByRole('button', { name: 'Weiter', exact: true }).first().click();
       continue;
     }
     await page.waitForTimeout(150);

@@ -1,12 +1,14 @@
-import { buildReviewSession, dueItems, isLastCorePart, lessonExtras, sessionSize, type Catalog, type LumenEvent, type ProgressSummary, type Topic } from '@lumen/engine';
+import { bestStars, buildReviewSession, dueItems, isLastCorePart, lessonExtras, sessionSize, type Catalog, type LumenEvent, type ProgressSummary, type Topic } from '@lumen/engine';
 import { Cover, topicVars } from '../components/art.tsx';
 import { Icon, Note, Ring, Sheet } from '../components/ui.tsx';
 import { href, navigate } from '../lib/router.ts';
 import type { Settings } from '../lib/settings.ts';
 import { useApp } from '../lib/store.tsx';
 import { useGamification } from '../lib/gamify.ts';
-import { useEffect, useState } from 'react';
-import { type LuxMood } from '../components/Lux.tsx';
+import { useEffect, useMemo, useState } from 'react';
+import { Stars } from '../components/game.tsx';
+import { Lux, type LuxMood } from '../components/Lux.tsx';
+import { gameFace } from '../lib/gameFace.ts';
 import { LuxSay } from '../components/LuxMoments.tsx';
 import { StreakHero } from '../components/Streaks.tsx';
 import { FigureThumb, useLessonPictures } from '../components/LessonArt.tsx';
@@ -36,6 +38,10 @@ export interface PathNode {
   problems: number;
   state: NodeState;
   extras: PathExtra[];
+  /** A game, or a lesson led by Lux. */
+  mode?: 'game' | 'lux';
+  /** Games: the widget they are played with. */
+  game?: string;
 }
 
 export interface PathUnit {
@@ -65,6 +71,11 @@ export function buildPath(catalog: Catalog, pathId: string, progress: ProgressSu
   let reachedStart = !startAt || !path.topics.includes(startAt.topic);
   const started = path.topics.map((tid) => !!catalog.topics.find((tp) => tp.id === tid)?.units.some((u) => u.concepts.some((c) => progress.completedConcepts.has(c))));
   const furthest = started.lastIndexOf(true);
+  // games and lessons with Lux are stops along the way: one that was passed by never pulls the learner back,
+  // and it does not keep the next course locked
+  const onPath = path.topics.flatMap((tid) => catalog.topics.find((tp) => tp.id === tid)?.units.flatMap((u) => u.concepts) ?? []);
+  const lastDone = onPath.reduce((last, id, i) => (progress.completedConcepts.has(id) ? i : last), -1);
+  const passedBy = new Set(onPath.filter((id, i) => i < lastDone && catalog.concepts[id]?.mode));
   for (const [ti, tid] of path.topics.entries()) {
     const topic = catalog.topics.find((tp) => tp.id === tid);
     if (!topic) continue;
@@ -72,7 +83,7 @@ export function buildPath(catalog: Catalog, pathId: string, progress: ProgressSu
     const onTheWay = started[ti] || ti > furthest;
     const prereqsDone = topic.prerequisites.every((p) => {
       const tp = catalog.topics.find((x) => x.id === p);
-      return !tp || tp.units.flatMap((u) => u.concepts).every((c) => progress.completedConcepts.has(c));
+      return !tp || tp.units.flatMap((u) => u.concepts).every((c) => progress.completedConcepts.has(c) || !!catalog.concepts[c]?.mode);
     });
     topic.units.forEach((u, ui) => {
       if (!reachedStart && startAt && startAt.topic === tid && (!startAt.unit || startAt.unit === u.id)) reachedStart = true;
@@ -80,7 +91,7 @@ export function buildPath(catalog: Catalog, pathId: string, progress: ProgressSu
         const meta = catalog.concepts[cid];
         let state: NodeState;
         if (progress.completedConcepts.has(cid)) state = 'done';
-        else if (!next && reachedStart && onTheWay) {
+        else if (!next && reachedStart && onTheWay && !passedBy.has(cid)) {
           next = cid;
           state = 'next';
         } else state = prereqsDone || next === null ? 'later' : 'locked';
@@ -95,7 +106,7 @@ export function buildPath(catalog: Catalog, pathId: string, progress: ProgressSu
           }
           return { conceptId: id, depth, minutes: em?.estimated_minutes ?? 2, problems: em?.problems ?? 0, state: es };
         });
-        return { conceptId: cid, title: meta?.title ?? cid, part: meta && (meta.parts ?? 1) > 1 ? { n: meta.part, total: meta.parts } : null, summary: lessonBlurb(meta), minutes: meta?.estimated_minutes ?? 5, problems: meta?.problems ?? 0, state, extras };
+        return { conceptId: cid, title: meta?.title ?? cid, part: meta && (meta.parts ?? 1) > 1 ? { n: meta.part, total: meta.parts } : null, summary: lessonBlurb(meta), minutes: meta?.estimated_minutes ?? 5, problems: meta?.problems ?? 0, state, extras, mode: meta?.mode, game: meta?.game };
       });
       const cards = u.concepts.flatMap((c) => catalog.concepts[c]?.srsCards ?? []);
       const allDone = u.concepts.every((c) => progress.completedConcepts.has(c));
@@ -121,7 +132,7 @@ const conceptsOf = (tp: Topic) => tp.units.flatMap((u) => u.concepts);
 /** No path chosen on this device (e.g. after signing in): the path of the latest lesson, else math. */
 export function defaultPathId(catalog: Catalog, events: readonly LumenEvent[]): string {
   let last: string | null = null;
-  for (const e of events) if (e.type === 'concept_completed') last = e.topicId;
+  for (const e of events) if (e.type === 'concept_completed' && catalog.paths.some((p) => p.topics.includes(e.topicId))) last = e.topicId;
   const byTopic = last ? catalog.paths.find((p) => p.topics.includes(last)) : undefined;
   return (byTopic ?? catalog.paths.find((p) => p.area === 'math') ?? catalog.paths[0]).id;
 }
@@ -146,6 +157,8 @@ export interface PathConcept {
   /** The lesson a tap on the concept leads to: the next open one, else the first (to repeat it). */
   target: string;
   minutes: number;
+  mode?: 'game' | 'lux';
+  game?: string;
 }
 
 /**
@@ -160,7 +173,7 @@ export function groupConcepts(catalog: Catalog, nodes: PathNode[]): PathConcept[
     if (last && last.key === key) {
       last.parts.push(n);
       last.extras.push(...n.extras);
-    } else out.push({ key, title: n.title, summary: n.summary, parts: [n], extras: [...n.extras], state: 'later', target: n.conceptId, minutes: 0 });
+    } else out.push({ key, title: n.title, summary: n.summary, parts: [n], extras: [...n.extras], state: 'later', target: n.conceptId, minutes: 0, mode: n.mode, game: n.game });
   }
   for (const c of out) {
     const open = c.parts.find((p) => p.state !== 'done');
@@ -228,9 +241,21 @@ function ConceptSheet({ concept, onClose }: { concept: PathConcept; onClose(): v
   );
 }
 
+/** What stands in for the picture of a game (its face and the stars won) or of a lesson with Lux. */
+function ModeArt({ concept, stars, big = false }: { concept: PathConcept; stars: number; big?: boolean }) {
+  if (concept.mode === 'lux') return <span className={`mode-tile lux ${big ? 'big' : ''}`}><Lux size={big ? 92 : 44} mood={big ? 'wave' : 'idle'} still={!big} label="" /></span>;
+  return (
+    <span className={`mode-tile game ${big ? 'big' : ''}`}>
+      <span className="mt-face" aria-hidden="true">{gameFace(concept.game)}</span>
+      {concept.state === 'done' && <Stars n={stars} size={big ? 22 : 12} />}
+    </span>
+  );
+}
+
 /** Units of one course: a row per concept with its picture, the next lesson as a card, the unit's review at the end, the goal last. */
 export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) {
-  const { t, lib } = useApp();
+  const { t, lib, events } = useApp();
+  const stars = useMemo(() => bestStars(events), [events]);
   const [open, setOpen] = useState<PathConcept | null>(null);
   const pictures = useLessonPictures(topic.id);
   if (!lib) return null;
@@ -263,17 +288,17 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                   const problems = c.parts.reduce((sum, p) => sum + p.problems, 0);
                   return (
                     <li key={c.key}>
-                      <a className="lesson-row next-card" data-state="next" href={href(`learn/${c.target}`)} aria-label={label}>
-                        <span className="node"><Icon name="play" size={15} strokeWidth={2.5} /></span>
+                      <a className="lesson-row next-card" data-state="next" data-mode={c.mode} href={href(`learn/${c.target}`)} aria-label={label}>
+                        <span className="node"><Icon name={c.mode === 'game' ? 'game' : c.mode === 'lux' ? 'chat' : 'play'} size={15} strokeWidth={2.5} /></span>
                         <span className="nc">
-                          <span className={`nc-art ${picture ? '' : 'cover-frame'}`}>{picture ? <FigureThumb params={picture} locale={lib.locale} base={320} /> : <Cover motif={topic.icon} color={topic.color} />}</span>
+                          <span className={`nc-art ${picture || c.mode ? '' : 'cover-frame'}`}>{c.mode ? <ModeArt concept={c} stars={0} big /> : picture ? <FigureThumb params={picture} locale={lib.locale} base={320} /> : <Cover motif={topic.icon} color={topic.color} />}</span>
                           <span className="nc-body">
-                            <span className="nc-kicker">{t('path.nextUp')}{part ? ` · ${t('lesson.part', { n: part.n, total: part.total })}` : extra ? ` · ${t(`depth.name${extra.depth}`)}` : ''}</span>
+                            <span className="nc-kicker">{c.mode ? t(c.mode === 'game' ? 'game.chip' : 'stage.withLux') : t('path.nextUp')}{part ? ` · ${t('lesson.part', { n: part.n, total: part.total })}` : extra ? ` · ${t(`depth.name${extra.depth}`)}` : ''}</span>
                             <span className="t">{c.title}</span>
                             {c.summary && <span className="s">{c.summary}</span>}
                             <span className="nc-foot">
-                              <span className="nc-meta">{t('intro.problems', { n: problems })} · {t('home.minutes', { n: c.minutes })}</span>
-                              <span className="lr-cta">{c.parts.some((p) => p.state === 'done') ? t('home.continue') : t('home.start')} <Icon name="arrow" size={16} /></span>
+                              <span className="nc-meta">{c.mode === 'game' ? t('game.rounds', { n: problems }) : t('intro.problems', { n: problems })} · {t('home.minutes', { n: c.minutes })}</span>
+                              <span className="lr-cta">{c.mode === 'game' ? t('game.play') : c.parts.some((p) => p.state === 'done') ? t('home.continue') : t('home.start')} <Icon name="arrow" size={16} /></span>
                             </span>
                           </span>
                         </span>
@@ -283,7 +308,7 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                 }
                 const inner = (
                   <>
-                    <span className="node">{NODE_ICON[c.state] ? <Icon name={NODE_ICON[c.state]!} size={c.state === 'done' ? 17 : 15} strokeWidth={2.5} /> : i + 1}</span>
+                    <span className="node">{NODE_ICON[c.state] ? <Icon name={NODE_ICON[c.state]!} size={c.state === 'done' ? 17 : 15} strokeWidth={2.5} /> : c.mode ? <Icon name={c.mode === 'game' ? 'game' : 'chat'} size={17} strokeWidth={2.2} /> : i + 1}</span>
                     <span className="lr-body">
                       <span className="t">{c.title}</span>
                       <span className="s">
@@ -296,7 +321,9 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                         {c.summary ?? t('home.minutes', { n: c.minutes })}
                       </span>
                     </span>
-                    {picture ? (
+                    {c.mode ? (
+                      <span className="lr-thumb mode"><ModeArt concept={c} stars={stars.get(c.target) ?? 0} /></span>
+                    ) : picture ? (
                       <span className="lr-thumb"><FigureThumb params={picture} locale={lib.locale} base={230} zoom={1.12} /></span>
                     ) : (
                       <span className="lr-cta">{c.state === 'done' ? <Icon name="reset" size={15} /> : <Icon name="chevron" size={16} />}</span>
@@ -309,7 +336,7 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                     {many ? (
                       <button type="button" className="lesson-row" data-state={c.state} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(c)}>{inner}</button>
                     ) : (
-                      <a className="lesson-row" data-state={c.state} href={href(`learn/${c.target}`)} aria-label={label}>{inner}</a>
+                      <a className="lesson-row" data-state={c.state} data-mode={c.mode} href={href(`learn/${c.target}`)} aria-label={label}>{inner}</a>
                     )}
                   </li>
                 );
@@ -382,7 +409,7 @@ export function Home() {
         <div className="home-main">
           {nextMeta && currentTopic ? (
             <section className="continue-card" style={topicVars(currentTopic.color)} aria-labelledby="cc-title">
-              <ContinueArt topic={currentTopic} lessonId={nextMeta.id} />
+              <ContinueArt topic={currentTopic} lessonId={nextMeta.id} mode={nextMeta.mode} game={nextMeta.game} />
               <div className="cc-body">
                 <a className="eyebrow cc-course" href={href(`topic/${currentTopic.id}`)}>{currentTopic.title} <Icon name="chevron" size={13} strokeWidth={2.4} /></a>
                 <h2 id="cc-title">{nextMeta.title}</h2>
@@ -452,13 +479,14 @@ function LuxHello({ greeting }: { greeting: string }) {
 }
 
 /** The course's art on the continue card, with the next lesson's own picture peeking out of it. */
-function ContinueArt({ topic, lessonId }: { topic: Topic; lessonId: string }) {
+function ContinueArt({ topic, lessonId, mode, game }: { topic: Topic; lessonId: string; mode?: 'game' | 'lux'; game?: string }) {
   const { lib } = useApp();
   const picture = useLessonPictures(topic.id)?.get(lessonId);
   return (
-    <div className={`cc-art cover-frame ${picture ? 'has-peek' : ''}`} aria-hidden="true">
+    <div className={`cc-art cover-frame ${picture && !mode ? 'has-peek' : ''}`} aria-hidden="true">
       <Cover motif={topic.icon} color={topic.color} />
-      {picture && lib && <div className="cc-peek"><FigureThumb params={picture} locale={lib.locale} base={300} /></div>}
+      {mode && <div className="cc-mode">{mode === 'lux' ? <Lux mood="wave" size={104} label="" /> : <span>{gameFace(game)}</span>}</div>}
+      {!mode && picture && lib && <div className="cc-peek"><FigureThumb params={picture} locale={lib.locale} base={300} /></div>}
     </div>
   );
 }

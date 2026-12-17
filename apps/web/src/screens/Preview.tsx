@@ -3,7 +3,7 @@
  * evals that run in CI. Under `lumen dev`, saving a YAML file reloads the page.
  */
 import { useMemo, useState } from 'react';
-import { evalConcept, FIGURE_SAMPLES, getWidget, initialState, randomSeed, referenceSolve, resolveProblem, type Concept, type Issue, type ProblemStep, type Step } from '@lumen/engine';
+import { evalConcept, FIGURE_SAMPLES, GAME_SAMPLES, getWidget, initialState, randomSeed, referenceSolve, resolveProblem, talkProblem, type Concept, type ExplainStep, type Issue, type ProblemStep, type TalkStep } from '@lumen/engine';
 import { Icon, PageHeader } from '../components/ui.tsx';
 import { inline, Markdown } from '../lib/markdown.tsx';
 import { href } from '../lib/router.ts';
@@ -18,7 +18,7 @@ export function PreviewIndex() {
   return (
     <main id="main">
       <PageHeader back="profile" title={t('preview.title')} sub={t('preview.intro')} />
-      <p className="small">Content-Version: <code>{lib.manifest.version}</code> · Schema {lib.manifest.schema} · <a href={href('preview/sounds')}>Sounds</a> · <a href={href('preview/figures')}>Figures</a></p>
+      <p className="small">Content-Version: <code>{lib.manifest.version}</code> · Schema {lib.manifest.schema} · <a href={href('preview/sounds')}>Sounds</a> · <a href={href('preview/figures')}>Figures</a> · <a href={href('preview/games')}>Games</a></p>
       {lib.catalog.topics.map((tp) => (
         <section key={tp.id} className="card flat" style={{ marginBottom: 12 }}>
           <h2>{tp.title} <span className="small muted">({tp.id})</span> <a className="small" href={href(`preview/figures/${tp.id}`)}>figures</a></h2>
@@ -73,6 +73,8 @@ export function PreviewConcept({ conceptId }: { conceptId: string }) {
               <Markdown text={s.body} />
               {s.visual && <Visual widget={s.visual.widget} params={s.visual.params} locale={concept.locale} />}
             </>
+          ) : s.kind === 'talk' ? (
+            <TalkPreview step={s} locale={concept.locale} />
           ) : (
             <ProblemPreview step={s} locale={concept.locale} />
           )}
@@ -85,6 +87,22 @@ export function PreviewConcept({ conceptId }: { conceptId: string }) {
 
 function IssueLine({ issue }: { issue: Issue }) {
   return <div className={`issue ${issue.level}`}><strong>{issue.level}</strong> [{issue.code}] {issue.message}</div>;
+}
+
+/** A beat of a lesson with Lux, written out: goal, words, board, every reply and hint. */
+function TalkPreview({ step, locale }: { step: TalkStep; locale: string }) {
+  const task = step.task ? talkProblem(step) : null;
+  return (
+    <>
+      <p className="small muted">{step.goal}</p>
+      <Markdown text={step.say} />
+      {step.board && <Visual widget={step.board.widget} params={step.board.params} locale={locale} interactive={step.board.interactive} />}
+      {task && <ProblemPreview step={task} locale={locale} />}
+      {step.choices?.map((c, i) => <div key={i} className="small" style={{ margin: '6px 0' }}><strong>{c.correct ? '✓' : '·'} {inline(c.label)}</strong> <Markdown text={c.reply} /></div>)}
+      {step.ask && <p className="small" style={{ overflowWrap: 'anywhere' }}>{step.ask.keywords.map((g) => g.join('/')).join(' + ')} → {step.ask.sample}</p>}
+      {[...step.watch.map((w) => `${w.when} → ${w.say}`), ...step.nudges, step.done ? `✓ ${step.done}` : ''].filter(Boolean).map((x, i) => <p key={i} className="small faint" style={{ overflowWrap: 'anywhere' }}>{inline(x)}</p>)}
+    </>
+  );
 }
 
 function ProblemPreview({ step, locale }: { step: ProblemStep; locale: string }) {
@@ -175,13 +193,13 @@ function figureIssues(params: Record<string, unknown>, locale: string): string[]
  */
 export function PreviewFigures({ topicId }: { topicId?: string }) {
   const { lib, settings } = useApp();
-  const [steps, setSteps] = useState<{ concept: string; step: Step }[] | null>(null);
+  const [steps, setSteps] = useState<{ concept: string; step: ExplainStep | ProblemStep }[] | null>(null);
   useEffect(() => {
     setSteps(null);
     if (!lib || !topicId) return;
     let live = true;
     void lib.topic(topicId).then((tp) => {
-      if (live) setSteps(tp.concepts.flatMap((c) => c.steps.filter((s) => s.visual?.widget === 'figure').map((step) => ({ concept: c.id, step }))));
+      if (live) setSteps(tp.concepts.flatMap((c) => c.steps.flatMap((s) => (s.kind !== 'talk' && s.visual?.widget === 'figure' ? [s] : [])).map((step) => ({ concept: c.id, step }))));
     });
     return () => { live = false; };
   }, [lib, topicId]);
@@ -226,5 +244,33 @@ export function PreviewFigures({ topicId }: { topicId?: string }) {
         ))}
       </div>
     </main>
+  );
+}
+
+/** Every game once, playable; `?solved` shows the reference solution below it. */
+export function GameGallery({ only }: { only?: string }) {
+  const { settings } = useApp();
+  return (
+    <main id="main">
+      <PageHeader back="preview" title="Games" />
+      {Object.entries(GAME_SAMPLES).filter(([k]) => !only || k === only).map(([k, params]) => <GameSample key={k} kind={k} params={params} locale={settings.locale} />)}
+    </main>
+  );
+}
+
+function GameSample({ kind, params, locale }: { kind: string; params: Record<string, unknown>; locale: string }) {
+  const rp = useMemo(() => resolveProblem({ kind: 'problem', id: `sample/${kind}`, widget: kind, params, prompt: kind, hints: [], feedback: [], difficulty: 1 } as ProblemStep, 0, locale), [kind, params, locale]);
+  const [state, setState] = useState<unknown>(() => initialState(rp));
+  const View = VIEWS[kind];
+  return (
+    <section className="card flat" style={{ marginBottom: 16 }} id={`game-${kind}`}>
+      <div className="row" style={{ marginBottom: 10 }}>
+        <strong>{rp.widget.title[locale.startsWith('de') ? 'de' : 'en']}</strong>
+        <span className="spacer" />
+        <button className="btn small" onClick={() => setState(initialState(rp))}>0</button>
+        <button className="btn small" onClick={() => setState(referenceSolve(rp)?.state ?? initialState(rp))}>✓</button>
+      </div>
+      <View params={rp.params} state={state} dispatch={(a) => setState((s: unknown) => rp.widget.applyAction(s, a, rp.params))} readOnly={false} locale={locale} />
+    </section>
   );
 }

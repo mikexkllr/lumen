@@ -5,6 +5,7 @@
 import { figureText, type CellPart, type FigureLabel, type FigureOf, type FigureScene } from '@lumen/engine';
 import type { ReactNode } from 'react';
 import { Svg } from './FigureSvg.tsx';
+import { svgText } from './svgText.tsx';
 
 type SceneProps<S extends FigureScene> = { p: FigureOf<S>; locale: string };
 const VW = 320;
@@ -186,7 +187,7 @@ export function CellScene({ p, locale }: SceneProps<'cell'>) {
           );
         }),
       )}
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H + 14} textAnchor="middle">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H + 14} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }

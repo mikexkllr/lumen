@@ -276,6 +276,32 @@ export function FractionView({ params, state, dispatch, readOnly, locale }: Widg
 
 // ---------------- Number line ----------------
 
+const textWidth = (text: string, size: number) => text.length * size * 0.6;
+
+/** Prints only as many numbers as fit: every one, else every 2nd, 5th, 10th … always counted from zero. */
+export function thinLabels(all: { v: number; x: number; text: string | null }[], size: number, ticks: number): Map<number, string> {
+  const labels = all.filter((l): l is { v: number; x: number; text: string } => l.text !== null);
+  const steps = [...Array.from({ length: ticks }, (_, i) => i + 1).filter((m) => ticks % m === 0).map((m) => m / ticks), 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
+  for (const step of steps) {
+    const kept = labels.filter((l) => Math.abs(l.v / step - Math.round(l.v / step)) < 1e-6);
+    if (kept.every((l, i) => i === 0 || l.x - kept[i - 1].x >= (textWidth(l.text, size) + textWidth(kept[i - 1].text, size)) / 2 + 4)) return new Map(kept.map((l) => [l.x, l.text]));
+  }
+  return new Map();
+}
+
+/** Names under the line: inside the frame, and a row lower when the neighbour is too close. */
+export function nameRows(names: { text: string; at: number }[], width: number): { text: string; at: number; x: number; row: number }[] {
+  const ends: number[] = [];
+  return [...names].sort((a, b) => a.at - b.at).map((n) => {
+    const w = textWidth(n.text, 13);
+    const x = Math.max(w / 2 + 8, Math.min(width - w / 2 - 8, n.at));
+    let row = ends.findIndex((e) => x - w / 2 >= e + 6);
+    if (row < 0) row = ends.length;
+    ends[row] = x + w / 2;
+    return { ...n, x, row };
+  });
+}
+
 export function NumberLineView({ params, state, dispatch, readOnly, locale }: WidgetViewProps<NumberLineParams, NumberLineState>) {
   const ref = useRef<SVGSVGElement>(null);
   const W = 340;
@@ -300,40 +326,51 @@ export function NumberLineView({ params, state, dispatch, readOnly, locale }: Wi
   const isInt = (v: number) => Math.abs(v - Math.round(v)) < 1e-9;
   const labelFor = (v: number) => {
     if (params.labels === 'none') return null;
-    if (params.labels === 'integers') return isInt(v) ? String(Math.round(v)) : null;
-    return formatTick(v, params, locale);
+    if (params.labels === 'integers') return isInt(v) ? String(Math.round(v)).replace('-', '−') : null;
+    return formatTick(v, params, locale).replace('-', '−');
   };
-  const markerText = state.value === null ? '' : formatTick(state.value, { ...params, labels: params.labels === 'decimals' ? 'decimals' : 'fractions' }, locale);
+  const size = params.labels === 'fractions' || params.labels === 'decimals' ? 11 : 14;
+  const shownLabels = thinLabels(ticks.map((v) => ({ v, x: sx(v), text: labelFor(v) })), size, params.ticks);
+  // a fixed marker that only repeats a printed number needs no second label; names get their own row
+  const numbers = shownLabels.size > 0;
+  const crowded = numbers && ticks.some((v) => isInt(v) && labelFor(v) !== null && !shownLabels.has(sx(v)));
+  const names = nameRows(params.markers.map((m) => ({ text: m.label, at: sx(resolveNumber(m.value)) })).filter((m) => !numbers || ![...shownLabels].some(([x, t]) => Math.abs(x - m.at) < 1 && t === m.text)), W);
+  const nameY = numbers ? 112 : 94;
+  const H = (names.length ? nameY : 94) + 16 + Math.max(0, ...names.map((n) => n.row)) * 16;
+  const markerText = state.value === null ? '' : formatTick(state.value, { ...params, labels: params.labels === 'decimals' ? 'decimals' : 'fractions' }, locale).replace('-', '−');
   return (
     <div>
       <div className="svg-wrap">
         <svg
           ref={ref}
-          viewBox={`0 0 ${W} 110`}
+          viewBox={`0 0 ${W} ${H}`}
           aria-label={numberLineWidget.describe(state, params, locale)}
           role="group"
           onPointerDown={readOnly ? undefined : (e) => { (e.target as Element).setPointerCapture?.(e.pointerId); setFromClient(e.clientX); }}
           onPointerMove={readOnly ? undefined : (e) => e.buttons && setFromClient(e.clientX)}
           style={{ cursor: readOnly ? 'default' : 'pointer' }}
         >
-          <rect x="0" y="0" width={W} height="110" rx="14" fill="var(--surface)" stroke="var(--line)" />
+          <rect x="0" y="0" width={W} height={H} rx="14" fill="var(--surface)" stroke="var(--line)" />
           <line x1={x0 - 8} x2={x1 + 8} y1="60" y2="60" stroke="var(--ink-2)" strokeWidth="2.5" strokeLinecap="round" />
           {ticks.map((v, i) => {
-            const major = isInt(v);
-            const lab = labelFor(v);
+            const lab = shownLabels.get(sx(v)) ?? null;
+            const major = isInt(v) && (lab !== null || !crowded);
             return (
               <g key={i} aria-hidden="true">
                 <line x1={sx(v)} x2={sx(v)} y1={major ? 48 : 54} y2={major ? 72 : 66} stroke={major ? 'var(--ink-2)' : 'var(--ink-3)'} strokeWidth={major ? 2 : 1.3} strokeLinecap="round" />
                 {lab !== null && (
-                  <text x={sx(v)} y="94" textAnchor="middle" fontSize={params.labels === 'fractions' || params.labels === 'decimals' ? 11 : 14} fontWeight="700" fill="var(--ink-2)">
+                  <text x={sx(v)} y="94" textAnchor="middle" fontSize={size} fontWeight="700" fill="var(--ink-2)">
                     {lab}
                   </text>
                 )}
               </g>
             );
           })}
-          {params.markers.map((m, i) => (
-            <text key={`m${i}`} x={sx(resolveNumber(m.value))} y="94" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--ink-2)" aria-hidden="true">{m.label}</text>
+          {names.map((m, i) => (
+            <g key={`m${i}`} aria-hidden="true">
+              {numbers && <circle cx={m.at} cy="60" r="4" fill="var(--accent)" />}
+              <text x={m.x} y={nameY + m.row * 16} textAnchor="middle" fontSize="13" fontWeight="800" fill={numbers ? 'var(--accent)' : 'var(--ink-2)'}>{m.text}</text>
+            </g>
           ))}
           {state.value !== null && (
             <g style={{ transition: 'transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)', transform: `translateX(${sx(state.value)}px)` }} aria-hidden="true">

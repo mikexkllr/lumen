@@ -2,11 +2,13 @@
 import { useRef, useState } from 'react';
 import { orderIds, type OrderParams, type OrderState, type TilesParams, type TilesState } from '@lumen/engine';
 import { inline } from '../lib/markdown.tsx';
+import { spokenLabel } from '../lib/voice.ts';
 import { tr, type WidgetViewProps } from './types.ts';
 
 export function OrderView({ params, state, dispatch, readOnly, labelledBy, locale }: WidgetViewProps<OrderParams, OrderState>) {
   const ids = orderIds(params);
   const label = (id: string) => params.items[ids.indexOf(id)]?.label ?? id;
+  const spoken = (id: string) => spokenLabel(label(id), locale);
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const horizontal = params.direction === 'horizontal';
@@ -42,10 +44,10 @@ export function OrderView({ params, state, dispatch, readOnly, labelledBy, local
             <span className="label">{inline(label(id), id)}</span>
             {!readOnly && (
               <span className="row" style={{ gap: 2 }}>
-                <button type="button" className="icon-btn" disabled={i === 0} onClick={() => dispatch({ type: 'move', from: i, to: i - 1 })} aria-label={tr(locale, `${label(id)} nach vorn`, `Move ${label(id)} up`)}>
+                <button type="button" className="icon-btn" disabled={i === 0} onClick={() => dispatch({ type: 'move', from: i, to: i - 1 })} aria-label={tr(locale, `${spoken(id)} nach vorn`, `Move ${spoken(id)} up`)}>
                   {horizontal ? '←' : '↑'}
                 </button>
-                <button type="button" className="icon-btn" disabled={i === state.order.length - 1} onClick={() => dispatch({ type: 'move', from: i, to: i + 1 })} aria-label={tr(locale, `${label(id)} nach hinten`, `Move ${label(id)} down`)}>
+                <button type="button" className="icon-btn" disabled={i === state.order.length - 1} onClick={() => dispatch({ type: 'move', from: i, to: i + 1 })} aria-label={tr(locale, `${spoken(id)} nach hinten`, `Move ${spoken(id)} down`)}>
                   {horizontal ? '→' : '↓'}
                 </button>
               </span>

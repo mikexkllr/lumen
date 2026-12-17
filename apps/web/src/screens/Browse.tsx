@@ -4,6 +4,7 @@ import { buildReviewSession, dueItems, LEVELS, levelIndex, nextDue, openMistakes
 import { Cover, topicVars } from '../components/art.tsx';
 import { BackButton, Empty, Icon, PageHeader, relativeDay, Ring } from '../components/ui.tsx';
 import { Lux } from '../components/Lux.tsx';
+import { useGuideMode } from '../lib/guide.ts';
 import { href, navigate } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
 import { buildPath, CourseCard, UnitList } from './Home.tsx';
@@ -12,6 +13,7 @@ const conceptsOf = (tp: Topic) => tp.units.flatMap((u) => u.concepts);
 
 export function TopicScreen({ topicId }: { topicId: string }) {
   const { t, lib, progress, events, settings } = useApp();
+  const { mode: guide } = useGuideMode();
   const topic = lib?.catalog.topics.find((tp) => tp.id === topicId);
   if (!lib || !topic) return <main id="main"><Empty icon="search" action={<a className="btn primary" href={href('discover')}>{t('home.allCourses')}</a>}>{t('discover.none')}</Empty></main>;
   const all = conceptsOf(topic);
@@ -67,6 +69,13 @@ export function TopicScreen({ topicId }: { topicId: string }) {
         </section>
       )}
       <UnitList topic={topic} units={units} />
+      {(guide === 'on' || guide === 'ask') && (
+        <a className="course-row with-lux" href={href(`lux/${topic.id}`)}>
+          <span className="mode-tile lux"><Lux size={36} still label="" /></span>
+          <span className="cr-body"><strong>{t('studio.withLux')}</strong><span>{t('studio.withLuxSub')}</span></span>
+          <Icon name="chevron" size={16} />
+        </a>
+      )}
       {after && (
         <section className="after-course">
           <div className="section-head"><h2>{t('path.after')}</h2></div>
@@ -163,6 +172,11 @@ export function Discover({ subject }: { subject?: string }) {
         </section>
       ) : area === 'all' ? (
         <>
+          <a className="games-banner" href={href('games')}>
+            <span className="gb-faces" aria-hidden="true"><span>🚀</span><span>🔐</span><span>🧬</span></span>
+            <span className="gb-body"><strong>{t('game.all')}</strong><span>{t('game.banner', { n: Object.values(lib?.catalog.concepts ?? {}).filter((c) => c.mode === 'game').length })}</span></span>
+            <Icon name="chevron" size={18} />
+          </a>
           <section>
             <div className="section-head"><h2>{t('discover.subjects')}</h2></div>
             <div className="subject-grid">

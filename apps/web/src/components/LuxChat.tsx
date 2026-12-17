@@ -18,8 +18,24 @@ import { speak, stopSpeaking, useSpeaking } from '../lib/voice.ts';
 
 const REPORT_REASONS: LuxReportReason[] = ['wrong', 'solution', 'inappropriate', 'other'];
 
+/** Asked once before anything is sent to the language model: who runs it, what it gets, and that "no" is fine. */
+export function LuxConsent({ info, onDecide }: { info: TutorStatusInfo; onDecide(allow: boolean): void }) {
+  const { t } = useApp();
+  return (
+    <div className="lux-msg lux lux-consent" role="group" aria-labelledby="lux-consent-h">
+      <strong id="lux-consent-h">{t('lux.consent.title')}</strong>
+      <p>{info.local || !info.provider ? t('lux.consent.bodyLocal', { model: info.model ?? '' }) : t('lux.consent.body', { model: info.model ?? '', provider: info.provider })}</p>
+      <p className="small faint">{t('lux.consent.note')} <a href={href('legal/privacy')}>{t('legal.privacy')}</a></p>
+      <div className="row wrap" style={{ gap: 8 }}>
+        <button type="button" className="btn primary small" onClick={() => onDecide(true)}>{t('lux.consent.allow')}</button>
+        <button type="button" className="btn small" onClick={() => onDecide(false)}>{t('lux.consent.decline')}</button>
+      </div>
+    </div>
+  );
+}
+
 /** Inline form to flag a Lux reply (stores require reporting AI content without leaving the app). */
-function ReportForm({ onSend, onCancel }: { onSend(reason: LuxReportReason): Promise<void>; onCancel(): void }) {
+export function ReportForm({ onSend, onCancel }: { onSend(reason: LuxReportReason): Promise<void>; onCancel(): void }) {
   const { t } = useApp();
   const [reason, setReason] = useState<LuxReportReason | null>(null);
   const [err, setErr] = useState(false);
@@ -311,19 +327,7 @@ export function LuxChat({
                   )}
                 </motion.div>
               ))}
-              {lux.consent && (
-                <div className="lux-row">
-                  <div className="lux-msg lux lux-consent" role="group" aria-labelledby="lux-consent-h">
-                    <strong id="lux-consent-h">{t('lux.consent.title')}</strong>
-                    <p>{lux.consent.local || !lux.consent.provider ? t('lux.consent.bodyLocal', { model: lux.consent.model ?? '' }) : t('lux.consent.body', { model: lux.consent.model ?? '', provider: lux.consent.provider })}</p>
-                    <p className="small faint">{t('lux.consent.note')} <a href={href('legal/privacy')}>{t('legal.privacy')}</a></p>
-                    <div className="row wrap" style={{ gap: 8 }}>
-                      <button type="button" className="btn primary small" onClick={() => lux.decideConsent(true)}>{t('lux.consent.allow')}</button>
-                      <button type="button" className="btn small" onClick={() => lux.decideConsent(false)}>{t('lux.consent.decline')}</button>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {lux.consent && <div className="lux-row"><LuxConsent info={lux.consent} onDecide={lux.decideConsent} /></div>}
               {lux.busy && (
                 <div className="lux-row">
                   <div className="lux-msg lux lux-typing" aria-label={t('lux.thinking')}>

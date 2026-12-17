@@ -5,6 +5,7 @@
  */
 import { figureText, lensImage, rayPath, type FigureLabel, type FigureOf, type FigureScene } from '@lumen/engine';
 import { Svg, head, tc } from './FigureSvg.tsx';
+import { svgText } from './svgText.tsx';
 
 type SceneProps<S extends FigureScene> = { p: FigureOf<S>; locale: string };
 const VW = 320;
@@ -71,14 +72,14 @@ export function PendulumScene({ p, locale }: SceneProps<'pendulum'>) {
           <circle cx={cx} cy={py} r={3.5} fill="var(--ink)" />
           {bob(bx, by, false)}
           {p.length !== undefined && (
-            <text className="fig-s fig-halo" x={(cx + bx) / 2 + (p.at === 'left' ? -10 : 10)} y={(py + by) / 2} textAnchor={p.at === 'left' ? 'end' : 'start'}>{T(p.length)}</text>
+            <text className="fig-s fig-halo" x={(cx + bx) / 2 + (p.at === 'left' ? -10 : 10)} y={(py + by) / 2} textAnchor={p.at === 'left' ? 'end' : 'start'}>{svgText(p.length, locale)}</text>
           )}
         </g>
-        {p.labels.left !== undefined && <text className="fig-s fig-halo" x={pos.left[0] - R - 6} y={pos.left[1] + 4} textAnchor="end">{T(p.labels.left)}</text>}
-        {p.labels.right !== undefined && <text className="fig-s fig-halo" x={pos.right[0] + R + 6} y={pos.right[1] + 4} textAnchor="start">{T(p.labels.right)}</text>}
-        {p.labels.middle !== undefined && <text className="fig-s fig-halo" x={clampX(pos.middle[0], T(p.labels.middle))} y={pos.middle[1] + R + 15} textAnchor="middle">{T(p.labels.middle)}</text>}
+        {p.labels.left !== undefined && <text className="fig-s fig-halo" x={pos.left[0] - R - 6} y={pos.left[1] + 4} textAnchor="end">{svgText(p.labels.left, locale)}</text>}
+        {p.labels.right !== undefined && <text className="fig-s fig-halo" x={pos.right[0] + R + 6} y={pos.right[1] + 4} textAnchor="start">{svgText(p.labels.right, locale)}</text>}
+        {p.labels.middle !== undefined && <text className="fig-s fig-halo" x={clampX(pos.middle[0], T(p.labels.middle))} y={pos.middle[1] + R + 15} textAnchor="middle">{svgText(p.labels.middle, locale)}</text>}
       </g>
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -86,7 +87,6 @@ export function PendulumScene({ p, locale }: SceneProps<'pendulum'>) {
 // ------------------------------------------------------------------ orbit
 /** A body on a circle around a centre; arrows for its velocity (along the path) and the force towards the centre. */
 export function OrbitScene({ p, locale }: SceneProps<'orbit'>) {
-  const T = (v: FigureLabel | undefined) => figureText(v, locale);
   const R = 78;
   const cx = VW / 2;
   const cy = R + 34;
@@ -117,28 +117,28 @@ export function OrbitScene({ p, locale }: SceneProps<'orbit'>) {
       {p.radius !== undefined && (
         <g>
           <path d={`M${cx + (rx - cx) * 0.22} ${cy + (ry - cy) * 0.22} L${rx} ${ry}`} stroke="var(--ink-3)" strokeWidth={1.2} strokeDasharray="3 3" />
-          <text className="fig-s fig-halo" x={cx + (rx - cx) * 0.6 - Math.sin(rth) * 10} y={cy + (ry - cy) * 0.6 - Math.cos(rth) * 10 + 4} textAnchor="middle">{T(p.radius)}</text>
+          <text className="fig-s fig-halo" x={cx + (rx - cx) * 0.6 - Math.sin(rth) * 10} y={cy + (ry - cy) * 0.6 - Math.cos(rth) * 10 + 4} textAnchor="middle">{svgText(p.radius, locale)}</text>
         </g>
       )}
       {p.center.icon ? <text x={cx} y={cy + 9} textAnchor="middle" style={{ fontSize: 26 }}>{p.center.icon}</text> : <circle cx={cx} cy={cy} r={6} fill="var(--ink-2)" />}
-      {p.center.label !== undefined && <text className="fig-s fig-halo" x={cx} y={cy + (p.center.icon ? 30 : 20)} textAnchor="middle">{T(p.center.label)}</text>}
+      {p.center.label !== undefined && <text className="fig-s fig-halo" x={cx} y={cy + (p.center.icon ? 30 : 20)} textAnchor="middle">{svgText(p.center.label, locale)}</text>}
       {p.velocity !== undefined && (
         <g className="t-a fig-pop">
           <path d={`M${bx} ${by} L${vEnd[0]} ${vEnd[1]}`} stroke="var(--tone)" strokeWidth={3} strokeLinecap="round" />
           <path d={head(vEnd[0], vEnd[1], Math.atan2(ty, tx), 8)} fill="none" stroke="var(--tone)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-          <text className="fig-s fig-halo fig-tone" x={vEnd[0] + tx * 8} y={vEnd[1] + ty * 8 + 4} textAnchor={anchorFor(tx)}>{T(p.velocity)}</text>
+          <text className="fig-s fig-halo fig-tone" x={vEnd[0] + tx * 8} y={vEnd[1] + ty * 8 + 4} textAnchor={anchorFor(tx)}>{svgText(p.velocity, locale)}</text>
         </g>
       )}
       {p.force !== undefined && (
         <g className="t-bad fig-pop" style={{ animationDelay: '120ms' }}>
           <path d={`M${bx} ${by} L${fEnd[0]} ${fEnd[1]}`} stroke="var(--tone)" strokeWidth={3} strokeLinecap="round" />
           <path d={head(fEnd[0], fEnd[1], Math.atan2(uy, ux), 8)} fill="none" stroke="var(--tone)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-          <text className="fig-s fig-halo fig-tone" x={(bx + fEnd[0]) / 2 + uy * 10 * dir} y={(by + fEnd[1]) / 2 - ux * 10 * dir + 4} textAnchor={anchorFor(uy * dir)}>{T(p.force)}</text>
+          <text className="fig-s fig-halo fig-tone" x={(bx + fEnd[0]) / 2 + uy * 10 * dir} y={(by + fEnd[1]) / 2 - ux * 10 * dir + 4} textAnchor={anchorFor(uy * dir)}>{svgText(p.force, locale)}</text>
         </g>
       )}
       {p.body.icon ? <text x={bx} y={by + 8} textAnchor="middle" style={{ fontSize: 22 }}>{p.body.icon}</text> : <circle cx={bx} cy={by} r={9} className="t-accent" fill="var(--tone)" />}
-      {p.body.label !== undefined && <text className="fig-s fig-halo" x={bx + outX * 22} y={by + outY * 22 + 4} textAnchor={anchorFor(outX)}>{T(p.body.label)}</text>}
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{T(p.caption)}</text>}
+      {p.body.label !== undefined && <text className="fig-s fig-halo" x={bx + outX * 22} y={by + outY * 22 + 4} textAnchor={anchorFor(outX)}>{svgText(p.body.label, locale)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -229,12 +229,12 @@ export function LensScene({ p, locale }: SceneProps<'lens'>) {
         );
       })}
       {arrow(-g, 1, 't-accent', false, 'obj')}
-      {p.labels.object !== undefined && <text className="fig-s fig-halo" x={X(-g)} y={Y(1) - 10} textAnchor="middle">{T(p.labels.object)}</text>}
+      {p.labels.object !== undefined && <text className="fig-s fig-halo" x={X(-g)} y={Y(1) - 10} textAnchor="middle">{svgText(p.labels.object, locale)}</text>}
       {showImage && arrow(b, mm, 't-warn', b < 0, 'img')}
-      {showImage && p.labels.image !== undefined && <text className="fig-s fig-halo" x={X(b)} y={mm > 0 ? Y(mm) - 10 : Y(mm) + 18} textAnchor="middle">{T(p.labels.image)}</text>}
+      {showImage && p.labels.image !== undefined && <text className="fig-s fig-halo" x={X(b)} y={mm > 0 ? Y(mm) - 10 : Y(mm) + 18} textAnchor="middle">{svgText(p.labels.image, locale)}</text>}
       {p.labels.g !== undefined && dim(-g, 0, T(p.labels.g), 'g')}
       {p.labels.b !== undefined && showImage && dim(0, b, T(p.labels.b), 'b')}
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -300,8 +300,8 @@ export function RayScene({ p, locale }: SceneProps<'ray'>) {
       <path d={`M${cx} ${cy - R - 2} V${cy + (p.kind === 'refract' ? R : 0)}`} stroke="var(--ink-3)" strokeWidth={1.2} strokeDasharray="4 4" />
       {p.media && (
         <g>
-          <text className="fig-s" x={10} y={cy - 10}>{T(p.media[0])}</text>
-          <text className="fig-s" x={10} y={cy + 20}>{T(p.media[1])}</text>
+          <text className="fig-s" x={10} y={cy - 10}>{svgText(p.media[0], locale)}</text>
+          <text className="fig-s" x={10} y={cy + 20}>{svgText(p.media[1], locale)}</text>
         </g>
       )}
       {/* angle arcs, measured from the normal */}
@@ -315,7 +315,7 @@ export function RayScene({ p, locale }: SceneProps<'ray'>) {
       {showRefl && rayLine([cx, cy], refl, 't-warn', p.kind === 'refract' && !total, 'refl')}
       {showRefr && rayLine([cx, cy], refr, 't-warn', false, 'refr')}
       <circle cx={cx} cy={cy} r={2.5} fill="var(--ink)" />
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -359,7 +359,7 @@ export function MotionScene({ p, locale }: SceneProps<'motion'>) {
         const sharedLabel = shared ? r.bodies.find((b) => b.vLabel !== undefined)?.vLabel : undefined;
         return (
           <g key={ri}>
-            {r.label !== undefined && <text className="fig-s" x={6} y={by + bh / 2 + 4} fontWeight={600}>{T(r.label)}</text>}
+            {r.label !== undefined && <text className="fig-s" x={6} y={by + bh / 2 + 4} fontWeight={600}>{svgText(r.label, locale)}</text>}
             <path d={`M${x0} ${ground} H${x1}`} stroke="var(--ink-3)" strokeWidth={1.5} />
             {Array.from({ length: Math.floor((x1 - x0) / 12) }, (_u, i) => <path key={i} d={`M${x0 + 6 + i * 12} ${ground + 1} l-5 6`} stroke="var(--line-2)" strokeWidth={1.1} />)}
             {r.wall && (
@@ -399,14 +399,14 @@ export function MotionScene({ p, locale }: SceneProps<'motion'>) {
                       <path d={head(ax1, ay, dir > 0 ? 0 : Math.PI, 7)} fill="none" stroke="var(--tone)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
                     </g>
                   )}
-                  {vLabel !== undefined && <text className="fig-s fig-halo fig-tone" x={Math.max(4 + textW(T(vLabel)) / 2, Math.min(VW - 4 - textW(T(vLabel)) / 2, cxb))} y={ay - 8} textAnchor="middle">{T(vLabel)}</text>}
+                  {vLabel !== undefined && <text className="fig-s fig-halo fig-tone" x={Math.max(4 + textW(T(vLabel)) / 2, Math.min(VW - 4 - textW(T(vLabel)) / 2, cxb))} y={ay - 8} textAnchor="middle">{svgText(vLabel, locale)}</text>}
                 </g>
               );
             })}
           </g>
         );
       })}
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{T(p.caption)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 6} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }

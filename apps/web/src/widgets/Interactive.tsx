@@ -35,6 +35,7 @@ import {
   type VennState,
 } from '@lumen/engine';
 import { inline } from '../lib/markdown.tsx';
+import { spokenLabel } from '../lib/voice.ts';
 import { tr, type WidgetViewProps } from './types.ts';
 
 // ---------------- Buckets ----------------
@@ -44,6 +45,7 @@ export function BucketsView({ params, state, dispatch, readOnly, locale, result 
   const bids = bucketIds(params);
   const target = bucketTargets(params);
   const label = (id: string) => params.items[ids.indexOf(id)]?.label ?? id;
+  const spoken = (id: string) => spokenLabel(label(id), locale);
   const [active, setActive] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: string | null } | null>(null);
   const start = useRef<{ id: string; x: number; y: number } | null>(null);
@@ -83,6 +85,8 @@ export function BucketsView({ params, state, dispatch, readOnly, locale, result 
   }, [drag, dispatch]);
 
   const cardResult = (id: string) => (result && state.placed[id] ? (target[id] === state.placed[id] ? 'ok' : result === 'bad' ? 'bad' : undefined) : undefined);
+  // three groups side by side leave no room for long words on a phone: then they stand one below the other
+  const stacked = params.buckets.length === 3 && params.buckets.some((b) => b.label.split(/[\s-]+/).some((w) => w.length > 12));
   return (
     <div>
       <div className="bk-pool" role="list" aria-label={tr(locale, 'Karten', 'Cards')}>
@@ -102,7 +106,7 @@ export function BucketsView({ params, state, dispatch, readOnly, locale, result 
           </span>
         ))}
       </div>
-      <div className="bk-buckets" style={{ ['--n' as string]: params.buckets.length === 4 ? 2 : params.buckets.length }}>
+      <div className={`bk-buckets ${stacked ? 'stacked' : ''}`} style={{ ['--n' as string]: stacked ? 1 : params.buckets.length === 4 ? 2 : params.buckets.length }}>
         {params.buckets.map((b, i) => {
           const bid = bids[i];
           const inside = state.order.filter((id) => state.placed[id] === bid);
@@ -113,14 +117,14 @@ export function BucketsView({ params, state, dispatch, readOnly, locale, result 
               className={`bk-bucket ${active ? 'armed' : ''} ${drag?.over === bid ? 'over' : ''}`}
               role="button"
               tabIndex={readOnly ? -1 : 0}
-              aria-label={tr(locale, `Gruppe ${b.label}${active ? `: ${label(active)} hier ablegen` : ''}`, `Group ${b.label}${active ? `: drop ${label(active)} here` : ''}`)}
+              aria-label={tr(locale, `Gruppe ${spokenLabel(b.label, locale)}${active ? `: ${spoken(active)} hier ablegen` : ''}`, `Group ${spokenLabel(b.label, locale)}${active ? `: drop ${spoken(active)} here` : ''}`)}
               onClick={() => { if (active && !readOnly) { dispatch({ type: 'place', item: active, bucket: bid }); setActive(null); } }}
               onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && active && !readOnly) { e.preventDefault(); dispatch({ type: 'place', item: active, bucket: bid }); setActive(null); } }}
             >
               <span className="bk-title"><span>{inline(b.label, bid)}</span><span className="tnum">{inside.length}</span></span>
               <span className="bk-items">
                 {inside.map((id) => (
-                  <button key={id} type="button" className="bk-card" data-result={cardResult(id)} disabled={readOnly} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'unplace', item: id }); }} aria-label={tr(locale, `${label(id)} zurücklegen`, `Return ${label(id)}`)}>
+                  <button key={id} type="button" className="bk-card" data-result={cardResult(id)} disabled={readOnly} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'unplace', item: id }); }} aria-label={tr(locale, `${spoken(id)} zurücklegen`, `Return ${spoken(id)}`)}>
                     {inline(label(id), id)}
                   </button>
                 ))}
@@ -394,7 +398,7 @@ export function GatesView({ params, state, dispatch, readOnly, locale }: WidgetV
               <g key={o.id} className={`lamp ${on ? 'on' : ''}`}>
                 <circle className="halo" cx={p.x + 4} cy={p.y} r="26" opacity="0.25" style={{ opacity: on ? 0.25 : 0 }} />
                 <circle className="bulb" cx={p.x + 4} cy={p.y} r="16" />
-                <text className="lbl" x={p.x + 4} y={p.y - 22} textAnchor="middle">{o.label ?? o.id}</text>
+                <text className="lbl" x={(o.label ?? o.id).length > 8 ? W - 6 : p.x + 4} y={p.y - 22} textAnchor={(o.label ?? o.id).length > 8 ? 'end' : 'middle'}>{o.label ?? o.id}</text>
               </g>
             );
           })}

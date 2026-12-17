@@ -1,6 +1,10 @@
 /** Shared SVG coordinate plane used by graph and slider widgets. */
 import { useId, useRef, type ReactNode } from 'react';
-import { formatNumber } from '@lumen/engine';
+import { formatNumber as plainNumber } from '@lumen/engine';
+
+/** Numbers on the screen carry a real minus sign. */
+export const printed = (s: string): string => s.replace(/-/g, '−');
+const formatNumber = (n: number, locale: string) => printed(plainNumber(n, locale));
 
 export interface PlaneProps {
   x: [number, number];
@@ -9,6 +13,8 @@ export interface PlaneProps {
   onPointer?: (pt: { x: number; y: number }, phase: 'down' | 'move' | 'up', target: Element | null) => void;
   label: string;
   locale: string;
+  /** Keep a plane that is out of scale anyway flat: for planes with controls below them on a phone. */
+  compact?: boolean;
 }
 
 export interface PlaneMap {
@@ -24,6 +30,7 @@ const W = 340;
 /** Height between these multiples of the width: one unit is as long on both axes unless that would make the plane too flat or too tall. */
 const MIN_RATIO = 0.55;
 const MAX_RATIO = 1.35;
+const COMPACT_RATIO = 0.85;
 
 /** A round grid step (1, 2 or 5 times a power of ten) for roughly `lines` lines; whole units for everyday ranges. */
 export function gridStep(range: number, lines = 10): number {
@@ -42,8 +49,9 @@ function axisTicks(lo: number, hi: number): { values: number[]; labelEvery: numb
   return { values, labelEvery: Math.max(1, Math.ceil(values.length / 10)) };
 }
 
-export function Plane({ x, y, children, onPointer, label, locale }: PlaneProps) {
-  const H = Math.round(W * Math.min(MAX_RATIO, Math.max(MIN_RATIO, (y[1] - y[0]) / (x[1] - x[0]))));
+export function Plane({ x, y, children, onPointer, label, locale, compact }: PlaneProps) {
+  const ratio = (y[1] - y[0]) / (x[1] - x[0]);
+  const H = Math.round(W * (ratio > MAX_RATIO ? (compact ? COMPACT_RATIO : MAX_RATIO) : Math.max(MIN_RATIO, ratio)));
   const pad = 8;
   const sx = (v: number) => pad + ((v - x[0]) / (x[1] - x[0])) * (W - 2 * pad);
   const sy = (v: number) => pad + ((y[1] - v) / (y[1] - y[0])) * (H - 2 * pad);
@@ -72,6 +80,12 @@ export function Plane({ x, y, children, onPointer, label, locale }: PlaneProps) 
     return values.filter((v) => v !== 0 && Math.round(v / step) % every === 0);
   };
 
+  // where the labels go: beside the axes, or along the edge when an axis lies outside the plane
+  const xRow = Math.min(H - 4, Math.max(12, sy(0) + 14));
+  const yCol = yLabelsInside ? Math.max(4, sx(0) + 5) : Math.min(W - 6, sx(0) - 6);
+  // in the corner where both rows of labels meet, the y label gives way
+  const free = (v: number) => Math.abs(sy(v) + 3.5 - xRow) > 11 || !labelled(gridX, tx.labelEvery).some((u) => Math.abs(sx(u) - yCol) < longest * 6 + 8);
+
   return (
     <div className="svg-wrap">
       <svg
@@ -98,17 +112,17 @@ export function Plane({ x, y, children, onPointer, label, locale }: PlaneProps) 
         {y[0] <= 0 && y[1] >= 0 && <line x1={sx(x[0])} x2={sx(x[1])} y1={sy(0)} y2={sy(0)} stroke="var(--axis)" strokeWidth="1.6" />}
         {x[0] <= 0 && x[1] >= 0 && <line y1={sy(y[0])} y2={sy(y[1])} x1={sx(0)} x2={sx(0)} stroke="var(--axis)" strokeWidth="1.6" />}
         {labelled(gridX, tx.labelEvery).map((v) => (
-          <text key={`lx${v}`} x={sx(v)} y={Math.min(H - 4, Math.max(12, sy(0) + 14))} fontSize="10" textAnchor="middle" fill="var(--ink-3)" aria-hidden="true">
+          <text key={`lx${v}`} x={Math.min(W - 2 - formatNumber(v, locale).length * 3, Math.max(2 + formatNumber(v, locale).length * 3, sx(v)))} y={xRow} fontSize="10" textAnchor="middle" fill="var(--ink-3)" aria-hidden="true">
             {formatNumber(v, locale)}
           </text>
         ))}
-        {labelled(gridY, ty.labelEvery).map((v) => (
-          <text key={`ly${v}`} x={yLabelsInside ? Math.max(4, sx(0) + 5) : Math.min(W - 6, sx(0) - 6)} y={sy(v) + 3.5} fontSize="10" textAnchor={yLabelsInside ? 'start' : 'end'} fill="var(--ink-3)" aria-hidden="true">
+        {labelled(gridY, ty.labelEvery).filter(free).map((v) => (
+          <text key={`ly${v}`} x={yCol} y={sy(v) + 3.5} fontSize="10" textAnchor={yLabelsInside ? 'start' : 'end'} fill="var(--ink-3)" aria-hidden="true">
             {formatNumber(v, locale)}
           </text>
         ))}
-        <text x={sx(x[1]) - 4} y={sy(0) - 6} fontSize="11" textAnchor="end" fill="var(--ink-2)" fontStyle="italic" aria-hidden="true">x</text>
-        <text x={sx(0) + 6} y={sy(y[1]) + 12} fontSize="11" fill="var(--ink-2)" fontStyle="italic" aria-hidden="true">y</text>
+        <text x={sx(x[1]) - 4} y={Math.min(H - 6, Math.max(24, sy(0) - 6)) - (sy(0) - 6 > H - 6 ? 12 : 0)} fontSize="11" textAnchor="end" fill="var(--ink-2)" fontStyle="italic" aria-hidden="true">x</text>
+        <text x={Math.min(W - 12, Math.max(4, sx(0) + 6) + (yLabelsInside ? longest * 6 + 4 : 0))} y={sy(y[1]) + 12} fontSize="11" fill="var(--ink-2)" fontStyle="italic" aria-hidden="true">y</text>
         <g clipPath={`url(#${clip})`}>{children?.(map)}</g>
       </svg>
     </div>
@@ -116,6 +130,15 @@ export function Plane({ x, y, children, onPointer, label, locale }: PlaneProps) 
 }
 
 /** Polyline points for y = f(x) clipped to the visible range. */
+/** Where the name of a marked point goes: to its right, or to its left near the right edge. */
+export function markerLabel(m: PlaneMap, at: { x: number; y: number; label?: string }): { x: number; y: number; textAnchor: 'start' | 'end' } {
+  const right = m.sx(at.x) + 10 + (at.label?.length ?? 0) * 7 < m.W;
+  return { x: m.sx(at.x) + (right ? 10 : -10), y: m.sy(at.y) - 9, textAnchor: right ? 'start' : 'end' };
+}
+
+/** A long label gets a line of its own, or the slider next to it shrinks to a dot on a phone. */
+export const sliderRow = (label: string) => (label.length > 12 ? 'slider-row long' : 'slider-row');
+
 export function plotPath(f: (x: number) => number, map: PlaneMap): string {
   const segs: string[] = [];
   let pen = false;

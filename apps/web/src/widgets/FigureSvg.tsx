@@ -5,6 +5,7 @@
  */
 import { useId, type ReactNode } from 'react';
 import { figureText, moleculeOf, nodeEdges, nodeLayers, plotValue, type FigureLabel, type FigureOf, type FigureScene, type FigureTone } from '@lumen/engine';
+import { svgText } from './svgText.tsx';
 
 export const CYCLE: FigureTone[] = ['a', 'b', 'c', 'd', 'e'];
 /** Tone class of a mark: its own tone, or the next of the cycle. */
@@ -124,7 +125,7 @@ export function PieScene({ p, locale }: SceneProps<'pie'>) {
         named.map(({ s, i }, k) => (
           <g key={i} className={tc(s.tone, i)}>
             <rect x={188} y={ly + k * rowH - 6} width={12} height={12} rx={4} fill="var(--tone)" />
-            <text x={207} y={ly + k * rowH + 4.5}>{figureText(s.label, locale)}</text>
+            <text x={207} y={ly + k * rowH + 4.5}>{svgText(s.label, locale)}</text>
           </g>
         ))}
     </Svg>
@@ -251,7 +252,7 @@ function OneShape({ it, x, y, k, locale }: { it: ShapeItem; x: number; y: number
   const thin = { fill: 'none', stroke: 'var(--tone)', strokeWidth: 1.5 };
   const dash = { ...thin, strokeDasharray: '4 4' };
   const out: ReactNode[] = [];
-  const text = (key: string, tx: number, ty: number, v: FigureLabel | undefined, anchor: 'start' | 'middle' | 'end' = 'middle') => v !== undefined && out.push(<text key={key} className="fig-halo" x={tx} y={ty} textAnchor={anchor}>{T(v)}</text>);
+  const text = (key: string, tx: number, ty: number, v: FigureLabel | undefined, anchor: 'start' | 'middle' | 'end' = 'middle') => v !== undefined && out.push(<text key={key} className="fig-halo" x={tx} y={ty} textAnchor={anchor}>{svgText(v, locale)}</text>);
   switch (it.shape) {
     case 'circle':
     case 'sphere': {
@@ -497,7 +498,7 @@ export function ShapesScene({ p, locale }: SceneProps<'shapes'>) {
   const under = p.caption !== undefined ? 20 : 0;
   return (
     <Svg h={top + drawH + bottom + 6 + under}>
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={top + drawH + bottom + under} textAnchor="middle">{figureText(p.caption, locale)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={top + drawH + bottom + under} textAnchor="middle">{svgText(p.caption, locale)}</text>}
       {p.items.map((it, i) => {
         const k = ks[i];
         const s = sizes[i];
@@ -510,7 +511,7 @@ export function ShapesScene({ p, locale }: SceneProps<'shapes'>) {
             {Array.from({ length: it.n }, (_u, c) => (
               <OneShape key={c} it={c === 0 ? it : { ...it, labels: {} }} x={x0 + c * (s.W * k + COPY)} y={y0} k={k} locale={locale} />
             ))}
-            {it.caption !== undefined && <text className="fig-cap" x={x0 + (k * units[i] + COPY * (it.n - 1)) / 2} y={top + drawH + bottom - 2} textAnchor="middle">{figureText(it.caption, locale)}</text>}
+            {it.caption !== undefined && <text className="fig-cap" x={x0 + (k * units[i] + COPY * (it.n - 1)) / 2} y={top + drawH + bottom - 2} textAnchor="middle">{svgText(it.caption, locale)}</text>}
           </g>
         );
       })}
@@ -716,7 +717,7 @@ export function NodesScene({ p, locale }: SceneProps<'nodes'>) {
           <g key={i} className={e.tone ? `t-${e.tone}` : 'fig-edge'}>
             <path d={`M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`} fill="none" stroke="var(--edge, var(--tone))" strokeWidth={1.8} strokeDasharray={e.dashed ? '5 4' : undefined} strokeLinecap="round" />
             {(e.directed ?? directed) && <path d={head(x2, y2, Math.atan2(y2 - y1, x2 - x1), 7)} fill="none" stroke="var(--edge, var(--tone))" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />}
-            {e.label !== undefined && (under.has(i) ? <text className="fig-halo fig-edge-label" x={under.get(i)![0]} y={under.get(i)![1]} textAnchor="middle">{T(e.label)}</text> : <text className="fig-halo fig-edge-label" x={mx} y={my + 4} textAnchor={anchor}>{T(e.label)}</text>)}
+            {e.label !== undefined && (under.has(i) ? <text className="fig-halo fig-edge-label" x={under.get(i)![0]} y={under.get(i)![1]} textAnchor="middle">{svgText(e.label, locale)}</text> : <text className="fig-halo fig-edge-label" x={mx} y={my + 4} textAnchor={anchor}>{svgText(e.label, locale)}</text>)}
           </g>
         );
       })}
@@ -733,13 +734,13 @@ export function NodesScene({ p, locale }: SceneProps<'nodes'>) {
               const y = ty;
               ty += 13;
               const tight = !b.round && wordWidth(l, 12) > b.w - 8;
-              return <text key={y} x={b.x} y={y} textAnchor="middle" textLength={tight ? b.w - 10 : undefined} lengthAdjust={tight ? 'spacingAndGlyphs' : undefined}>{l}</text>;
+              return <text key={y} x={b.x} y={y} textAnchor="middle" textLength={tight ? b.w - 10 : undefined} lengthAdjust={tight ? 'spacingAndGlyphs' : undefined}>{svgText(l, locale)}</text>;
             })}
             {node.sub !== undefined && (() => {
               // a long second line is squeezed into its box rather than spilling out of the picture
               const sub = T(node.sub);
               const tight = !b.round && wordWidth(sub, 11) > b.w - 6;
-              return <text className="fig-s" x={b.x} y={top + b.h - 8} textAnchor="middle" textLength={tight ? b.w - 8 : undefined} lengthAdjust={tight ? 'spacingAndGlyphs' : undefined}>{sub}</text>;
+              return <text className="fig-s" x={b.x} y={top + b.h - 8} textAnchor="middle" textLength={tight ? b.w - 8 : undefined} lengthAdjust={tight ? 'spacingAndGlyphs' : undefined}>{svgText(sub, locale)}</text>;
             })()}
           </g>
         );
@@ -794,11 +795,11 @@ export function UrnScene({ p, locale }: SceneProps<'urn'>) {
         return (
           <g key={i} className={`t-${b.tone}`}>
             <circle cx={x + 7} cy={bottom + 22} r={6} fill="var(--tone)" />
-            <text className="fig-s" x={x + 18} y={bottom + 26}>{figureText(b.label, locale)}</text>
+            <text className="fig-s" x={x + 18} y={bottom + 26}>{svgText(b.label, locale)}</text>
           </g>
         );
       })}
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={bottom + legendH + 24} textAnchor="middle">{figureText(p.caption, locale)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={bottom + legendH + 24} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -919,7 +920,7 @@ export function ScaleScene({ p, locale }: SceneProps<'scale'>) {
       {p.ranges.map((r, i) => (
         <g key={i} className={tc(r.tone, i)}>
           <rect x={px(r.from)} y={axisY - 13} width={Math.max(2, px(r.to) - px(r.from))} height={12} rx={4} fill="var(--tone)" opacity={0.85} />
-          {r.label !== undefined && <text className="fig-s fig-tone" x={(px(r.from) + px(r.to)) / 2} y={rangeY} textAnchor="middle">{figureText(r.label, locale)}</text>}
+          {r.label !== undefined && <text className="fig-s fig-tone" x={(px(r.from) + px(r.to)) / 2} y={rangeY} textAnchor="middle">{svgText(r.label, locale)}</text>}
         </g>
       ))}
       <path d={`M${X0} ${axisY} H${X1}`} stroke="var(--ink-2)" strokeWidth={2} strokeLinecap="round" />
@@ -942,8 +943,8 @@ export function ScaleScene({ p, locale }: SceneProps<'scale'>) {
       {p.second && <path d={`M${X0} ${axisY + numH + 4} H${X1}`} stroke="var(--line)" strokeWidth={1} strokeDasharray="2 3" />}
       {p.ends && (
         <>
-          <text className="fig-s" x={X0 - 6} y={endsY} textAnchor="start">{figureText(p.ends[0], locale)}</text>
-          <text className="fig-s" x={X1 + 6} y={endsY} textAnchor="end">{figureText(p.ends[1], locale)}</text>
+          <text className="fig-s" x={X0 - 6} y={endsY} textAnchor="start">{svgText(p.ends[0], locale)}</text>
+          <text className="fig-s" x={X1 + 6} y={endsY} textAnchor="end">{svgText(p.ends[1], locale)}</text>
         </>
       )}
       {hops.map(({ j, h }, i) => {
@@ -952,7 +953,7 @@ export function ScaleScene({ p, locale }: SceneProps<'scale'>) {
           <g key={`j${i}`} className={`${tc(j.tone, 0)} fig-pop`} style={{ animationDelay: `${150 + i * 110}ms` }}>
             <path d={hop.d} fill="none" stroke="var(--tone)" strokeWidth={2} strokeLinecap="round" />
             <path d={hop.tip} fill="none" stroke="var(--tone)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-            {j.label !== undefined && <text className="fig-s fig-tone fig-halo" x={hop.top[0]} y={hop.top[1] - 6} textAnchor="middle">{figureText(j.label, locale)}</text>}
+            {j.label !== undefined && <text className="fig-s fig-tone fig-halo" x={hop.top[0]} y={hop.top[1] - 6} textAnchor="middle">{svgText(j.label, locale)}</text>}
           </g>
         );
       })}
@@ -963,7 +964,7 @@ export function ScaleScene({ p, locale }: SceneProps<'scale'>) {
           <g key={`u${i}`} className={`${tc(j.tone, 1)} fig-pop`} style={{ animationDelay: `${150 + (hops.length + i) * 110}ms` }}>
             <path d={hop.d} fill="none" stroke="var(--tone)" strokeWidth={2} strokeLinecap="round" />
             <path d={hop.tip} fill="none" stroke="var(--tone)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-            {j.label !== undefined && <text className="fig-s fig-tone fig-halo" x={hop.top[0]} y={hop.top[1] + 15} textAnchor="middle">{figureText(j.label, locale)}</text>}
+            {j.label !== undefined && <text className="fig-s fig-tone fig-halo" x={hop.top[0]} y={hop.top[1] + 15} textAnchor="middle">{svgText(j.label, locale)}</text>}
           </g>
         );
       })}
@@ -976,7 +977,7 @@ export function ScaleScene({ p, locale }: SceneProps<'scale'>) {
             {(levels[i] > 0 || hopSpace > 0) && m.label !== undefined && <path d={`M${x} ${m.dot ? axisY - 7 : top - 9} V${ly + 5}`} stroke="var(--tone)" strokeWidth={1.2} />}
             {/* an interval end: a point on the line, filled if it belongs to the interval */}
             {m.dot ? <circle cx={x} cy={axisY} r={5.5} fill={m.dot === 'open' ? 'var(--surface)' : 'var(--tone)'} stroke="var(--tone)" strokeWidth={2.2} /> : <path d={`M${x} ${top} l-5.5 -9 h11 Z`} fill="var(--tone)" />}
-            {m.label !== undefined && <text className="fig-halo" x={Math.min(VW - 4, Math.max(4, x))} y={ly} textAnchor={x < 40 ? 'start' : x > VW - 40 ? 'end' : 'middle'}>{figureText(m.label, locale)}</text>}
+            {m.label !== undefined && <text className="fig-halo" x={Math.min(VW - 4, Math.max(4, x))} y={ly} textAnchor={x < 40 ? 'start' : x > VW - 40 ? 'end' : 'middle'}>{svgText(m.label, locale)}</text>}
           </g>
         );
       })}
@@ -1006,7 +1007,7 @@ function VerticalScale({ p, locale }: SceneProps<'scale'>) {
       {p.ranges.map((r, i) => (
         <g key={i} className={tc(r.tone, i)}>
           <rect x={AX - 7} y={py(r.to)} width={14} height={Math.max(2, py(r.from) - py(r.to))} rx={5} fill="var(--tone)" opacity={0.85} />
-          {r.label !== undefined && <text className="fig-s fig-tone" x={AX - 46} y={(py(r.from) + py(r.to)) / 2 + 4} textAnchor="end">{figureText(r.label, locale)}</text>}
+          {r.label !== undefined && <text className="fig-s fig-tone" x={AX - 46} y={(py(r.from) + py(r.to)) / 2 + 4} textAnchor="end">{svgText(r.label, locale)}</text>}
         </g>
       ))}
       <path d={`M${AX} ${Y0} V${Y1}`} stroke="var(--ink-2)" strokeWidth={2} strokeLinecap="round" />
@@ -1028,8 +1029,8 @@ function VerticalScale({ p, locale }: SceneProps<'scale'>) {
       ))}
       {p.ends && (
         <>
-          <text className="fig-s" x={AX} y={Y0 - 14} textAnchor="middle">{figureText(p.ends[1], locale)}</text>
-          <text className="fig-s" x={AX} y={Y1 + 24} textAnchor="middle">{figureText(p.ends[0], locale)}</text>
+          <text className="fig-s" x={AX} y={Y0 - 14} textAnchor="middle">{svgText(p.ends[1], locale)}</text>
+          <text className="fig-s" x={AX} y={Y1 + 24} textAnchor="middle">{svgText(p.ends[0], locale)}</text>
         </>
       )}
       {hops.map(({ j, h }, i) => {
@@ -1038,7 +1039,7 @@ function VerticalScale({ p, locale }: SceneProps<'scale'>) {
           <g key={`j${i}`} className={`${tc(j.tone, 0)} fig-pop`} style={{ animationDelay: `${150 + i * 110}ms` }}>
             <path d={hop.d} fill="none" stroke="var(--tone)" strokeWidth={2} strokeLinecap="round" />
             <path d={hop.tip} fill="none" stroke="var(--tone)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-            {j.label !== undefined && <text className="fig-s fig-tone fig-halo" x={hop.top[0] + 6} y={hop.top[1] + 4} textAnchor="start">{figureText(j.label, locale)}</text>}
+            {j.label !== undefined && <text className="fig-s fig-tone fig-halo" x={hop.top[0] + 6} y={hop.top[1] + 4} textAnchor="start">{svgText(j.label, locale)}</text>}
           </g>
         );
       })}
@@ -1051,7 +1052,7 @@ function VerticalScale({ p, locale }: SceneProps<'scale'>) {
             {m.label !== undefined && (
               <>
                 {Math.abs(yl - 4 - y) > 2 || markX > AX + 16 ? <path d={`M${AX + 13} ${y} L${markX - 4} ${yl - 4}`} stroke="var(--tone)" strokeWidth={1.2} fill="none" /> : null}
-                <text className="fig-halo" x={markX} y={yl} textAnchor="start">{figureText(m.label, locale)}</text>
+                <text className="fig-halo" x={markX} y={yl} textAnchor="start">{svgText(m.label, locale)}</text>
               </>
             )}
           </g>
@@ -1122,7 +1123,7 @@ export function ForcesScene({ p, locale }: SceneProps<'forces'>) {
           </>
         )}
         {p.shape === 'ball' ? <circle cx={cx} cy={cy} r={bw / 2} className="fig-body" /> : <rect x={cx - bw / 2} y={cy - bh / 2} width={bw} height={bh} rx={8} className="fig-body" />}
-        {p.body !== undefined && <text x={cx} y={cy + 4.5} textAnchor="middle" transform={tilt ? `rotate(${tilt} ${cx} ${cy})` : undefined}>{figureText(p.body, locale)}</text>}
+        {p.body !== undefined && <text x={cx} y={cy + 4.5} textAnchor="middle" transform={tilt ? `rotate(${tilt} ${cx} ${cy})` : undefined}>{svgText(p.body, locale)}</text>}
       </g>
       {tilt > 0 && <text className="fig-s" x={cx - 96} y={cy + bh / 2 + 16 + Math.tan((tilt * Math.PI) / 180) * 96}>{tilt}°</text>}
       {arrows(cy).map(({ a, ang, ux, sx, sy, ex, ey, ly }, i) => {
@@ -1138,7 +1139,7 @@ export function ForcesScene({ p, locale }: SceneProps<'forces'>) {
           <g key={i} className={`${tc(a.tone, i)} fig-pop`} style={{ animationDelay: `${100 + i * 90}ms` }}>
             <path d={`M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`} stroke="var(--tone)" strokeWidth={3.2} strokeLinecap="round" />
             <path d={head(ex, ey, ang, 9)} fill="none" stroke="var(--tone)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
-            <text className="fig-halo fig-tone" x={tx} y={up ? Math.min(sy, ey) - 9 : ly} textAnchor={up ? 'middle' : anchor}>{figureText(a.label, locale)}</text>
+            <text className="fig-halo fig-tone" x={tx} y={up ? Math.min(sy, ey) - 9 : ly} textAnchor={up ? 'middle' : anchor}>{svgText(a.label, locale)}</text>
           </g>
         );
       })}
@@ -1243,7 +1244,7 @@ function PartSymbol({ part, x, y, labelBelow, locale }: { part: Part; x: number;
   return (
     <g>
       {sym}
-      {part.label !== undefined && <text className="fig-halo" x={x} y={labelBelow ? y + 28 : y - (part.kind === 'led' ? 27 : 19)} textAnchor="middle">{figureText(part.label, locale)}</text>}
+      {part.label !== undefined && <text className="fig-halo" x={x} y={labelBelow ? y + 28 : y - (part.kind === 'led' ? 27 : 19)} textAnchor="middle">{svgText(part.label, locale)}</text>}
     </g>
   );
 }
@@ -1282,7 +1283,7 @@ export function CircuitScene({ p, locale }: SceneProps<'circuit'>) {
               <text className="fig-s" x={bx + 14} y={BOTTOM - 10} textAnchor="start">−</text>
             </>
           )}
-          {p.source !== undefined && <text className="fig-strong" x={bx} y={BOTTOM + 32} textAnchor="middle">{figureText(p.source, locale)}</text>}
+          {p.source !== undefined && <text className="fig-strong" x={bx} y={BOTTOM + 32} textAnchor="middle">{svgText(p.source, locale)}</text>}
         </>
       )}
       {p.parts.map((x, i) => {
@@ -1337,8 +1338,8 @@ export function AtomScene({ p, locale }: SceneProps<'atom'>) {
           {p.charge && <tspan dy={-7} fontSize={10}>{p.charge}</tspan>}
         </text>
       </g>
-      {p.nucleus !== undefined && <text className="fig-s" x={Math.max(size, 200) / 2} y={size + 12} textAnchor="middle">{figureText(p.nucleus, locale)}</text>}
-      {p.caption !== undefined && <text className="fig-cap" x={Math.max(size, 200) / 2} y={size + extra - 4} textAnchor="middle">{figureText(p.caption, locale)}</text>}
+      {p.nucleus !== undefined && <text className="fig-s" x={Math.max(size, 200) / 2} y={size + 12} textAnchor="middle">{svgText(p.nucleus, locale)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={Math.max(size, 200) / 2} y={size + extra - 4} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -1399,7 +1400,7 @@ export function MoleculeScene({ p, locale }: SceneProps<'molecule'>) {
           </g>
         );
       })}
-      {p.caption !== undefined && <text className="fig-cap" x={W / 2} y={H0 + 14} textAnchor="middle">{figureText(p.caption, locale)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={W / 2} y={H0 + 14} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }
@@ -1444,7 +1445,7 @@ export function BeakerScene({ p, locale }: SceneProps<'beaker'>) {
                     <g key={`ly${qi}`} className={tc(q.tone, qi + 3)}>
                       <rect x={x0} y={y1} width={bw} height={y0 - y1} fill="var(--tone)" opacity={0.42} clipPath={`url(#${uid}b${vi})`} />
                       <path d={`M${x0 + 4} ${y1} H${x0 + bw - 4}`} stroke="var(--tone)" strokeWidth={2} />
-                      {q.label !== undefined && y0 - y1 >= 13 && <text className="fig-s fig-halo" x={x0 + bw / 2} y={(y0 + y1) / 2 + 4} textAnchor="middle">{figureText(q.label, locale)}</text>}
+                      {q.label !== undefined && y0 - y1 >= 13 && <text className="fig-s fig-halo" x={x0 + bw / 2} y={(y0 + y1) / 2 + 4} textAnchor="middle">{svgText(q.label, locale)}</text>}
                     </g>
                   );
                 })}
@@ -1459,8 +1460,8 @@ export function BeakerScene({ p, locale }: SceneProps<'beaker'>) {
               <circle key={d.key} className={`t-${d.tone}`} cx={x0 + 12 + rand() * (bw - 24)} cy={ly + 8 + rand() * Math.max(1, lh - 18)} r={4.2} fill="var(--tone)" stroke="var(--surface)" strokeWidth={1} />
             ))}
             <path d={`M${x0 - 3} ${top} h6 v${bh - 12} a10 10 0 0 0 10 10 h${bw - 26} a10 10 0 0 0 10 -10 v${-(bh - 12)} h6`} fill="none" stroke="var(--ink-2)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-            {v.label !== undefined && <text x={x0 + bw / 2} y={top - 9} textAnchor="middle">{figureText(v.label, locale)}</text>}
-            {v.caption !== undefined && <text className="fig-cap" x={Math.max(4 + wordW(v.caption) / 2, Math.min(VW - 4 - wordW(v.caption) / 2, x0 + bw / 2))} y={top + bh + 20 + (stagger && vi % 2 ? 15 : 0)} textAnchor="middle">{figureText(v.caption, locale)}</text>}
+            {v.label !== undefined && <text x={x0 + bw / 2} y={top - 9} textAnchor="middle">{svgText(v.label, locale)}</text>}
+            {v.caption !== undefined && <text className="fig-cap" x={Math.max(4 + wordW(v.caption) / 2, Math.min(VW - 4 - wordW(v.caption) / 2, x0 + bw / 2))} y={top + bh + 20 + (stagger && vi % 2 ? 15 : 0)} textAnchor="middle">{svgText(v.caption, locale)}</text>}
           </g>
         );
       })}
@@ -1618,9 +1619,9 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
           {p.yBreak && <path d={`M${ay - 6} ${Y1 - 12} l4 -3 l4 6 l4 -3`} fill="none" stroke="var(--axis)" strokeWidth={1.6} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} />}
         </g>
       )}
-      {nums && xt.map((v) => (Math.abs(v) < 1e-9 && ay !== X0 ? null : <text key={`tx${v}`} className="fig-s fig-num" x={px(v)} y={Y1 + 15} textAnchor={px(v) + figureText(v, locale).length * 3.4 > VW - 1 ? 'end' : 'middle'}>{figureText(v, locale)}</text>))}
-      {nums && yt.map((v) => (Math.abs(v) < 1e-9 && ax !== Y1 ? null : <text key={`ty${v}`} className="fig-s fig-num" x={X0 - 6} y={py(v) + 4} textAnchor="end">{figureText(v, locale)}</text>))}
-      {p.axes && p.xLabel !== undefined && <text className="fig-s" x={nums ? (X0 + X1) / 2 : X1} y={Y1 + (nums ? 33 : 18)} textAnchor={nums ? 'middle' : 'end'}>{figureText(p.xLabel, locale)}</text>}
+      {nums && xt.map((v) => (Math.abs(v) < 1e-9 && ay !== X0 ? null : <text key={`tx${v}`} className="fig-s fig-num" x={px(v)} y={Y1 + 15} textAnchor={px(v) + figureText(v, locale).length * 3.4 > VW - 1 ? 'end' : 'middle'}>{svgText(v, locale)}</text>))}
+      {nums && yt.map((v) => (Math.abs(v) < 1e-9 && ax !== Y1 ? null : <text key={`ty${v}`} className="fig-s fig-num" x={X0 - 6} y={py(v) + 4} textAnchor="end">{svgText(v, locale)}</text>))}
+      {p.axes && p.xLabel !== undefined && <text className="fig-s" x={nums ? (X0 + X1) / 2 : X1} y={Y1 + (nums ? 33 : 18)} textAnchor={nums ? 'middle' : 'end'}>{svgText(p.xLabel, locale)}</text>}
       <g clipPath={`url(#${clip})`}>
         {p.areas.map((a, i) => <path key={`a${i}`} className={tc(a.tone, i)} d={area(a)} fill="var(--tone)" opacity={0.22} />)}
         {/* a dashed curve keeps its dashes: the drawing animation would replace them with its own */}
@@ -1636,15 +1637,15 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
         })}
       </g>
       {/* after the curves, so a curve that starts in this corner does not strike the word out */}
-      {p.axes && p.yLabel !== undefined && <text className="fig-s fig-halo" x={X0 + 6} y={Y0 + 10}>{figureText(p.yLabel, locale)}</text>}
+      {p.axes && p.yLabel !== undefined && <text className="fig-s fig-halo" x={X0 + 6} y={Y0 + 10}>{svgText(p.yLabel, locale)}</text>}
       {p.lines.map((l, i) => {
         const at = lineLabels[i];
-        return at && <text key={`ll${i}`} className={`fig-halo fig-tone ${tc(l.tone, i + p.fns.length)}`} x={at.x} y={at.y} textAnchor={at.anchor}>{figureText(l.label, locale)}</text>;
+        return at && <text key={`ll${i}`} className={`fig-halo fig-tone ${tc(l.tone, i + p.fns.length)}`} x={at.x} y={at.y} textAnchor={at.anchor}>{svgText(l.label, locale)}</text>;
       })}
       {legend.map((f, i) => (
         <g key={`fl${i}`} className={f.cls}>
           <path d={`M${f.x} ${LEG - 4} h14`} stroke="var(--tone)" strokeWidth={2.6} strokeLinecap="round" strokeDasharray={f.dashed ? '4 3' : undefined} />
-          <text className="fig-s fig-tone" x={f.x + 19} y={LEG}>{f.text}</text>
+          <text className="fig-s fig-tone" x={f.x + 19} y={LEG}>{svgText(f.text, locale)}</text>
         </g>
       ))}
       {p.circles.map((c, i) => {
@@ -1657,14 +1658,14 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
         return (
           <g key={`c${i}`} className={tc(c.tone, i + 1)}>
             <ellipse clipPath={spills ? `url(#${clip})` : undefined} cx={px(c.x)} cy={py(c.y)} rx={rx} ry={ry} fill="var(--tone)" fillOpacity={0.08} stroke="var(--tone)" strokeWidth={2} strokeDasharray={c.dashed ? '5 4' : undefined} />
-            {c.label !== undefined && <text className="fig-s fig-halo fig-tone" x={Math.max(X0 + 4, Math.min(X1 - 4, px(c.x)))} y={ly} textAnchor="middle">{figureText(c.label, locale)}</text>}
+            {c.label !== undefined && <text className="fig-s fig-halo fig-tone" x={Math.max(X0 + 4, Math.min(X1 - 4, px(c.x)))} y={ly} textAnchor="middle">{svgText(c.label, locale)}</text>}
           </g>
         );
       })}
       {p.points.map((q, i) => (
         <g key={`p${i}`} className={`${tc(q.tone, 0)} fig-pop`} style={{ animationDelay: `${Math.min(600, i * 25)}ms` }}>
           <circle cx={px(q.x)} cy={py(q.y)} r={4.4} fill="var(--tone)" stroke="var(--surface)" strokeWidth={1.5} />
-          {pointLabels[i] && <text className="fig-halo" x={pointLabels[i].x} y={pointLabels[i].y} textAnchor={pointLabels[i].anchor}>{figureText(q.label, locale)}</text>}
+          {pointLabels[i] && <text className="fig-halo" x={pointLabels[i].x} y={pointLabels[i].y} textAnchor={pointLabels[i].anchor}>{svgText(q.label, locale)}</text>}
         </g>
       ))}
     </Svg>
@@ -1696,7 +1697,7 @@ export function NetScene({ p, locale }: SceneProps<'net'>) {
           <circle key={`${l}-${i}`} className={`${marked.has(`${l}-${i}`) ? 't-a' : 't-plain'} fig-pop`} style={{ animationDelay: `${l * 90}ms` }} cx={xOf(l)} cy={yOf(l, i)} r={r} fill={marked.has(`${l}-${i}`) ? 'var(--tone)' : 'var(--tone-soft)'} stroke="var(--tone)" strokeWidth={1.8} />
         )),
       )}
-      {p.labels?.map((label, l) => <text key={l} className="fig-cap" x={xOf(l)} y={H0 + 16} textAnchor={l === 0 ? 'start' : l === p.layers.length - 1 ? 'end' : 'middle'} dx={l === 0 ? -r - 14 : l === p.layers.length - 1 ? r + 14 : 0}>{figureText(label, locale)}</text>)}
+      {p.labels?.map((label, l) => <text key={l} className="fig-cap" x={xOf(l)} y={H0 + 16} textAnchor={l === 0 ? 'start' : l === p.layers.length - 1 ? 'end' : 'middle'} dx={l === 0 ? -r - 14 : l === p.layers.length - 1 ? r + 14 : 0}>{svgText(label, locale)}</text>)}
     </Svg>
   );
 }
@@ -1786,15 +1787,15 @@ export function VennScene({ p, locale }: SceneProps<'venn'>) {
         <circle key={i} className={p.sets[i].tone ? `t-${p.sets[i].tone}` : `t-${SET_TONES[i]}`} cx={c.x} cy={c.y} r={r} fill="none" stroke="var(--tone)" strokeWidth={2} />
       ))}
       {p.sets.map((set, i) => (
-        <text key={i} className={`fig-strong ${set.tone ? `t-${set.tone}` : `t-${SET_TONES[i]}`}`} x={labelPos[i].x} y={labelPos[i].y} textAnchor={labelPos[i].a as 'start' | 'end'} fill="var(--tone)">{figureText(set.label, locale)}</text>
+        <text key={i} className={`fig-strong ${set.tone ? `t-${set.tone}` : `t-${SET_TONES[i]}`}`} x={labelPos[i].x} y={labelPos[i].y} textAnchor={labelPos[i].a as 'start' | 'end'} fill="var(--tone)">{svgText(set.label, locale)}</text>
       ))}
-      {p.universe !== undefined && <text className="fig-s" x={uni.x} y={uni.y}>{figureText(p.universe, locale)}</text>}
+      {p.universe !== undefined && <text className="fig-s" x={uni.x} y={uni.y}>{svgText(p.universe, locale)}</text>}
       {p.regions.map((g, k) => {
         if (g.label === undefined) return null;
         const [x, y] = spot(g.in);
-        return <text key={k} className="fig-halo fig-strong" x={x} y={y + 5} textAnchor="middle">{figureText(g.label, locale)}</text>;
+        return <text key={k} className="fig-halo fig-strong" x={x} y={y + 5} textAnchor="middle">{svgText(g.label, locale)}</text>;
       })}
-      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 8} textAnchor="middle">{figureText(p.caption, locale)}</text>}
+      {p.caption !== undefined && <text className="fig-cap" x={VW / 2} y={H - 8} textAnchor="middle">{svgText(p.caption, locale)}</text>}
     </Svg>
   );
 }

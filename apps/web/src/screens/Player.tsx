@@ -8,7 +8,7 @@
  * the engine). What used to be stages inside one long lesson are lessons of
  * their own now, so there is nothing to resume in the middle.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   buildExplainContext,
@@ -33,12 +33,19 @@ import {
   type ResolvedProblem,
   type Step,
   type TutorStatus,
+  bestStars,
+  isTurn,
+  starsFor,
+  talkProblem,
 } from '@lumen/engine';
 import { Confetti, CountUp, Cover, topicVars } from '../components/art.tsx';
 import { Burst, Glow } from '../components/celebrate.tsx';
 import { Icon, Note, useConfirm } from '../components/ui.tsx';
 import { Lux, type LuxMood } from '../components/Lux.tsx';
 import { LuxPeek, LuxPop, LuxSay, type LuxPopData } from '../components/LuxMoments.tsx';
+import { GameStart, Hearts, HEARTS, HeartsEmpty, Stars } from '../components/game.tsx';
+import { LuxStage } from './LuxStage.tsx';
+import { EASE, Footer, SayButton, Stage, useGuide } from '../components/stage.tsx';
 import { StreakParty } from '../components/Streaks.tsx';
 import { depthOfLesson, lessonName, lessonTag, nextAfter } from '../lib/lessons.ts';
 import { useSocial } from '../lib/socialContext.tsx';
@@ -50,7 +57,7 @@ import { reportProblem } from '../lib/report.ts';
 import { navigate } from '../lib/router.ts';
 import { prefersReducedMotion } from '../lib/settings.ts';
 import { play, vibrate } from '../lib/sound.ts';
-import { beats, preloadSpeech, speak, stopSpeaking, useSpeaking } from '../lib/voice.ts';
+import { beats, speak, stopSpeaking, useSpeaking } from '../lib/voice.ts';
 import { useApp, type NewEvent } from '../lib/store.tsx';
 import { VIEWS, Visual } from '../widgets/index.tsx';
 import { TIER_COLORS } from '../lib/gamify.ts';
@@ -93,8 +100,6 @@ interface Outcome {
 /** At most this many mistakes are revisited in one go. */
 const MAX_REVISITS = 12;
 
-const EASE = [0.2, 0.8, 0.2, 1] as const;
-
 export function Player({ mode }: { mode: PlayerMode }) {
   const app = useApp();
   const { lib, t } = app;
@@ -111,6 +116,9 @@ export function Player({ mode }: { mode: PlayerMode }) {
   const [lessonMistakes, setLessonMistakes] = useState(0);
   /** Lux drops in with a short line: at the start of a lesson and before its last step. */
   const [pop, setPop] = useState<LuxPopData | null>(null);
+  /** Games: hearts left; every miss costs one. */
+  const [hearts, setHearts] = useState(HEARTS);
+  const [run, setRun] = useState(0);
   const startedAt = useRef(Date.now());
   const xpBefore = useRef(app.progress.xpTotal);
   const before = useRef<Snapshot | null>(null);
@@ -134,8 +142,8 @@ export function Player({ mode }: { mode: PlayerMode }) {
         if (mode.kind === 'lesson') {
           const c = await lib.concept(mode.conceptId);
           const topicId = lib.catalog.concepts[c.id].topicId;
-          const pool = recallPool((await lib.topic(topicId)).concepts.flatMap((x) => x.steps));
-          list = c.steps.map((s) => ({ key: s.id, step: s, conceptId: c.id, topicId, seed: 0, recall: s.kind === 'explain' ? (recallCheck(s, pool) ?? undefined) : undefined }));
+          const pool = recallPool((await lib.topic(topicId)).concepts.flatMap((x) => x.steps.filter((s) => s.kind !== 'talk')));
+          list = c.steps.map((s) => ({ key: s.id, step: s, conceptId: c.id, topicId, seed: 0, recall: s.kind === 'explain' && c.mode !== 'game' ? (recallCheck(s, pool) ?? undefined) : undefined }));
         } else if (mode.kind === 'daily') {
           const dp = dailyPuzzle(lib.catalog, app.today);
           if (!dp) throw new Error('No daily puzzle available');
@@ -221,9 +229,12 @@ export function Player({ mode }: { mode: PlayerMode }) {
 
   // Lux drops in: when a lesson without an intro screen starts, and before the last step.
   const lessonMeta = mode.kind === 'lesson' ? lib?.catalog.concepts[mode.conceptId] : undefined;
+  const game = lessonMeta?.mode === 'game' && !reviewing;
+  const led = lessonMeta?.mode === 'lux' && !reviewing;
   const count = items?.length ?? 0;
   useEffect(() => {
-    if (!items || done || reviewing) return;
+    // a game and a conversation with Lux open on their own
+    if (!items || done || reviewing || game || led) return;
     const first = items[0]?.step;
     let next: Omit<LuxPopData, 'key'> | null = null;
     if (index === 0 && !(first?.kind === 'explain' && first.intro)) {
@@ -246,7 +257,12 @@ export function Player({ mode }: { mode: PlayerMode }) {
   }, [index, count, done, reviewing]);
 
   const startReview = () => {
-    const list = outcomes.flatMap((o) => (o.mistake ? [{ ...o.mistake.item, key: `${o.mistake.item.key}-rev`, revisit: { state: o.mistake.state } }] : [])).slice(0, MAX_REVISITS);
+    const list = outcomes.flatMap((o): PlayItem[] => {
+      if (!o.mistake) return [];
+      const { item: it, state } = o.mistake;
+      const step = it.step.kind === 'talk' ? talkProblem(it.step) : it.step;
+      return step ? [{ ...it, step, key: `${it.key}-rev`, revisit: { state } }] : [];
+    }).slice(0, MAX_REVISITS);
     if (!list.length) return;
     setLessonMistakes(list.length);
     setItems(list);
@@ -259,6 +275,16 @@ export function Player({ mode }: { mode: PlayerMode }) {
     startedAt.current = Date.now();
   };
 
+  const restart = () => {
+    setHearts(HEARTS);
+    setRun((n) => n + 1);
+    setIndex(0);
+    setOutcomes([]);
+    setCombo(0);
+    setStepDone(false);
+    startedAt.current = Date.now();
+  };
+
   const exit = async () => {
     if (!done && index > 0 && !(await confirm({ title: t('player.leaveTitle'), body: t('player.leaveBody'), confirm: t('player.leaveYes'), cancel: t('player.leaveNo'), danger: true }))) return;
     navigate(mode.kind === 'placement' ? 'onboarding/placement' : '');
@@ -267,7 +293,7 @@ export function Player({ mode }: { mode: PlayerMode }) {
   if (error) return <div className="complete"><div className="complete-inner stack" style={{ gap: 16 }}><Note tone="bad" role="alert">{error}</Note><button className="btn primary lg" onClick={() => navigate('')}>{t('complete.home')}</button></div></div>;
   if (!items) return <div className="loading-screen"><span className="spinner" aria-hidden="true" /><span className="sr-only" aria-busy="true">{t('loading')}</span></div>;
   if (done && (reviewing || mode.kind === 'mistakes')) return <MistakesDone outcomes={outcomes} topicId={topic?.id} afterLesson={reviewing ? lessonMistakes : 0} nextConcept={mode.kind === 'lesson' ? mode.conceptId : undefined} />;
-  if (done) return <Complete mode={mode} outcomes={outcomes} xpGained={app.progress.xpTotal - xpBefore.current} placementResult={placementResult} durationMs={Date.now() - startedAt.current} topicId={topic?.id} before={before.current!} onReviewMistakes={startReview} />;
+  if (done) return <Complete mode={mode} outcomes={outcomes} xpGained={app.progress.xpTotal - xpBefore.current} placementResult={placementResult} durationMs={Date.now() - startedAt.current} topicId={topic?.id} before={before.current!} onReviewMistakes={startReview} onReplay={() => { before.current = snapshot(app); xpBefore.current = app.progress.xpTotal; restart(); setDone(false); }} />;
 
   return (
     <div className="lesson" style={topicVars(topic?.color)}>
@@ -279,8 +305,9 @@ export function Player({ mode }: { mode: PlayerMode }) {
           <div className="seg-progress" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index + 1} aria-label={t('player.progress', { n: index + 1, total: items.length })}>
             {items.map((it, i) => <span key={it.key} className={`seg ${i < index || (i === index && stepDone) ? 'done' : i === index ? 'current' : ''} ${i === index && stepDone ? 'just' : ''}`}><i /></span>)}
           </div>
+          {game && index > 0 && <Hearts left={hearts} />}
           <AnimatePresence initial={false}>
-            {combo >= 2 && (
+            {combo >= 2 && !game && (
               <motion.span key="combo" className={`combo heat${combo >= 10 ? 3 : combo >= 5 ? 2 : 1}`} initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} aria-label={t('player.comboN', { n: combo })}>
                 <Icon name="flame" size={15} /> <motion.span key={combo} initial={reduce ? false : { y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>{combo}</motion.span>
               </motion.span>
@@ -292,21 +319,21 @@ export function Player({ mode }: { mode: PlayerMode }) {
         </div>
       </div>
       <LuxPop pop={stepDone ? null : pop} reduce={reduce} />
-      {item && <StepView key={item.key} item={item} mode={mode} combo={combo} meta={mode.kind === 'lesson' ? { problems: items.filter((it) => it.step.kind === 'problem').length, part: lessonTag(lessonMeta, t), minutes: lessonMeta?.estimated_minutes } : undefined} onConcluded={() => setStepDone(true)} onDone={advance} />}
+      {item && <StepView key={`${item.key}-${run}`} item={item} mode={mode} combo={combo} game={game ? { round: index, rounds: items.length - 1, peek: items[1]?.step as ProblemStep | undefined, onMiss: () => setHearts((h) => Math.max(0, h - 1)) } : undefined} meta={mode.kind === 'lesson' ? { problems: items.filter((it) => isTurn(it.step)).length, part: lessonTag(lessonMeta, t), minutes: lessonMeta?.estimated_minutes } : undefined} onConcluded={() => setStepDone(true)} onDone={advance} />}
+      <HeartsEmpty open={game && hearts === 0} onContinue={() => setHearts(HEARTS)} onRestart={restart} />
     </div>
   );
 }
 
 type LogBase = { stepId: string; conceptId?: string; topicId?: string; context: 'lesson' | 'review' | 'unit-review' | 'placement' | 'daily' | 'mistakes'; seed: number };
 
-function Stage({ children, reduce }: { children: React.ReactNode; reduce: boolean }) {
-  return (
-    <main className="lesson-stage" id="main">
-      <motion.div className="stage-inner" initial={reduce ? false : { opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: EASE }}>
-        {children}
-      </motion.div>
-    </main>
-  );
+/** Set while a game is played: which round it is and what a miss costs. */
+interface GameInfo {
+  round: number;
+  rounds: number;
+  /** The first round, for the picture on the start screen. */
+  peek?: ProblemStep;
+  onMiss(): void;
 }
 
 interface LessonMeta {
@@ -316,7 +343,7 @@ interface LessonMeta {
   minutes?: number;
 }
 
-function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: PlayItem; mode: PlayerMode; combo: number; meta?: LessonMeta; onDone(o: Outcome & { rating?: 1 | 2 | 3 | 4 }): void; onConcluded(): void }) {
+function StepView({ item, mode, combo, game, meta, onDone, onConcluded }: { item: PlayItem; mode: PlayerMode; combo: number; game?: GameInfo; meta?: LessonMeta; onDone(o: Outcome & { rating?: 1 | 2 | 3 | 4 }): void; onConcluded(): void }) {
   const app = useApp();
   const { t, settings } = app;
   const locale = settings.locale;
@@ -331,7 +358,7 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
   const [luxOpen, setLuxOpen] = useState(false);
   // a crash report says which lesson, step and widget it happened in
   useEffect(() => {
-    setMonitoringContext({ mode: mode.kind, concept: item.conceptId ?? null, step: item.step.id, widget: item.step.kind === 'problem' ? (item.step as ProblemStep).widget : 'explain', seed: item.seed });
+    setMonitoringContext({ mode: mode.kind, concept: item.conceptId ?? null, step: item.step.id, widget: item.step.kind === 'problem' ? (item.step as ProblemStep).widget : item.step.kind === 'talk' ? `talk:${item.step.task?.widget ?? item.step.board?.widget ?? ''}` : 'explain', seed: item.seed });
     return () => setMonitoringContext({ mode: null, concept: null, step: null, widget: null, seed: null });
   }, [item.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const explainLux = useLux(() => {
@@ -383,6 +410,7 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
       play(settings.sound, right ? 'correct' : 'wrong');
       if (right) quizTimer.current = window.setTimeout(finish, reduce ? 600 : 950);
     };
+    if (game) return <GameStart step={s} rounds={game.rounds} best={item.conceptId ? (bestStars(app.events).get(item.conceptId) ?? 0) : 0} peek={game.peek ? { widget: game.peek.widget, params: game.peek.params } : undefined} onStart={() => { play(settings.sound, 'levelUp'); finish(); }} />;
     if (s.intro) return <IntroView item={item} step={s} meta={meta} headingRef={headingRef} onFinish={finish} />;
     if (check && quiz !== 'off') {
       return (
@@ -450,75 +478,19 @@ function StepView({ item, mode, combo, meta, onDone, onConcluded }: { item: Play
       </>
     );
   }
-  return <ProblemView item={item} mode={mode} combo={combo} logBase={logBase} onDone={onDone} onConcluded={onConcluded} headingRef={headingRef} stepStart={stepStart} />;
-}
-
-/** Reads a text aloud in Lux's voice; a second tap stops him. */
-function SayButton({ text, locale }: { text: string; locale: string }) {
-  const { t } = useApp();
-  const speaking = useSpeaking();
-  const [mine, setMine] = useState(false);
-  useEffect(() => { if (!speaking) setMine(false); }, [speaking]);
-  const on = mine && speaking;
-  return (
-    <button type="button" className={`say-btn ${on ? 'on' : ''}`} aria-pressed={on} aria-label={t('player.readAloud')} title={t('player.readAloud')} onClick={() => { if (on) return stopSpeaking(); setMine(true); speak(text, { locale }); }}>
-      <Icon name={on ? 'stop' : 'volume'} size={16} />
-    </button>
-  );
-}
-
-/**
- * Lux walks through a script beat by beat. With his voice on, a beat lasts as long as he
- * speaks it; without (or when no voice is to be had) the beats follow at reading pace.
- * `lit` is how many beats have been reached – the text lights up along with it.
- */
-function useGuide(script: string[], o: { locale: string; voice: boolean; reduce: boolean; skip?: (i: number) => boolean }) {
-  const [at, setAt] = useState(0);
-  const [started, setStarted] = useState(false);
-  const skip = useRef(o.skip);
-  skip.current = o.skip;
-  // fetch the clips ahead, so the beats follow each other without a gap (only if Lux is going to speak)
-  useEffect(() => {
-    if (o.voice) preloadSpeech(script, o.locale);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o.voice]);
-  useEffect(() => {
-    if (at >= script.length) return;
-    let cancelled = false;
-    let timer = 0;
-    const next = () => {
-      if (cancelled) return;
-      setStarted(false);
-      setAt((i) => i + 1);
-    };
-    if (skip.current?.(at)) {
-      next();
-      return;
-    }
-    const timed = () => {
-      setStarted(true);
-      timer = window.setTimeout(next, o.reduce ? 0 : Math.min(2400, 450 + script[at].length * 13));
-    };
-    if (!o.voice) {
-      timed();
-      return () => { cancelled = true; clearTimeout(timer); };
-    }
-    const speech = speak(script[at], { locale: o.locale, auto: true, onStart: () => { if (!cancelled) setStarted(true); } });
-    void speech.finished.then((spoken) => {
-      if (cancelled) return;
-      if (spoken) timer = window.setTimeout(next, 180);
-      else timed();
-    });
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      speech.stop();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at, o.voice, o.reduce, script]);
-  const replay = useCallback((from = 0) => { setStarted(false); setAt(from); }, []);
-  const finish = useCallback(() => { setStarted(true); setAt(script.length); }, [script.length]);
-  return { at, lit: Math.min(script.length, at + (started ? 1 : 0)), done: at >= script.length, replay, finish };
+  if (item.step.kind === 'talk') {
+    return (
+      <LuxStage
+        step={item.step}
+        titles={lessonTitles(app, item)}
+        color={app.lib?.catalog.topics.find((tp) => tp.id === item.topicId)?.color}
+        onAttempt={(a) => app.addEvents([{ type: 'attempt', ...logBase, ...a }])}
+        onConcluded={onConcluded}
+        onDone={(o) => onDone({ problem: o.problem, firstTry: o.firstTry, correct: o.correct, mistake: o.problem && o.wrong !== undefined ? { item, state: o.wrong } : undefined })}
+      />
+    );
+  }
+  return <ProblemView item={item} mode={mode} combo={combo} game={game} logBase={logBase} onDone={onDone} onConcluded={onConcluded} headingRef={headingRef} stepStart={stepStart} />;
 }
 
 /**
@@ -641,31 +613,11 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
   );
 }
 
-/** Fixed bottom bar; Enter triggers the primary action unless focus is on an interactive element. */
-function Footer({ state, children, onEnter, peek }: { state: 'idle' | 'correct' | 'wrong' | 'revealed'; children: React.ReactNode; onEnter?: () => void; peek?: React.ReactNode }) {
-  useEffect(() => {
-    if (!onEnter) return;
-    const h = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.repeat) return;
-      const el = document.activeElement as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'slider')) return;
-      e.preventDefault();
-      onEnter();
-    };
-    addEventListener('keydown', h);
-    return () => removeEventListener('keydown', h);
-  }, [onEnter]);
-  return (
-    <div className="lesson-foot" data-state={state}>
-      <div className="foot-inner">{peek}{children}</div>
-    </div>
-  );
-}
-
 function ProblemView({
   item,
   mode,
   combo,
+  game,
   logBase,
   onDone,
   onConcluded,
@@ -675,6 +627,7 @@ function ProblemView({
   item: PlayItem;
   mode: PlayerMode;
   combo: number;
+  game?: GameInfo;
   logBase: LogBase;
   onDone(o: Outcome & { rating?: 1 | 2 | 3 | 4 }): void;
   onConcluded(): void;
@@ -775,18 +728,35 @@ function ProblemView({
     return () => { delete w.__lumenSolve; };
   }, [rp]);
 
+  // Games end by themselves: the result is heard at once, without a button.
+  const auto = !!rp?.widget.outcome && !(item.step as ProblemStep).check;
+  const over = auto && phase === 'answering' ? rp!.widget.outcome!(state, rp!.params) : null;
+  const checkNow = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!over) return;
+    const id = setTimeout(() => checkNow.current(), reduce ? 250 : 650);
+    return () => clearTimeout(id);
+  }, [over, state, reduce]);
+  /** A game without an end of its own (or a long fight): the way out is on offer after a while. */
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!auto) return;
+    const id = setTimeout(() => setLate(true), 50_000);
+    return () => clearTimeout(id);
+  }, [auto, attemptNo]);
+
   if (!rp) return <main className="lesson-stage"><p role="alert">Diese Aufgabe konnte nicht geladen werden ({item.step.id}).</p></main>;
   const View = VIEWS[rp.widget.kind];
   const answered = isAnswered(rp, state);
   const editable = phase === 'answering';
   const difficulty = (item.step as ProblemStep).difficulty ?? 1;
   const earnsXp = (mode.kind === 'lesson' && !!item.conceptId && progress.lastCompleted[item.conceptId] !== today) || mode.kind === 'daily';
-  // With Lux at your side you get a few more tries before the solution is shown.
-  const maxAttempts = helped.current ? 4 : 2;
+  // With Lux at your side you get a few more tries before the solution is shown; a game goes on while there are hearts.
+  const maxAttempts = game ? Infinity : helped.current ? 4 : auto ? 3 : 2;
   const assisted = hints + (helped.current ? 1 : 0);
 
   const dispatch = (a: unknown) => {
-    if (!editable) return;
+    if (!editable || over) return;
     // every move ticks softly (a dragged slider ticks like a dial, not like a machine gun)
     const now = Date.now();
     if (now - lastTick.current > 80) {
@@ -811,7 +781,7 @@ function ProblemView({
   };
 
   const check = () => {
-    if (!answered || !editable) return;
+    if ((!answered && !over) || !editable) return;
     const res = checkProblem(rp, state);
     if (placement) {
       log({ correct: res.correct, final: true });
@@ -838,6 +808,7 @@ function ProblemView({
       return;
     }
     firstTry.current = false;
+    game?.onMiss();
     if (firstWrong.current === undefined && !revisit) firstWrong.current = state;
     setAnim('shake');
     play(settings.sound, 'wrong');
@@ -857,7 +828,11 @@ function ProblemView({
     reveal(res.feedback?.text ?? null);
   };
 
+  checkNow.current = check;
+
   const retry = () => {
+    // a game is set up again; an answer stays as it was, to be corrected
+    if (auto) setState(initialState(rp));
     setPhase('answering');
     setAttemptNo((a) => a + 1);
   };
@@ -870,6 +845,11 @@ function ProblemView({
   };
 
   const giveUp = () => {
+    if (phase === 'answering') {
+      firstTry.current = false;
+      game?.onMiss();
+      if (firstWrong.current === undefined && !revisit) firstWrong.current = state;
+    }
     log({ correct: false, final: true, revealed: true });
     reveal(null);
   };
@@ -914,6 +894,7 @@ function ProblemView({
   return (
     <>
       <Stage reduce={reduce}>
+        {game && <span className="step-chip game"><Icon name="game" size={13} /> {t('game.round', { n: game.round, total: game.rounds })}</span>}
         {(revisit || mode.kind === 'review' || mode.kind === 'daily') && <span className="step-chip"><Icon name={revisit ? 'reset' : mode.kind === 'daily' ? 'puzzle' : 'review'} size={13} /> {revisit ? t('mistakes.chip') : mode.kind === 'review' ? t('player.reviewChip') : t('daily.title')}</span>}
         {rp.body && <Markdown text={rp.body} className="context" />}
         {rp.visual && <Visual key={`${rp.step.id ?? ''}-${rp.seed}`} widget={rp.visual.widget} params={rp.visual.params} locale={locale} alt={rp.visual.alt} interactive={rp.visual.interactive} />}
@@ -1021,17 +1002,17 @@ function ProblemView({
               </button>
             </div>
           )}
-          {phase === 'wrong' && (
+          {(phase === 'wrong' || (auto && phase === 'answering' && !placement && (attemptNo > 1 || hints > 0 || late))) && (
             <button className="btn quiet" onClick={giveUp}>{t('player.showSolution')}</button>
           )}
-          <button
+          {!(auto && phase === 'answering') && <button
             className={`btn grow ${phase === 'correct' ? 'ok' : 'primary'}`}
             onClick={primary}
             disabled={phase === 'answering' && !answered}
             autoFocus={phase !== 'answering'}
           >
             {phase === 'answering' ? t('player.check') : phase === 'wrong' ? t('player.retry') : t('player.continue')}
-          </button>
+          </button>}
         </div>
       </Footer>
       {!placement && (
@@ -1071,7 +1052,7 @@ function snapshot(app: ReturnType<typeof useApp>): Snapshot {
   };
 }
 
-function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topicId, before, onReviewMistakes }: { mode: PlayerMode; outcomes: Outcome[]; xpGained: number; placementResult: { topic: string; unit?: string } | null; durationMs: number; topicId?: string; before: Snapshot; onReviewMistakes(): void }) {
+function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topicId, before, onReviewMistakes, onReplay }: { mode: PlayerMode; outcomes: Outcome[]; xpGained: number; placementResult: { topic: string; unit?: string } | null; durationMs: number; topicId?: string; before: Snapshot; onReviewMistakes(): void; onReplay(): void }) {
   const app = useApp();
   const { t, lib, progress, settings } = app;
   const reduce = prefersReducedMotion(settings);
@@ -1128,9 +1109,11 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
   }
   const bonusMeta = bonusConcept ? lib?.catalog.concepts[bonusConcept] : null;
   const bonusDepth = depthOfLesson(bonusMeta);
-  const title = mode.kind === 'lesson' ? (perfect ? t('complete.perfect') : t('complete.title')) : mode.kind === 'review' ? t('complete.review') : mode.kind === 'daily' ? (dailyOk ? t('daily.doneTitle') : t('daily.title')) : t('complete.placement');
+  const title = mode.kind === 'lesson' && lib?.catalog.concepts[mode.conceptId]?.mode === 'game' ? t('game.won') : mode.kind === 'lesson' ? (perfect ? t('complete.perfect') : t('complete.title')) : mode.kind === 'review' ? t('complete.review') : mode.kind === 'daily' ? (dailyOk ? t('daily.doneTitle') : t('daily.title')) : t('complete.placement');
   const recTopic = placementResult && lib?.catalog.topics.find((tp) => tp.id === placementResult.topic);
   const recUnit = recTopic && placementResult?.unit ? recTopic.units.find((u) => u.id === placementResult.unit) : null;
+  const lessonMode = mode.kind === 'lesson' ? lib?.catalog.concepts[mode.conceptId]?.mode : undefined;
+  const stars = lessonMode === 'game' ? starsFor(problems.length, problems.filter((o) => o.firstTry).length) : 0;
   const courseBefore = topicConcepts.filter((c) => before.completed.has(c)).length;
   const courseNow = topicConcepts.filter((c) => progress.completedConcepts.has(c)).length;
   const [luxLine] = useState(() => (mode.kind === 'lesson' ? (perfect ? t('complete.luxPerfect') : acc >= 60 ? t('complete.luxGood') : t('complete.luxKeep')) : mode.kind === 'daily' ? t('complete.luxDaily') : t('complete.luxReview')));
@@ -1159,6 +1142,7 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
             <LuxSay mood={luxMood} size={112} still={reduce} className="stacked">{luxLine}</LuxSay>
           </div>
         )}
+        {stars > 0 && <div className="complete-stars"><Stars n={stars} size={54} show /></div>}
         <motion.div {...rise(0.15)}>
           {topic && <p className="eyebrow">{mode.kind === 'daily' ? t('daily.title') : topic.title}</p>}
           <h1 className="page-title" style={{ marginTop: 8 }}>{title}</h1>
@@ -1216,6 +1200,7 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
               <Icon name={bonusDepth === 3 ? 'trophy' : 'layers'} size={17} /> {t(`complete.bonus${bonusDepth === 3 ? 3 : 2}`, { n: bonusMeta.estimated_minutes })}
             </button>
           )}
+          {stars > 0 && stars < 3 && <button className="btn lg block" onClick={onReplay}><Icon name="reset" size={17} /> {t('game.forStars')}</button>}
           <button className={`btn lg block ${nextConcept || bonusConcept ? 'quiet' : 'primary'}`} autoFocus={!nextConcept && !bonusConcept} onClick={() => navigate('', true)}>
             {t('complete.home')}
           </button>

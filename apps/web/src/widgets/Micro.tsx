@@ -22,17 +22,17 @@ import {
   type SwipeState,
   type TeachParams,
   type TeachState,
+  bigNumber,
 } from '@lumen/engine';
 import { inline } from '../lib/markdown.tsx';
+import { spokenLabel } from '../lib/voice.ts';
 import { tr, type WidgetViewProps } from './types.ts';
-
-const big = (n: number, locale: string) => new Intl.NumberFormat(locale.startsWith('de') ? 'de-DE' : 'en-US', { maximumFractionDigits: 6 }).format(n);
 
 // ---------------- Estimate ----------------
 
 export function EstimateView({ params, state, dispatch, readOnly, locale, result, answer, labelledBy }: WidgetViewProps<EstimateParams, EstimateState>) {
   const pos = state.value === null ? 0.5 : estimateToPos(state.value, params);
-  const shown = state.value === null ? '?' : big(state.value, locale);
+  const shown = state.value === null ? '?' : bigNumber(state.value, locale);
   // once the task is over, the slider shows where the true value lies and how close counted
   const truth = answer && typeof (answer as EstimateAnswer).value === 'number' ? (answer as EstimateAnswer) : null;
   const at01 = (v: number) => Math.min(1, Math.max(0, estimateToPos(Math.min(params.max, Math.max(params.min, v)), params)));
@@ -68,9 +68,9 @@ export function EstimateView({ params, state, dispatch, readOnly, locale, result
         )}
       </div>
       <div className="est-scale" aria-hidden={truth ? undefined : 'true'}>
-        <span>{big(params.min, locale)}</span>
-        <span className={truth ? 'est-exact' : undefined}>{truth ? `${tr(locale, 'Genau', 'Actual')}: ${big(truth.value, locale)}${params.unit ? ` ${params.unit}` : ''}` : state.value === null ? tr(locale, 'Zieh den Regler – dein Bauchgefühl zählt', 'Drag the slider – trust your gut') : params.scale === 'log' ? tr(locale, 'Skala: jede Stufe mal 10', 'Scale: every step times 10') : ''}</span>
-        <span>{big(params.max, locale)}</span>
+        <span>{bigNumber(params.min, locale)}</span>
+        <span className={truth ? 'est-exact' : undefined}>{truth ? `${tr(locale, 'Genau', 'Actual')}: ${bigNumber(truth.value, locale)}${params.unit ? ` ${params.unit}` : ''}` : state.value === null ? tr(locale, 'Zieh den Regler – dein Bauchgefühl zählt', 'Drag the slider – trust your gut') : params.scale === 'log' ? tr(locale, 'Skala: jede Stufe mal 10', 'Scale: every step times 10') : ''}</span>
+        <span>{bigNumber(params.max, locale)}</span>
       </div>
     </div>
   );
@@ -129,8 +129,8 @@ export function SwipeView({ params, state, dispatch, readOnly, locale, result }:
           </AnimatePresence>
         </div>
         <div className="swipe-actions">
-          <button type="button" className="swipe-btn no" onClick={() => pick(false)}><span aria-hidden="true">←</span> {L}</button>
-          <button type="button" className="swipe-btn yes" onClick={() => pick(true)}>{R} <span aria-hidden="true">→</span></button>
+          <button type="button" className="swipe-btn no" onClick={() => pick(false)}><span aria-hidden="true">←</span> <span>{L}</span></button>
+          <button type="button" className="swipe-btn yes" onClick={() => pick(true)}><span>{R}</span> <span aria-hidden="true">→</span></button>
         </div>
       </div>
     );
@@ -233,6 +233,7 @@ export function FlipView({ params, state, dispatch, readOnly, locale }: WidgetVi
           const open = state.open[i];
           const can = !readOnly && flipCanOpen(state, params, i);
           const locked = chain && !open && !can;
+          const front = spokenLabel(c.front, locale);
           return (
             <li key={i} className={`flip-item ${open ? 'open' : ''} ${locked ? 'locked' : ''} ${i === next ? 'next' : ''}`}>
               <button
@@ -240,7 +241,7 @@ export function FlipView({ params, state, dispatch, readOnly, locale }: WidgetVi
                 className="flip-card"
                 disabled={readOnly || open || locked}
                 aria-expanded={open}
-                aria-label={open ? `${c.front}: ${c.back}` : locked ? tr(locale, `${c.front} – erst die Karte davor aufdecken`, `${c.front} – uncover the card before first`) : tr(locale, `${c.front} – aufdecken`, `${c.front} – uncover`)}
+                aria-label={open ? `${front}: ${spokenLabel(c.back, locale)}` : locked ? tr(locale, `${front} – erst die Karte davor aufdecken`, `${front} – uncover the card before first`) : tr(locale, `${front} – aufdecken`, `${front} – uncover`)}
                 onClick={() => can && dispatch({ type: 'flip', index: i })}
               >
                 <motion.span className="flip-inner" initial={false} animate={{ rotateY: open ? 180 : 0 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }}>

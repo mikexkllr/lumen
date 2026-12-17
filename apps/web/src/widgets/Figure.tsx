@@ -3,15 +3,15 @@
  * Scenes that are laid out as text and boxes live here; the drawn ones in FigureSvg.tsx.
  * The whole picture is hidden from screen readers: the widget's describe() says what it shows.
  */
-import katex from 'katex';
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { barTotal, columnDigits, figureText, formatNumber, type FigureLabel, type FigureOf, type FigureParams, type FigureScene } from '@lumen/engine';
-import { inline } from '../lib/markdown.tsx';
+import { DisplayMath, inline } from '../lib/markdown.tsx';
 import { CellScene } from './FigureBio.tsx';
 import { GatesScene, OpampScene, TransistorScene } from './FigureElectronics.tsx';
 import { AtomScene, BeakerScene, CircuitScene, ForcesScene, MoleculeScene, NetScene, NodesScene, PieScene, PlotScene, ScaleScene, ShapesScene, UrnScene, VennScene, tc } from './FigureSvg.tsx';
 import { AnglesScene, AreaScene, BlocksScene, ClockScene, FractionsScene, LeverScene } from './FigureMath.tsx';
 import { LensScene, MotionScene, OrbitScene, PendulumScene, RayScene } from './FigurePhysics.tsx';
+import { printed } from './Plane.tsx';
 import type { WidgetViewProps } from './types.ts';
 
 type SceneProps<S extends FigureScene> = { p: FigureOf<S>; locale: string };
@@ -249,9 +249,11 @@ function CellsScene({ p, locale }: SceneProps<'cells'>) {
       </div>
     );
   }
+  // a word needs a box as wide as itself, or it breaks in the middle (»feuer-t«)
+  const words = p.items.some((it) => typeof it === 'string' && !it.includes('$') && it.split(/\s/).some((w) => w.length > 4));
   return (
     <div className="fig-cells as-row">
-      <div className={`cells-row ${p.items.length > 8 ? 'tight' : ''}`}>
+      <div className={`cells-row ${p.items.length > 8 ? 'tight' : words ? 'words' : ''}`}>
         {p.items.map((it, i) => (
           <div key={i} className="cell-col">
             {p.pointers.length > 0 && <span className="cell-ptr">{pointer(i).map((q, qi) => <Fragment key={qi}><span className="ptr-text"><Rich v={q.label} locale={locale} /></span><b aria-hidden="true">▾</b></Fragment>)}</span>}
@@ -459,7 +461,7 @@ function BarsScene({ p, locale }: SceneProps<'bars'>) {
               )}
               {lo < 0 && <b className="bar-zero" style={{ left: `${zero}%` }} />}
             </span>
-            {p.values && <span className="bar-val">{it.text !== undefined ? <Rich v={it.text} locale={locale} k={`bv${i}`} /> : `${formatNumber(v, locale)}${p.unit ? ` ${p.unit}` : ''}`}</span>}
+            {p.values && <span className="bar-val">{it.text !== undefined ? <Rich v={it.text} locale={locale} k={`bv${i}`} /> : `${printed(formatNumber(v, locale))}${p.unit ? ` ${p.unit}` : ''}`}</span>}
           </div>
         );
       })}
@@ -483,10 +485,9 @@ function BarsScene({ p, locale }: SceneProps<'bars'>) {
 }
 
 function FormulaScene({ p, locale }: SceneProps<'formula'>) {
-  const html = katex.renderToString(p.tex, { throwOnError: false, displayMode: true, output: 'htmlAndMathml', trust: false });
   return (
     <div className="fig-formula">
-      <div className="formula-tex" dangerouslySetInnerHTML={{ __html: html }} />
+      <DisplayMath tex={p.tex} className="formula-tex" />
       {p.note !== undefined && <p className="formula-note"><Rich v={p.note} locale={locale} /></p>}
     </div>
   );

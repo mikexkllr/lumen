@@ -191,6 +191,13 @@ export function ChartView({ params, state, dispatch, readOnly, locale }: WidgetV
   return (
     <div className="chart-wrap">
       {params.title && <p className="center" style={{ fontWeight: 700, marginBottom: 4 }}>{params.title}</p>}
+      {/* the values of the dashed lines stand above the chart, where no bar can cover them */}
+      {(params.show.includes('median') || params.show.includes('mean')) && (
+        <p className="chart-lines" aria-hidden="true">
+          {params.show.includes('median') && <span className="ok">Median {formatNumber(md, locale)}</span>}
+          {params.show.includes('mean') && <span className="bad">Ø {formatNumber(Math.round(m * 100) / 100, locale)}</span>}
+        </p>
+      )}
       <div className="svg-wrap">
         <svg
           ref={ref}
@@ -241,13 +248,11 @@ export function ChartView({ params, state, dispatch, readOnly, locale }: WidgetV
           {params.show.includes('mean') && (
             <g aria-hidden="true">
               <line x1={padL} x2={W - 6} y1={sy(m)} y2={sy(m)} stroke="var(--bad)" strokeWidth="2.5" strokeDasharray="7 5" />
-              <text x={W - 8} y={sy(m) - 5} fontSize="11" fontWeight="800" textAnchor="end" fill="var(--bad)">Ø {formatNumber(Math.round(m * 100) / 100, locale)}</text>
             </g>
           )}
           {params.show.includes('median') && (
             <g aria-hidden="true">
               <line x1={padL} x2={W - 6} y1={sy(md)} y2={sy(md)} stroke="var(--ok)" strokeWidth="2.5" strokeDasharray="2 4" />
-              <text x={padL + 4} y={sy(md) - 5} fontSize="11" fontWeight="800" fill="var(--ok)">Median {formatNumber(md, locale)}</text>
             </g>
           )}
         </svg>

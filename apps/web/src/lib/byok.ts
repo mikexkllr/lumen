@@ -58,17 +58,21 @@ export class ByokError extends Error {
   }
 }
 
-async function complete(cfg: ByokConfig, messages: ChatMessage[], maxTokens = 220, timeoutMs = 30_000): Promise<string> {
+/** The model's text as it came; `json` asks for a JSON object and tries again without if the provider does not know that. */
+export async function completeRaw(cfg: ByokConfig, messages: ChatMessage[], o: { maxTokens?: number; temperature?: number; timeoutMs?: number; json?: boolean } = {}): Promise<string> {
   const res = await fetch(`${cfg.url.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.key.trim()}`, 'X-Title': 'Lumen' },
-    body: JSON.stringify({ model: cfg.model.trim(), messages, max_tokens: maxTokens, temperature: 0.3, stream: false }),
-    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify({ model: cfg.model.trim(), messages, max_tokens: o.maxTokens ?? 220, temperature: o.temperature ?? 0.3, stream: false, ...(o.json ? { response_format: { type: 'json_object' } } : {}) }),
+    signal: AbortSignal.timeout(o.timeoutMs ?? 30_000),
   });
+  if (o.json && (res.status === 400 || res.status === 404 || res.status === 422)) return completeRaw(cfg, messages, { ...o, json: false });
   if (!res.ok) throw new ByokError(res.status, `HTTP ${res.status}`);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  return cleanReply(data.choices?.[0]?.message?.content ?? '');
+  return data.choices?.[0]?.message?.content ?? '';
 }
+
+const complete = async (cfg: ByokConfig, messages: ChatMessage[], maxTokens = 220, timeoutMs = 30_000): Promise<string> => cleanReply(await completeRaw(cfg, messages, { maxTokens, timeoutMs }));
 
 export interface ByokAnswer {
   reply: string;

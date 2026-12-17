@@ -1,5 +1,6 @@
 import { ConfirmProvider, Icon, Logo, Note, Ring } from './components/ui.tsx';
-import { dueItems, resolveLesson } from '@lumen/engine';
+import { dueItems, resolveLesson, STUDIO_LEVELS, type StudioLevel } from '@lumen/engine';
+import { Lux } from './components/Lux.tsx';
 import { href, navigate, useRoute } from './lib/router.ts';
 import { useApp } from './lib/store.tsx';
 import { Discover, ReviewScreen, TopicScreen } from './screens/Browse.tsx';
@@ -19,6 +20,10 @@ import { lazy, Suspense, useEffect } from 'react';
 import { setMonitoringContext, trackScreen } from './lib/monitoring.ts';
 
 const Player = lazy(() => import('./screens/Player.tsx').then((m) => ({ default: m.Player })));
+const Studio = lazy(() => import('./screens/Studio.tsx').then((m) => ({ default: m.Studio })));
+const LuxHome = lazy(() => import('./screens/Studio.tsx').then((m) => ({ default: m.LuxHome })));
+const Games = lazy(() => import('./screens/Games.tsx').then((m) => ({ default: m.Games })));
+const GameGallery = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.GameGallery })));
 const PreviewIndex = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewIndex })));
 const PreviewConcept = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewConcept })));
 const PreviewSounds = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewSounds })));
@@ -27,7 +32,7 @@ const PreviewFigures = lazy(() => import('./screens/Preview.tsx').then((m) => ({
 const Loading = () => <main className="loading-screen"><Logo size={36} /></main>;
 
 /**
- * Four places: learn, the courses, the community (16 and older) and the profile. Reviews
+ * Five places: learn, the courses, Lux, the community (16 and older) and the profile. Reviews
  * that are due show on the first of them – they are part of learning, not a place of their own.
  */
 function useTabs(): { id: string; icon: string; label: string; badge?: number }[] {
@@ -38,6 +43,7 @@ function useTabs(): { id: string; icon: string; label: string; badge?: number }[
   return [
     { id: '', icon: 'learn', label: t('tab.learn'), badge: due },
     { id: 'discover', icon: 'discover', label: t('tab.discover') },
+    { id: 'lux', icon: 'lux', label: 'Lux' },
     ...(isKid(settings) ? [] : [{ id: 'community', icon: 'trophy', label: t('tab.community'), badge: socialBadge }]),
     { id: 'profile', icon: 'profile', label: t('tab.profile') },
   ];
@@ -51,7 +57,7 @@ function TabBar({ active }: { active: string }) {
       <nav aria-label={t('nav.main')}>
         {tabs.map((tab) => (
           <a key={tab.id} href={href(tab.id)} aria-current={active === tab.id ? 'page' : undefined}>
-            <Icon name={tab.icon} size={23} strokeWidth={active === tab.id ? 2.3 : 1.9} />
+            {tab.icon === 'lux' ? <span className="tab-lux"><Lux size={34} still label="" mood={active === 'lux' ? 'happy' : 'idle'} /></span> : <Icon name={tab.icon} size={23} strokeWidth={active === tab.id ? 2.3 : 1.9} />}
             {tab.label}
             {tab.badge ? <span className="badge" aria-label={`${tab.badge}`}>{tab.badge}</span> : null}
           </a>
@@ -71,7 +77,7 @@ function Sidebar({ active }: { active: string }) {
       <nav aria-label={t('nav.main')} className="stack" style={{ gap: 2 }}>
         {tabs.map((tab) => (
           <a key={tab.id} className="side-link" href={href(tab.id)} aria-current={active === tab.id ? 'page' : undefined}>
-            <Icon name={tab.icon} size={19} />
+            {tab.icon === 'lux' ? <span className="tab-lux"><Lux size={24} still label="" /></span> : <Icon name={tab.icon} size={19} />}
             {tab.label}
             {tab.badge ? <span className="badge">{tab.badge}</span> : null}
           </a>
@@ -177,6 +183,20 @@ function Screens() {
       const ids = (b ?? '').split(',').filter(Boolean).map(decodeURIComponent);
       return <Suspense fallback={<Loading />}><Player key={`r-${b}`} mode={{ kind: 'review', itemIds: ids }} /></Suspense>;
     }
+    case 'studio':
+      if (b && STUDIO_LEVELS.includes(a as StudioLevel)) return <Suspense fallback={<Loading />}><Studio key={`s-${a}-${b}`} level={a as StudioLevel} topic={decodeURIComponent(b)} course={route[3] ? lib.catalog.topics.find((tp) => tp.id === route[3])?.title : undefined} /></Suspense>;
+      screen = <Suspense fallback={<p>{t('loading')}</p>}><LuxHome /></Suspense>;
+      tab = 'lux';
+      break;
+    case 'lux':
+      screen = <Suspense fallback={<p>{t('loading')}</p>}><LuxHome key={a ?? 'home'} course={a ? lib.catalog.topics.find((tp) => tp.id === a) : undefined} /></Suspense>;
+      tab = 'lux';
+      break;
+    case 'games':
+      screen = <Suspense fallback={<p>{t('loading')}</p>}><Games /></Suspense>;
+      tab = 'discover';
+      wide = true;
+      break;
     case 'topic':
       screen = <TopicScreen topicId={a} />;
       tab = 'discover';
@@ -219,7 +239,7 @@ function Screens() {
       tab = 'profile';
       break;
     case 'preview':
-      screen = <Suspense fallback={<p>{t('loading')}</p>}>{a === 'sounds' ? <PreviewSounds /> : a === 'figures' ? <PreviewFigures topicId={b} /> : a ? <PreviewConcept conceptId={a} /> : <PreviewIndex />}</Suspense>;
+      screen = <Suspense fallback={<p>{t('loading')}</p>}>{a === 'sounds' ? <PreviewSounds /> : a === 'games' ? <GameGallery only={b} /> : a === 'figures' ? <PreviewFigures topicId={b} /> : a ? <PreviewConcept conceptId={a} /> : <PreviewIndex />}</Suspense>;
       tab = 'profile';
       wide = true;
       break;

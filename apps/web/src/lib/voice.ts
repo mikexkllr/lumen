@@ -43,11 +43,33 @@ const WORDS: Record<'de' | 'en', Words> = {
   de: { frac: (a, b) => `${a} durch ${b}`, times: ' mal ', div: ' geteilt durch ', eq: ' gleich ', plus: ' plus ', minus: ' minus ', sqrt: 'Wurzel aus ', pow2: ' hoch 2', pow3: ' hoch 3', pow: ' hoch ', approx: ' ungefähr ', lt: ' kleiner als ', gt: ' größer als ', le: ' kleiner oder gleich ', ge: ' größer oder gleich ', ne: ' ungleich ', deg: ' Grad', pct: ' Prozent' },
   en: { frac: (a, b) => `${a} over ${b}`, times: ' times ', div: ' divided by ', eq: ' equals ', plus: ' plus ', minus: ' minus ', sqrt: 'the square root of ', pow2: ' squared', pow3: ' cubed', pow: ' to the power of ', approx: ' approximately ', lt: ' less than ', gt: ' greater than ', le: ' at most ', ge: ' at least ', ne: ' not equal to ', deg: ' degrees', pct: ' percent' },
 };
-const GREEK = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'theta', 'lambda', 'mu', 'pi', 'rho', 'sigma', 'tau', 'phi', 'omega'];
+const GREEK = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'pi', 'rho', 'sigma', 'tau', 'phi', 'chi', 'psi', 'omega'];
+/** Commands of advanced formulas, German and English. A command that is not listed stays silent. */
+const COMMANDS: Record<string, [de: string, en: string]> = {
+  sin: ['Sinus', 'sine'], cos: ['Kosinus', 'cosine'], tan: ['Tangens', 'tangent'], arctan: ['Arkustangens', 'arctangent'],
+  log: ['Logarithmus', 'log'], ln: ['L N', 'L N'], exp: ['E hoch', 'E to the'], lim: ['Grenzwert', 'the limit'],
+  det: ['Determinante', 'determinant'], min: ['Minimum', 'minimum'], max: ['Maximum', 'maximum'], ker: ['Kern', 'kernel'],
+  int: ['Integral', 'the integral'], sum: ['Summe', 'the sum'], prod: ['Produkt', 'the product'],
+  partial: ['d', 'd'], nabla: ['Nabla', 'nabla'], infty: ['unendlich', 'infinity'], hbar: ['h quer', 'h bar'], aleph: ['Alef', 'aleph'],
+  to: ['nach', 'to'], rightarrow: ['nach', 'to'], mapsto: ['wird zu', 'maps to'], Rightarrow: ['daraus folgt', 'implies'],
+  iff: ['genau dann, wenn', 'if and only if'], Leftrightarrow: ['genau dann, wenn', 'if and only if'], rightleftharpoons: ['im Gleichgewicht mit', 'in equilibrium with'],
+  equiv: ['kongruent zu', 'congruent to'], bmod: ['modulo', 'modulo'], pmod: ['modulo', 'modulo'], pm: ['plus minus', 'plus or minus'],
+  propto: ['proportional zu', 'proportional to'], mid: ['gegeben', 'given'], in: ['Element von', 'in'], notin: ['nicht Element von', 'not in'],
+  forall: ['für alle', 'for all'], exists: ['es gibt ein', 'there is a'], lnot: ['nicht', 'not'], neg: ['nicht', 'not'],
+  land: ['und', 'and'], wedge: ['und', 'and'], lor: ['oder', 'or'], vee: ['oder', 'or'], vdash: ['beweist', 'proves'], models: ['erfüllt', 'satisfies'],
+  prime: ['Strich', 'prime'], top: ['transponiert', 'transposed'], varphi: ['Phi', 'Phi'], varepsilon: ['Epsilon', 'Epsilon'],
+};
 
 /** A formula as a person would read it out ("3/4" → "3 durch 4"). Good for school maths, not for everything. */
 function sayMath(tex: string, w: Words): string {
-  let s = tex.replace(/\\(?:text|mathrm|mathbf|textbf|operatorname)\{([^{}]*)\}/g, ' $1 ');
+  const lang = w === WORDS.de ? 0 : 1;
+  let s = tex
+    .replace(/\\(?:text|mathrm|mathbf|textbf|operatorname|mathfrak|mathbb|mathcal)\{([^{}]*)\}/g, ' $1 ')
+    .replace(/\\(?:begin|end)\{[^{}]*\}/g, ' ')
+    .replace(/\\\\|&/g, ', ')
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, lang ? ' $1 choose $2 ' : ' $1 über $2 ')
+    .replace(/\\ddot\{?([a-zA-Z])\}?/g, lang ? ' $1 double dot ' : ' $1 zwei Punkt ')
+    .replace(/\\dot\{?([a-zA-Z])\}?/g, lang ? ' $1 dot ' : ' $1 Punkt ');
   for (let i = 0; i < 4; i++) s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_m, a: string, b: string) => ` ${w.frac(a, b)} `);
   s = s
     .replace(/\\sqrt\{([^{}]*)\}/g, ` ${w.sqrt}$1 `)
@@ -55,9 +77,10 @@ function sayMath(tex: string, w: Words): string {
     .replace(/\^\{?2\}?(?![0-9])/g, w.pow2)
     .replace(/\^\{?3\}?(?![0-9])/g, w.pow3)
     .replace(/\^\{([^{}]*)\}/g, `${w.pow}$1 `)
-    .replace(/\^(\S)/g, `${w.pow}$1 `)
+    .replace(/\^\\top(?![a-z])/g, ' \\top ')
+    .replace(/\^(\\[a-zA-Z]+|\S)/g, `${w.pow}$1 `)
     .replace(/_\{([^{}]*)\}/g, ' $1 ')
-    .replace(/_(\S)/g, ' $1 ')
+    .replace(/_(\\[a-zA-Z]+|\S)/g, ' $1 ')
     .replace(/\\(?:cdot|times)/g, w.times)
     .replace(/\\div/g, w.div)
     .replace(/\\approx/g, w.approx)
@@ -66,7 +89,7 @@ function sayMath(tex: string, w: Words): string {
     .replace(/\\(?:ne|neq)(?![a-z])/g, w.ne)
     .replace(/\\%/g, w.pct)
     .replace(/\\(?:left|right|,|;|!|quad|qquad|displaystyle)/g, ' ')
-    .replace(/\\([a-zA-Z]+)/g, (_m, name: string) => (GREEK.includes(name.toLowerCase()) ? ` ${name[0].toUpperCase()}${name.slice(1)} ` : ' '));
+    .replace(/\\([a-zA-Z]+)/g, (_m, name: string) => (Object.hasOwn(COMMANDS, name) ? ` ${COMMANDS[name][lang]} ` : GREEK.includes(name.toLowerCase()) ? ` ${name[0].toUpperCase()}${name.slice(1)} ` : ' '));
   return symbols(s, w).replace(/[{}\\]/g, ' ');
 }
 
@@ -104,6 +127,7 @@ export function speakable(text: string, locale: string, max = 1100): string {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/^\s{0,3}(?:#{1,6}|[-*+]|\d+[.)])\s+/gm, '')
     .replace(/\|/g, ', ')
+    .replace(/(?<![\w\p{L}])(\p{L})_\{?([\p{L}\d]+)\}?(?![\w\p{L}])/gu, '$1 $2')
     .replace(/(\*\*|__)(.*?)\1/g, '$2')
     .replace(/(^|[\s(»„"'])[*_]([^*_\n]+)[*_](?=$|[\s).,;:!?«“"'])/g, '$1$2')
     .replace(/[`*]/g, '')
@@ -118,6 +142,11 @@ export function speakable(text: string, locale: string, max = 1100): string {
     s = end > max / 3 ? cut.slice(0, end + 1) : cut;
   }
   return s;
+}
+
+/** A label for screen readers: formulas as words instead of their source, bold marks gone. */
+export function spokenLabel(label: string, locale: string): string {
+  return label.includes('$') ? speakable(label, locale) : label.replace(/\*\*/g, '');
 }
 
 const ABBREV = /(?:^|[\s(])(?:[a-zäöü]|z\.\s?B|d\.\s?h|u\.\s?a|ca|bzw|usw|vgl|Nr|ggf|evtl|inkl|max|min|e\.g|i\.e|etc|vs|approx|\d{1,2})\.$/i;

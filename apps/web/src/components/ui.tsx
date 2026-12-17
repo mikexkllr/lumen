@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useApp } from '../lib/store.tsx';
 import {
   ArrowLeft, ArrowRight, BookOpen, Brain, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, Clock, Code, Compass, Cpu, Dices, Download, Eye, Flag, Flame,
-  House, Info, Layers, Lightbulb, Lock, Percent, Play, Puzzle, RefreshCw, Repeat, RotateCcw, Scale, Search, Settings, Shapes, Snowflake, Sparkles, Star, Target,
+  Gamepad2, House, Info, Layers, Lightbulb, Lock, Percent, Play, Puzzle, RefreshCw, Repeat, RotateCcw, Scale, Search, Settings, Shapes, Snowflake, Sparkles, Star, Target,
   Trash2, Trophy, Undo2, Upload, User, X, Zap, Divide, Bot, Sunrise, Moon, Gift, Medal, Crown, CalendarCheck, SendHorizontal, MessageCircle, Volume2, VolumeX, Square, Users, UserPlus, Share2, Bell, Ban, Ellipsis, Hand, Copy, Scale as ScaleIcon, LogOut, TriangleAlert, WifiOff, Pencil, type LucideIcon,
 } from 'lucide-react';
 
@@ -14,7 +14,7 @@ const ICONS: Record<string, LucideIcon> = {
   info: Info, done: CircleCheck, snow: Snowflake, layers: Layers, trophy: Trophy, undo: Undo2, cpu: Cpu,
   compass: Compass, sunrise: Sunrise, moon: Moon, gift: Gift, medal: Medal, crown: Crown, calendar: CalendarCheck, send: SendHorizontal, chat: MessageCircle, volume: Volume2,
   users: Users, userPlus: UserPlus, share: Share2, bell: Bell, ban: Ban, more: Ellipsis, nudge: Hand, copy: Copy, legal: ScaleIcon, logout: LogOut,
-  alert: TriangleAlert, offline: WifiOff, edit: Pencil, mute: VolumeX, stop: Square,
+  game: Gamepad2, alert: TriangleAlert, offline: WifiOff, edit: Pencil, mute: VolumeX, stop: Square,
 };
 
 export function Icon({ name, size = 20, label, strokeWidth = 1.9, className }: { name: string; size?: number; label?: string; strokeWidth?: number; className?: string }) {

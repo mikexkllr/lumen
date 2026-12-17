@@ -1,8 +1,38 @@
 /** Coordinate plane with draggable points, and sliders with live function graph. */
 import { useRef } from 'react';
 import { evalMath, formatNumber, formatPoint, graphWidget, parseMath, sliderCurve, sliderWidget, type GraphParams, type GraphState, type SliderParams, type SliderState } from '@lumen/engine';
-import { Plane, plotPath } from './Plane.tsx';
+import { ExprText } from '../components/ExprText.tsx';
+import { markerLabel, Plane, plotPath, printed, sliderRow } from './Plane.tsx';
 import { tr, type WidgetViewProps } from './types.ts';
+
+type Spot = { x: number; y: number; left: boolean };
+type Box = [number, number, number, number];
+/** Width of a bold 13 px label: brackets, bars and spaces are narrow. */
+const labelWidth = (s: string) => [...s].reduce((w, c) => w + (/[ |()[\],.;:’'1iljtfr]/.test(c) ? 4.6 : 8.2), 0);
+
+/** Puts each point's name beside it – right, left, or below – where it covers no other point and no other name. */
+export function labelSpots<T extends { cx: number; cy: number; label: string }>(points: T[], W: number, H: number, avoid?: Box): (T & { at: Spot })[] {
+  const hits = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const taken: (Box | undefined)[] = [];
+  const place = (pt: T, i: number) => {
+    const w = labelWidth(pt.label);
+    const spot = (left: boolean, below: boolean): Spot => ({ x: pt.cx + (left ? -11 : 11), y: below ? pt.cy + 20 : Math.max(14, pt.cy - 10), left });
+    const box = (s: Spot): Box => [s.left ? s.x - w : s.x, s.y - 11, s.left ? s.x : s.x + w, s.y + 3];
+    const all = [spot(false, false), spot(true, false), spot(false, true), spot(true, true)];
+    const cost = (s: Spot) => {
+      const b = box(s);
+      const out = b[0] < 0 || b[2] > W || b[3] > H ? 4 : 0;
+      return out + (avoid && hits(b, avoid) ? 1 : 0) + taken.filter((t, k) => k !== i && t && hits(b, t)).length * 2 + points.filter((o) => o !== pt && hits(b, [o.cx - 6, o.cy - 6, o.cx + 6, o.cy + 6])).length;
+    };
+    const at = all.reduce((best, s) => (cost(s) < cost(best) ? s : best));
+    taken[i] = box(at);
+    return at;
+  };
+  // a second look: a name placed early may still make room for one placed later
+  points.forEach(place);
+  points.forEach(place);
+  return points.map((pt, i) => ({ ...pt, at: place(pt, i) }));
+}
 
 export function GraphView({ params, state, dispatch, readOnly, locale }: WidgetViewProps<GraphParams, GraphState>) {
   const dragging = useRef<string | null>(null);
@@ -57,10 +87,12 @@ export function GraphView({ params, state, dispatch, readOnly, locale }: WidgetV
               const q = state.points[b];
               return p && q ? <line key={`s${i}`} x1={m.sx(p.x)} y1={m.sy(p.y)} x2={m.sx(q.x)} y2={m.sy(q.y)} stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" /> : null;
             })}
-            {params.points.map((p) => {
+            {labelSpots(params.points.map((p) => {
               const q = state.points[p.id];
-              const movable = p.draggable && !readOnly;
               const name = p.label ?? p.id;
+              return { p, q, name, cx: m.sx(q.x), cy: m.sy(q.y), label: params.showCoordinates ? `${name} ${printed(formatPoint(q.x, q.y, locale))}` : name };
+            }), m.W, m.H, [0, m.sy(0) + 5, m.W, m.sy(0) + 18]).map(({ p, q, name, label, at }) => {
+              const movable = p.draggable && !readOnly;
               return (
                 <g
                   key={p.id}
@@ -74,9 +106,8 @@ export function GraphView({ params, state, dispatch, readOnly, locale }: WidgetV
                 >
                   {movable && <circle cx={m.sx(q.x)} cy={m.sy(q.y)} r="16" fill="var(--accent)" opacity="0.15" />}
                   <circle cx={m.sx(q.x)} cy={m.sy(q.y)} r={movable ? 8 : 6} fill={movable ? 'var(--accent)' : 'var(--ink)'} stroke="var(--surface)" strokeWidth="2" />
-                  <text x={m.sx(q.x) + 11} y={m.sy(q.y) - 10} fontSize="13" fontWeight="700" fill="var(--ink)" aria-hidden="true">
-                    {name}
-                    {params.showCoordinates ? ` ${formatPoint(q.x, q.y, locale)}` : ''}
+                  <text x={at.x} y={at.y} textAnchor={at.left ? 'end' : 'start'} fontSize="13" fontWeight="700" fill="var(--ink)" aria-hidden="true">
+                    {label}
                   </text>
                 </g>
               );
@@ -99,11 +130,11 @@ export function SliderView({ params, state, dispatch, readOnly, locale }: Widget
     f = null;
   }
   const target = params.target ? parseMath(params.target.expr, ['x']) : null;
-  let shown = params.expr.replace(/\*/g, '·');
-  for (const sl of params.sliders) shown = shown.replace(new RegExp(`\\b${sl.id}\\b`, 'g'), formatNumber(state.values[sl.id], locale));
+  // a long formula doesn't fit a phone and only distracts from the picture
+  const formula = params.showFormula ?? params.expr.length <= 34;
   return (
     <div>
-      <Plane x={params.x} y={params.y} label={sliderWidget.describe(state, params, locale)} locale={locale}>
+      <Plane x={params.x} y={params.y} label={sliderWidget.describe(state, params, locale)} locale={locale} compact>
         {(m) => (
           <>
             {target && <path d={plotPath((x) => evalMath(target, { x }), m)} fill="none" stroke="var(--amber)" strokeWidth="3" strokeDasharray="7 6" />}
@@ -112,8 +143,8 @@ export function SliderView({ params, state, dispatch, readOnly, locale }: Widget
               <g key={i}>
                 <circle cx={m.sx(mk.x)} cy={m.sy(mk.y)} r="7" fill={mk.group === 'a' ? '#0ea5e9' : mk.group === 'b' ? '#f97316' : 'var(--amber)'} stroke="var(--surface)" strokeWidth="2" />
                 {(mk.label || params.showCoordinates) && (
-                  <text x={m.sx(mk.x) + 10} y={m.sy(mk.y) - 9} fontSize="12" fontWeight="700" fill="var(--ink)" aria-hidden="true">
-                    {mk.label} {params.showCoordinates ? formatPoint(mk.x, mk.y, locale) : ''}
+                  <text {...markerLabel(m, mk)} fontSize="12" fontWeight="700" fill="var(--ink)" aria-hidden="true">
+                    {mk.label} {params.showCoordinates ? printed(formatPoint(mk.x, mk.y, locale)) : ''}
                   </text>
                 )}
               </g>
@@ -121,10 +152,10 @@ export function SliderView({ params, state, dispatch, readOnly, locale }: Widget
           </>
         )}
       </Plane>
-      <p className="center" style={{ fontWeight: 700, margin: '8px 0 0' }} aria-hidden="true">y = {shown}</p>
+      {formula && <p className="center" style={{ fontWeight: 700, margin: '8px 0 0' }} aria-hidden="true">y = <ExprText expr={params.expr} values={state.values} locale={locale} /></p>}
       {!readOnly &&
         params.sliders.map((sl) => (
-          <div className="slider-row" key={sl.id}>
+          <div className={sliderRow(sl.label ?? sl.id)} key={sl.id}>
             <label htmlFor={`sl-${sl.id}`} style={{ fontWeight: 700, fontStyle: 'italic' }}>{sl.label ?? sl.id}</label>
             <input
               id={`sl-${sl.id}`}
@@ -136,7 +167,7 @@ export function SliderView({ params, state, dispatch, readOnly, locale }: Widget
               aria-valuetext={`${sl.label ?? sl.id} = ${formatNumber(state.values[sl.id], locale)}`}
               onChange={(e) => dispatch({ type: 'set', id: sl.id, value: Number(e.target.value) })}
             />
-            <output htmlFor={`sl-${sl.id}`}>{formatNumber(state.values[sl.id], locale)}</output>
+            <output htmlFor={`sl-${sl.id}`}>{printed(formatNumber(state.values[sl.id], locale))}</output>
           </div>
         ))}
     </div>

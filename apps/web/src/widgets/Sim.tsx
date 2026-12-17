@@ -1,6 +1,7 @@
 /** Animated lab scenes for the `sim` widget. Physics lives in the engine; this file only draws. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { evalMath, formatNumber, logisticSeries, NEURON_POINTS, parseMath, predatorSeries, sirSeries, simCompute, simControls, simOutputs, simWidget, type SimParams, type SimState } from '@lumen/engine';
+import { printed, sliderRow } from './Plane.tsx';
 import { tr, type WidgetViewProps } from './types.ts';
 
 const W = 320;
@@ -149,7 +150,7 @@ function Circuit({ v, o, t }: SceneProps) {
   );
 }
 
-function Gas({ v, o, t }: SceneProps) {
+function Gas({ v, o, t, locale }: SceneProps) {
   const w = 40 + v.volume * 24;
   const speed = Math.sqrt(v.temperature) * 3.2;
   const tri = (q: number, span: number) => {
@@ -167,7 +168,7 @@ function Gas({ v, o, t }: SceneProps) {
         const y = 36 + tri(i * 53.9 + t * speed * (0.5 + ((i * 3) % 7) / 7), 108);
         return <circle key={i} cx={x} cy={y} r="4" fill={`color-mix(in srgb, var(--bad) ${Math.round(hot * 100)}%, var(--accent))`} />;
       })}
-      <text x={20 + w / 2} y="168" textAnchor="middle" fontSize="10" fill="var(--ink-3)">{formatNumber(o.pressure, 'en')} kPa</text>
+      <text x={20 + w / 2} y="168" textAnchor="middle" fontSize="10" fill="var(--ink-3)">{printed(formatNumber(o.pressure, locale))} kPa</text>
     </>
   );
 }
@@ -258,7 +259,8 @@ function Riemann({ v, p }: SceneProps) {
   );
 }
 
-function UnitCircle({ v, o }: SceneProps) {
+function UnitCircle({ v, o, p, locale }: SceneProps) {
+  const shown = (id: string) => !p.show || p.show.includes(id);
   const cx = 110;
   const cy = 90;
   const R = 70;
@@ -275,8 +277,8 @@ function UnitCircle({ v, o }: SceneProps) {
       <line x1={cx} y1={cy} x2={x} y2={cy} stroke="#0ea5e9" strokeWidth="4" strokeLinecap="round" />
       <line x1={x} y1={cy} x2={x} y2={y} stroke="#f97316" strokeWidth="4" strokeLinecap="round" />
       <circle cx={x} cy={y} r="6" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
-      <text x="218" y="76" fontSize="13" fontWeight="700" fill="#0ea5e9">cos = {formatNumber(o.cos, 'en')}</text>
-      <text x="218" y="100" fontSize="13" fontWeight="700" fill="#f97316">sin = {formatNumber(o.sin, 'en')}</text>
+      {shown('cos') && <text x="218" y="76" fontSize="13" fontWeight="700" fill="#0ea5e9">cos = {printed(formatNumber(o.cos, locale))}</text>}
+      {shown('sin') && <text x="218" y="100" fontSize="13" fontWeight="700" fill="#f97316">sin = {printed(formatNumber(o.sin, locale))}</text>}
       <text x="218" y="124" fontSize="12" fill="var(--ink-3)">{v.angle}°</text>
     </>
   );
@@ -629,7 +631,7 @@ function Resistor({ x, y, vertical = false, label }: { x: number; y: number; ver
   );
 }
 
-function Divider({ v, o }: SceneProps) {
+function Divider({ v, o, locale }: SceneProps) {
   const level = clamp(o.out / Math.max(1, v.voltage), 0, 1);
   return (
     <>
@@ -645,7 +647,7 @@ function Divider({ v, o }: SceneProps) {
       <circle cx="230" cy="90" r="4" fill="var(--accent)" />
       <rect x="250" y={160 - level * 130} width="30" height={level * 130} rx="4" fill="var(--accent)" opacity="0.8" />
       <rect x="250" y="30" width="30" height="130" rx="4" fill="none" stroke="var(--line-2)" />
-      <Label x="265" y="174" anchor="middle" color="var(--accent)">{formatNumber(o.out, 'en')} V</Label>
+      <Label x="265" y="174" anchor="middle" color="var(--accent)">{printed(formatNumber(o.out, locale))} V</Label>
     </>
   );
 }
@@ -668,7 +670,7 @@ function Lowpass({ v, o, t }: SceneProps) {
       <line x1="24" y1="14" x2="24" y2="90" stroke="var(--axis)" />
       <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2.5" />
       <line x1={sx(o.cutoff)} y1="14" x2={sx(o.cutoff)} y2="90" stroke="var(--amber)" strokeDasharray="4 3" />
-      <Label x={sx(o.cutoff) + 3} y="24" color="var(--amber-deep)">f_g</Label>
+      <Label x={sx(o.cutoff) + (sx(o.cutoff) > W - 20 ? -3 : 3)} y="24" anchor={sx(o.cutoff) > W - 20 ? 'end' : 'start'} color="var(--amber-deep)">f<tspan dy="3" style={{ fontSize: '0.75em' }}>g</tspan></Label>
       <circle cx={sx(v.frequency)} cy={sy(g)} r="5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
       <path d={wave(1)} fill="none" stroke="var(--line-2)" strokeWidth="1.5" />
       <path d={wave(g)} fill="none" stroke="var(--accent)" strokeWidth="2.5" />
@@ -696,7 +698,7 @@ function Resonance({ v, o, t }: SceneProps) {
   );
 }
 
-function Transformer({ v, o }: SceneProps) {
+function Transformer({ v, o, locale }: SceneProps) {
   const coil = (x: number, n: number) => {
     const k = clamp(Math.round(Math.sqrt(n) / 3), 2, 14);
     return Array.from({ length: k }, (_x, i) => <line key={i} x1={x - 16} y1={44 + (i * 92) / k} x2={x + 16} y2={50 + (i * 92) / k} stroke="var(--amber-deep)" strokeWidth="2.5" />);
@@ -711,7 +713,7 @@ function Transformer({ v, o }: SceneProps) {
       <Label x="210" y="170" anchor="middle">n₂ = {v.n2}</Label>
       <rect x="262" y={160 - clamp(o.u2 / 400, 0, 1) * 130} width="30" height={clamp(o.u2 / 400, 0, 1) * 130} rx="4" fill="var(--accent)" opacity="0.85" />
       <rect x="262" y="30" width="30" height="130" rx="4" fill="none" stroke="var(--line-2)" />
-      <Label x="277" y="24" anchor="middle" color="var(--accent)">{formatNumber(o.u2, 'en')} V</Label>
+      <Label x="277" y="24" anchor="middle" color="var(--accent)">{printed(formatNumber(o.u2, locale))} V</Label>
     </>
   );
 }
@@ -786,16 +788,16 @@ export function SimView({ params, state, dispatch, readOnly, locale, result }: W
           {outputs.map((o) => (
             <div key={o.id} className="sim-read">
               <span className="l">{tr(locale, o.label.de, o.label.en)}</span>
-              <span className="v">{Number.isFinite(out[o.id]) && Math.abs(out[o.id]) < 9000 ? formatNumber(out[o.id], locale) : '∞'}{o.unit ? <small> {o.unit}</small> : null}</span>
+              <span className="v">{Number.isFinite(out[o.id]) && Math.abs(out[o.id]) < 9000 ? printed(formatNumber(out[o.id], locale)) : '∞'}{o.unit ? <small> {o.unit}</small> : null}</span>
             </div>
           ))}
         </div>
       )}
       {controls.map((c) => (
-        <div className="slider-row" key={c.id}>
+        <div className={sliderRow(tr(locale, c.label.de, c.label.en))} key={c.id}>
           <label htmlFor={`sim-${c.id}`}>{tr(locale, c.label.de, c.label.en)}</label>
           <input id={`sim-${c.id}`} type="range" min={c.min} max={c.max} step={c.step} value={state.values[c.id]} disabled={readOnly} aria-valuetext={`${formatNumber(state.values[c.id], locale)} ${c.unit ?? ''}`} onChange={(e) => dispatch({ type: 'set', id: c.id, value: Number(e.target.value) })} />
-          <output htmlFor={`sim-${c.id}`}>{formatNumber(state.values[c.id], locale)}{c.unit ? ` ${c.unit}` : ''}</output>
+          <output htmlFor={`sim-${c.id}`}>{printed(formatNumber(state.values[c.id], locale))}{c.unit ? ` ${c.unit}` : ''}</output>
         </div>
       ))}
     </div>

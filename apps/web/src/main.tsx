@@ -6,6 +6,8 @@ import '@fontsource-variable/inter/opsz.css';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import './styles.css';
+import './arcade.css';
+import './stage.css';
 import { App } from './App.tsx';
 import { AppProvider } from './lib/store.tsx';
 import { SocialProvider } from './lib/socialContext.tsx';

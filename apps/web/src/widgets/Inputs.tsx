@@ -61,7 +61,7 @@ export function NumericView({ params, state, dispatch, readOnly, labelledBy, onS
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}>
       <div className="num-input">
-        {params.prefix && <span>{params.prefix}</span>}
+        {params.prefix && <span>{params.prefix.endsWith('^') ? `${params.prefix.slice(0, -1)} ${tr(locale, 'hoch', 'to the')}` : params.prefix}</span>}
         <input
           ref={ref}
           type="text"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beats, deviceVoice, speakable } from '../src/lib/voice.ts';
+import { beats, deviceVoice, speakable, spokenLabel } from '../src/lib/voice.ts';
 
 describe('speakable', () => {
   it('drops markup and reads formulas out', () => {
@@ -8,6 +8,20 @@ describe('speakable', () => {
     expect(speakable('Work out $\\frac{3}{4} \\cdot 8 = 6$.', 'en')).toBe('Work out 3 over 4 times 8 equals 6.');
     expect(speakable('$x^2 + 3 \\le 12$ und $\\sqrt{16}$', 'de')).toBe('x hoch 2 plus 3 kleiner oder gleich 12 und Wurzel aus 16');
     expect(speakable('$90^\\circ$, $2^{10}$, $\\pi r^2$', 'en')).toBe('90 degrees, 2 to the power of 10, Pi r squared');
+  });
+
+  it('reads advanced formulas instead of skipping their commands', () => {
+    expect(speakable('$\\sin x + \\int f$', 'de')).toBe('Sinus x plus Integral f');
+    expect(speakable('$\\forall x\\, \\exists y\\; x < y$', 'de')).toBe('für alle x es gibt ein y x kleiner als y');
+    expect(speakable('$\\aleph_0 \\cdot \\aleph_0 = \\aleph_0$', 'en')).toBe('aleph 0 times aleph 0 equals aleph 0');
+    expect(speakable('$\\binom{5}{2}$, $\\dot{x} = v$, $K^\\top$, $\\mathfrak{c}$', 'de')).toBe('5 über 2, x Punkt gleich v, K transponiert, c');
+    expect(speakable('$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$', 'en')).toBe('1, 2, 3, 4');
+    expect(speakable('$e^\\lambda$ und $p_\\theta$', 'de')).toBe('e hoch Lambda und p Theta');
+  });
+
+  it('gives screen readers words for labels with formulas and leaves the others alone', () => {
+    expect(spokenLabel('$n \\mapsto 2n$', 'de')).toBe('n wird zu 2n');
+    expect(spokenLabel('x = 3 **und** y', 'de')).toBe('x = 3 und y');
   });
 
   it('reads signs and numbers the way a person would', () => {

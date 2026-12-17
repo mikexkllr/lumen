@@ -3,7 +3,7 @@
  * Every file is checked against the SHA-256 in the manifest; the manifest
  * signature is verified when a public key is configured.
  */
-import { groupOfStep, manifestPayload, type Catalog, type Concept, type ContentManifest, type Lesson, type Step, type TopicBundle } from '@lumen/engine';
+import { groupOfStep, manifestPayload, type Catalog, type Concept, type ContentManifest, type Lesson, type Step, type TopicBundle, talkProblem } from '@lumen/engine';
 
 const BASE = `${import.meta.env.BASE_URL}content/`;
 
@@ -85,7 +85,8 @@ export class ContentLibrary {
     for (const id of this.lessonsOf(groupOfStep(stepId))) {
       const lesson = await this.concept(id);
       const step = lesson.steps.find((s) => s.id === stepId);
-      if (step) return { step, lesson };
+      // a beat of a conversation comes back as the task it holds
+      if (step) return { step: step.kind === 'talk' ? (talkProblem(step) ?? step) : step, lesson };
     }
     return null;
   }
