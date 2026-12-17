@@ -16,13 +16,14 @@ if (!existsSync(resolve(contentDir, 'manifest.json'))) throw new Error('content 
 const json = (rel: string) => JSON.parse(readFileSync(resolve(contentDir, rel), 'utf8'));
 const manifest = json('manifest.json') as { locales: Record<string, { catalog: { path: string }; topics: Record<string, { path: string }> }> };
 type CatalogPath = { area: string; title: string; description: string; color: string; topics: string[] };
-const catalogs = Object.fromEntries((['en', 'de'] as const).map((l) => [l, json(manifest.locales[l].catalog.path) as { paths: CatalogPath[]; topics: unknown[]; concepts: Record<string, unknown> }]));
+const catalogs = Object.fromEntries((['en', 'de'] as const).map((l) => [l, json(manifest.locales[l].catalog.path) as { paths: CatalogPath[]; topics: unknown[]; concepts: Record<string, { mode?: string }> }]));
 let problemCount = 0;
 for (const { path } of Object.values(manifest.locales.en.topics)) {
   const bundle = json(path) as { concepts: { steps: { kind?: string }[] }[] };
   for (const c of bundle.concepts) problemCount += c.steps.filter((st) => st.kind === 'problem').length;
 }
-const totals = { subjects: catalogs.en.paths.length, courses: catalogs.en.topics.length, lessons: Object.keys(catalogs.en.concepts).length, problems: problemCount };
+const totals = { subjects: catalogs.en.paths.length, courses: catalogs.en.topics.length, lessons: Object.keys(catalogs.en.concepts).length, problems: problemCount,
+  games: Object.values(catalogs.en.concepts).filter((c) => c.mode === 'game').length, led: Object.values(catalogs.en.concepts).filter((c) => c.mode === 'lux').length };
 
 type Locale = 'en' | 'de';
 
@@ -61,13 +62,19 @@ const t = {
       three: 'You filled 3 of 8 – that is only 37.5 %. Each part is 12.5 %. How many parts make 75 %?',
       other: (n: number) => `That is ${n} of 8 parts. Each part is 12.5 % – how many parts make 75 %?` },
     stats: ['subjects', 'courses', 'lessons', 'problems', 'languages'], langs: 'EN · DE',
-    subjK: 'Subjects', subjH: (n: number) => `From zero to hero in ${n} subjects`, subjP: 'Every subject is one learning path through five stages – Starter, Foundations, Intermediate, Advanced and Expert. Pick it up wherever you are.',
+    subjK: 'Subjects', subjH: (n: number) => `From zero to hero in ${n} subjects`, subjP: 'Every subject is one learning path through six stages – from Starter to Expert and on to Research, where the open questions are. Pick it up wherever you are.',
     courses: (n: number) => `${n} courses →`,
-    howK: 'How it works', howH: 'Microlearning that sticks', howP: 'Lessons take a few minutes and start with a problem, not a lecture: 31 kinds of interactive problems – drag, build, simulate, play against the computer – instead of videos and walls of text.',
+    howK: 'How it works', howH: 'Microlearning that sticks', howP: 'Lessons take a few minutes and start with a problem, not a lecture: 47 kinds of interactive problems – drag, build, simulate, play – instead of videos and walls of text.',
     how: [
       ['Try it first', 'You get your hands on the idea right away: fill, sort, program a robot, tune a simulation. Explanations come when they help – one small step at a time.'],
       ['Instant, targeted feedback', 'Lumen recognises typical mistakes and tells you what went wrong – then gives you a second try. Each lesson goes deeper in three stages: core, deeper, expert.'],
       ['Remember it for good', 'Spaced repetition (FSRS) brings problems back right before you forget them – with new numbers every time. Daily puzzle, streaks and XP keep you going.'],
+    ],
+    playK: 'Play and talk', playH: 'Lessons that don’t feel like lessons', playP: 'Between the problems, Lumen changes pace: sometimes you play, sometimes you talk.',
+    play: (games: number, led: number) => [
+      ['🚀', `${games} games that are the subject`, 'Steer a rocket with vectors, stop an outbreak by cutting the right links, build molecules, crack codes. Three hearts, three stars – and you have understood something.'],
+      ['💬', `${led} lessons led by Lux`, 'Lux asks, draws on the board and answers what you say. He notices when you get stuck and takes one step back. Every one of them works without AI, too.'],
+      ['✨', 'Your own topic', 'Why do ships float? Name a topic and a level, and Lux builds a lesson while you take it – every drawing and every number checked before you see it.'],
     ],
     luxK: 'Meet Lux', luxH: 'A tutor that asks before it tells', luxP: 'Lux is in every lesson. Stuck? Lux gives a hint. Wrong? Lux first asks how you got your answer and builds on your reasoning. A built-in guard makes sure Lux never just gives the solution away.',
     luxList: [['Hints, examples and “explain it simpler”', ' on every screen'], ['Mistakes review', ' at the end of every lesson'], ['Explain it to Lux', ' – teaching is the best way to learn']],
@@ -75,7 +82,7 @@ const t = {
     openK: 'Open & private', openH: 'Yours to use, yours to keep', openP: 'Lumen is built in the open. No ads, no tracking – one quick sign-in with Apple or your email keeps your progress safe on every device.',
     pillars: [
       ['Free forever', 'No subscription, no paywall, no ads. Every course is free.', '<path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z"/>'],
-      ['Private by design', 'Progress stays in your browser. Optional sync uses a random code – no email, no profile.', '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
+      ['Private by design', 'No tracking, no password. Sign in with Apple, Google or an emailed code – the server keeps neither your name nor your email address.', '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
       ['Open source', 'Code under MIT and AGPL, content under CC BY-SA 4.0. Contributions welcome.', '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-6 3-11 6"/>'],
       ['Self-host it', 'Run Lumen for your team, club or school with one Docker command. Works offline as an installable app.', '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>'],
     ],
@@ -105,13 +112,19 @@ const t = {
       three: 'Du hast 3 von 8 gefüllt – das sind erst 37,5 %. Jedes Teil sind 12,5 %. Wie viele Teile ergeben 75 %?',
       other: (n: number) => `Das sind ${n} von 8 Teilen. Jedes Teil sind 12,5 % – wie viele Teile ergeben 75 %?` },
     stats: ['Fächer', 'Kurse', 'Lektionen', 'Aufgaben', 'Sprachen'], langs: 'DE · EN',
-    subjK: 'Fächer', subjH: (n: number) => `Von null auf Profi in ${n} Fächern`, subjP: 'Jedes Fach ist ein Lernpfad durch fünf Stufen – Einstieg, Grundlagen, Aufbau, Fortgeschritten und Experte. Steig dort ein, wo du gerade stehst.',
+    subjK: 'Fächer', subjH: (n: number) => `Von null auf Profi in ${n} Fächern`, subjP: 'Jedes Fach ist ein Lernpfad durch sechs Stufen – vom Einstieg über den Experten bis zur Forschung, dorthin, wo die offenen Fragen liegen. Steig dort ein, wo du gerade stehst.',
     courses: (n: number) => `${n} Kurse →`,
-    howK: 'So funktioniert’s', howH: 'Microlearning, das hängen bleibt', howP: 'Lektionen dauern ein paar Minuten und beginnen mit einer Aufgabe statt mit einem Vortrag: 31 Arten interaktiver Aufgaben – ziehen, bauen, simulieren, gegen den Computer spielen – statt Videos und Textwüsten.',
+    howK: 'So funktioniert’s', howH: 'Microlearning, das hängen bleibt', howP: 'Lektionen dauern ein paar Minuten und beginnen mit einer Aufgabe statt mit einem Vortrag: 47 Arten interaktiver Aufgaben – ziehen, bauen, simulieren, spielen – statt Videos und Textwüsten.',
     how: [
       ['Erst ausprobieren', 'Du packst die Idee sofort selbst an: füllen, sortieren, einen Roboter programmieren, eine Simulation einstellen. Erklärt wird, wenn es hilft – in kleinen Schritten.'],
       ['Sofort gezieltes Feedback', 'Lumen erkennt typische Denkfehler, sagt dir, was schiefging, und gibt dir einen zweiten Versuch. Jede Lektion geht in drei Stufen tiefer: Kern, Tiefer, Experte.'],
       ['Dauerhaft behalten', 'Wiederholung mit Abstand (FSRS) holt Aufgaben genau dann zurück, bevor du sie vergisst – jedes Mal mit neuen Zahlen. Tagesrätsel, Streak und XP halten dich dran.'],
+    ],
+    playK: 'Spielen und reden', playH: 'Lektionen, die sich nicht wie Lektionen anfühlen', playP: 'Zwischen den Aufgaben wechselt Lumen das Tempo: Mal spielst du, mal unterhältst du dich.',
+    play: (games: number, led: number) => [
+      ['🚀', `${games} Spiele, die selbst der Stoff sind`, 'Steuere eine Rakete mit Vektoren, stoppe einen Ausbruch mit den richtigen Schnitten, baue Moleküle, knacke Codes. Drei Herzen, drei Sterne – und du hast etwas verstanden.'],
+      ['💬', `${led} Lektionen, durch die Lux dich führt`, 'Lux fragt, zeichnet an die Tafel und geht auf deine Antworten ein. Hängst du fest, geht er einen Schritt zurück. Jede davon funktioniert auch ohne KI.'],
+      ['✨', 'Dein eigenes Thema', 'Warum schwimmt ein Schiff? Nenn ein Thema und ein Niveau, und Lux baut die Lektion, während du sie machst – jede Zeichnung und jede Zahl wird geprüft, bevor du sie siehst.'],
     ],
     luxK: 'Das ist Lux', luxH: 'Ein Tutor, der erst fragt und dann erklärt', luxP: 'Lux ist in jeder Lektion dabei. Du hängst fest? Lux gibt einen Tipp. Falsch? Lux fragt zuerst, wie du auf deine Antwort gekommen bist, und baut auf deinem Gedanken auf. Ein eingebauter Schutz sorgt dafür, dass Lux nie einfach die Lösung verrät.',
     luxList: [['Tipps, Beispiele und „einfacher erklären“', ' auf jedem Bildschirm'], ['Fehler-Rückblick', ' am Ende jeder Lektion'], ['Erklär’s Lux', ' – wer erklärt, versteht']],
@@ -119,7 +132,7 @@ const t = {
     openK: 'Offen & privat', openH: 'Für dich, ohne Haken', openP: 'Lumen wird offen entwickelt. Keine Werbung, kein Tracking – eine kurze Anmeldung mit Apple oder deiner E-Mail sichert deinen Fortschritt auf jedem Gerät.',
     pillars: [
       ['Für immer kostenlos', 'Kein Abo, keine Paywall, keine Werbung. Jeder Kurs ist frei.', ''],
-      ['Datenschutz eingebaut', 'Der Fortschritt bleibt im Browser. Der optionale Sync nutzt einen Zufallscode – keine E-Mail, kein Profil.', ''],
+      ['Datenschutz eingebaut', 'Kein Tracking, kein Passwort. Du meldest dich mit Apple, Google oder einem Code per E-Mail an – der Server speichert weder deinen Namen noch deine Adresse.', ''],
       ['Open Source', 'Code unter MIT und AGPL, Inhalte unter CC BY-SA 4.0. Beiträge sind willkommen.', ''],
       ['Selbst hosten', 'Betreibe Lumen für dein Team, deinen Verein oder deine Schule mit einem Docker-Befehl. Läuft offline als installierbare App.', ''],
     ],
@@ -263,6 +276,13 @@ function page(l: Locale): string {
   <div class="wrap">
     <div class="sec-head reveal"><span class="kicker">${esc(s.howK)}</span><h2>${esc(s.howH)}</h2><p>${esc(s.howP)}</p></div>
     <div class="steps">${s.how.map(([h, p], i) => `<div class="step reveal" style="background:var(--bg)"><span class="n">${i + 1}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}</div>
+  </div>
+</section>
+
+<section id="play" style="padding-bottom:0">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">${esc(s.playK)}</span><h2>${esc(s.playH)}</h2><p>${esc(s.playP)}</p></div>
+    <div class="steps">${s.play(totals.games, totals.led).map(([e, h, p]) => `<div class="step reveal"><span class="n emoji" aria-hidden="true">${e}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}</div>
   </div>
 </section>
 
