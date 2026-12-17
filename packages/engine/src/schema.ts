@@ -90,7 +90,41 @@ export const ProblemStepSchema = z.object({
   tutor: TutorConfigSchema.optional(),
 });
 
-export const StepSchema = z.discriminatedUnion('kind', [ExplainStepSchema, ProblemStepSchema]);
+/**
+ * One beat of a lesson led by Lux (`mode: lux`): he says something, puts something on the
+ * board, and then it is the learner's turn – at most one of `task`, `choices` or `ask`.
+ * Everything here works without a language model; with one, the learner can also write
+ * freely at any time and Lux answers knowing `goal`, the board and what was said.
+ */
+export const TalkStepSchema = z.object({
+  kind: z.literal('talk'),
+  id: Id.optional(),
+  depth: Depth,
+  /** What the learner should have understood afterwards. For Lux and for authors, never shown. */
+  goal: z.string().min(1),
+  /** Lux's words; a blank line starts a new speech bubble. */
+  say: z.string().min(1),
+  /** What stands on the board. `interactive: true`: the learner may play with it. */
+  board: VisualSchema.optional(),
+  /** Remarks when the board or the task reaches a state (expression over the widget's scope), each said once. */
+  watch: z.array(z.object({ when: z.string().min(1), say: z.string().min(1) }).strict()).max(5).default([]),
+  /** Something to do on the board, checked like a problem. */
+  task: ProblemStepSchema.omit({ kind: true, id: true, depth: true, variants: true, tutor: true, visual: true }).optional(),
+  /** Answers to tap; every one gets its own reply. Without any `correct` one they are opinions and every choice goes on. */
+  choices: z.array(z.object({ label: z.string().min(1), correct: z.boolean().optional(), reply: z.string().min(1) }).strict()).min(2).max(4).optional(),
+  /** An open question, answered in the learner's own words. Keyword groups as in `teach`. */
+  ask: z.object({ keywords: z.array(z.array(z.string().min(2)).min(1)).min(1).max(5), min: z.number().int().min(1).optional(), sample: z.string().min(1), placeholder: z.string().optional() }).strict().optional(),
+  /** Said one after the other when the learner is stuck or asks for help. */
+  nudges: z.array(z.string().min(1)).max(3).default([]),
+  /** Lux's closing words once the learner has got it. */
+  done: z.string().optional(),
+});
+
+export const StepSchema = z.discriminatedUnion('kind', [ExplainStepSchema, ProblemStepSchema, TalkStepSchema]);
+
+/** What kind of lesson a concept is: a normal one, a game in rounds, or a conversation led by Lux. */
+export const MODES = ['lesson', 'game', 'lux'] as const;
+export type LessonMode = (typeof MODES)[number];
 
 export const ConceptSchema = z.object({
   id: Id,
@@ -103,6 +137,8 @@ export const ConceptSchema = z.object({
   sources: z.array(z.string()).optional(),
   skills: z.array(z.string()).default([]),
   estimated_minutes: z.number().positive().max(30),
+  /** `game`: rounds with hearts and stars · `lux`: Lux leads through it in a conversation. */
+  mode: z.enum(MODES).optional(),
   steps: z.array(StepSchema).min(1),
   srs: z.object({ cards_from: z.array(z.string()).min(1) }).optional(),
 });
@@ -119,7 +155,7 @@ export const UnitSchema = z.object({
 export const SUBJECTS = ['math', 'physics', 'chemistry', 'biology', 'ee', 'cs', 'data', 'ai', 'logic'] as const;
 export type Subject = (typeof SUBJECTS)[number];
 /** Difficulty stages of a course, from zero to hero. */
-export const LEVELS = ['Einstieg', 'Grundlagen', 'Aufbau', 'Fortgeschritten', 'Experte'] as const;
+export const LEVELS = ['Einstieg', 'Grundlagen', 'Aufbau', 'Fortgeschritten', 'Experte', 'Forschung'] as const;
 export type Level = (typeof LEVELS)[number];
 export const levelIndex = (level: string): number => LEVELS.indexOf(level as Level);
 
@@ -149,7 +185,7 @@ export const PathSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   level: z.string().optional(),
-  /** The subject this path teaches; its topics run from Einstieg to Experte. */
+  /** The subject this path teaches; its topics run from Einstieg to Forschung. */
   area: z.enum(SUBJECTS).optional(),
   locale: z.string().default('de'),
   icon: z.string().optional(),
@@ -188,7 +224,8 @@ export type FeedbackRule = z.infer<typeof FeedbackRuleSchema>;
 export type VariantSpec = z.infer<typeof VariantSpecSchema>;
 export type ExplainStep = z.infer<typeof ExplainStepSchema> & { id: string };
 export type ProblemStep = z.infer<typeof ProblemStepSchema> & { id: string };
-export type Step = ExplainStep | ProblemStep;
+export type TalkStep = z.infer<typeof TalkStepSchema> & { id: string };
+export type Step = ExplainStep | ProblemStep | TalkStep;
 export type Concept = Omit<z.infer<typeof ConceptSchema>, 'steps'> & { steps: Step[] };
 export type Unit = z.infer<typeof UnitSchema>;
 export type Topic = z.infer<typeof TopicSchema>;

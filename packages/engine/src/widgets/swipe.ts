@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { t, type LintIssue, type WidgetDefinition } from './types.ts';
+import { alternates, t, type LintIssue, type WidgetDefinition } from './types.ts';
 
 /**
  * "Blitzrunde" – a deck of statements swiped to one of two sides
@@ -70,6 +70,7 @@ export const swipeWidget: WidgetDefinition<SwipeParams, SwipeState, SwipeAction>
     const rights = p.cards.filter((c) => c.right).length;
     if (rights === 0 || rights === p.cards.length) issues.push({ level: 'warning', code: 'swipe.one-sided', message: t(locale, 'Alle Karten gehören auf dieselbe Seite.', 'All cards belong to the same side.') });
     if (p.cards.some((c) => c.text.length > 110)) issues.push({ level: 'warning', code: 'visual.labels', message: t(locale, 'Lange Kartentexte sind auf dem Handy schwer lesbar.', 'Long card texts are hard to read on phones.') });
+    if (alternates(p.cards.map((c) => c.right))) issues.push({ level: 'warning', code: 'cards.alternate', message: t(locale, 'Die Karten wechseln streng die Seite. Misch sie, sonst tippt man sie durch, ohne zu lesen.', 'The cards strictly switch sides. Mix them, or people tap through without reading.') });
     return issues;
   },
 };

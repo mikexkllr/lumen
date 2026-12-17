@@ -5,6 +5,7 @@
 import { parse as parseYaml } from 'yaml';
 import type { ZodError } from 'zod';
 import { planLessons, type Lesson, type LessonDepth } from './lessons.ts';
+import { isTurn } from './talk.ts';
 import {
   ConceptSchema,
   PathSchema,
@@ -230,7 +231,7 @@ export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { 
             const m = /^steps\[(\d+)\]$/.exec(ref);
             const step = m ? steps[Number(m[1])] : steps.find((s) => s.id === ref || s.id === `${c.id}/${ref}`);
             if (!step) issues.push({ level: 'error', code: 'srs.unknown-step', message: `srs.cards_from verweist auf unbekannten Step »${ref}«.`, file, concept: c.id });
-            else if (step.kind !== 'problem') issues.push({ level: 'error', code: 'srs.not-problem', message: `srs.cards_from »${ref}« ist kein Aufgaben-Step.`, file, concept: c.id });
+            else if (!isTurn(step)) issues.push({ level: 'error', code: 'srs.not-problem', message: `srs.cards_from »${ref}« ist kein Aufgaben-Step.`, file, concept: c.id });
             else resolved.push(step.id);
           }
           srs = { cards_from: resolved };
@@ -301,6 +302,10 @@ export interface ConceptMeta {
   parts: number;
   /** Key terms of this lesson, to tell the parts of one concept apart. */
   focus?: string;
+  /** A game or a lesson led by Lux; absent for a normal lesson. */
+  mode?: 'game' | 'lux';
+  /** Games: the widget of the first round, for the picture in the games overview. */
+  game?: string;
 }
 
 export interface Catalog {
@@ -352,7 +357,7 @@ export function splitBundles(course: Course): { catalog: Catalog; topics: TopicB
             skills: l.skills,
             topicId: topic.id,
             unitId: unit.id,
-            problems: l.steps.filter((s) => s.kind === 'problem').length,
+            problems: l.steps.filter(isTurn).length,
             steps: l.steps.length,
             srsCards: l.srs?.cards_from ?? [],
             group: l.group,
@@ -360,6 +365,8 @@ export function splitBundles(course: Course): { catalog: Catalog; topics: TopicB
             part: l.part,
             parts: l.parts,
             focus: l.focus,
+            ...(l.mode === 'game' || l.mode === 'lux' ? { mode: l.mode } : {}),
+            ...(l.mode === 'game' ? { game: l.steps.find((s) => s.kind === 'problem')?.widget } : {}),
           };
         }
       }

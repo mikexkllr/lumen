@@ -15,11 +15,18 @@
  *   est · swipe · cloze · teach · num · mc · order · match · sort · sim · explain · raw
  * Common keys: id, h (hints), why (explanation), d (difficulty), body, fb.
  * explain also takes title, visual, reveal and intro: true (the lesson intro, see docs/content-format.md).
+ * Any widget of the engine can be a type of its own: `racer: prompt` with `p:` (params) and `a:` (answer).
+ * talk – a beat of a lesson led by Lux: its value is what he says (a blank line starts a new bubble), with
+ *   goal, board: [widget, params, alt?], watch: [[when, say], …], nudges: […], done and one turn:
+ *   pick: ["*right :: reply", "wrong :: reply"] · task: { any shorthand } · ask: [[keywords]], sample, min, ph.
  * A key starting with "+" creates a new lesson: { topic, unit, after?, title,
- * summary, skills, steps, srs? }.
+ * summary, skills, steps, srs?, mode?: game | lux }.
+ * A key starting with "=" creates a new course: { dir, title, description, level, area, icon, color,
+ * prerequisites?, path (file name in content/paths), units: [{ id, title }] } – its lessons follow as "+" keys.
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { getWidget } from '@lumen/engine';
 import { parse, stringify } from 'yaml';
 
 type Lang = 0 | 1;
@@ -120,8 +127,34 @@ function expand(e: Entry, depth: number, id: string): Entry {
     }
     case 'sim':
       return base('sim', head, { scene: e.scene, ...(e.p ?? {}) }, e.a);
+    case 'talk': {
+      const board = Array.isArray(e.board) ? { widget: e.board[0], params: e.board[1] ?? {}, ...(e.board[2] ? { alt: e.board[2] } : {}), interactive: e.still ? false : true } : e.board;
+      const turn: Entry = {};
+      if (e.task) {
+        const { kind: _k, id: _i, depth: _d, ...task } = expand(e.task, 1, 'task');
+        turn.task = { ...task, hints: task.hints ?? e.nudges };
+      }
+      if (e.pick)
+        turn.choices = (e.pick as string[]).map((raw) => {
+          const halves = String(raw).split(SEP).map((h) => h.split(/\s*::\s*/));
+          return { label: halves.map((h) => h[0].replace(/^\*/, '')).join(' || '), ...(halves[0][0].startsWith('*') ? { correct: true } : {}), reply: halves.map((h) => h[1] ?? halves[0][1]).join(' || ') };
+        });
+      if (e.ask) turn.ask = { keywords: (e.ask as unknown[][]).map((g) => g.map((k) => (k === null ? 'null' : String(k)))), ...(e.min ? { min: e.min } : {}), sample: e.sample, ...(e.ph ? { placeholder: e.ph } : {}) };
+      return {
+        kind: 'talk',
+        id: e.id ?? id,
+        goal: e.goal,
+        say: head,
+        ...(board ? { board } : {}),
+        ...(e.watch ? { watch: (e.watch as [string, string][]).map(([when, say]) => ({ when, say })) } : {}),
+        ...turn,
+        ...(e.nudges ? { nudges: e.nudges } : {}),
+        ...(e.done ? { done: e.done } : {}),
+      };
+    }
     default:
-      throw new Error(`Unknown entry type »${type}«`);
+      if (!getWidget(type)) throw new Error(`Unknown entry type »${type}«`);
+      return base(type, head, e.p, e.a);
   }
 }
 
@@ -262,6 +295,9 @@ function patchFile(path: string, front: Entry[], back: Entry[], lang: Lang, dry:
 
 function newLesson(id: string, spec: Entry, dry: boolean) {
   const dir = join('content/topics', spec.topic, 'concepts');
+  // a dry run has no topic file yet when the same patch creates the course
+  const pending = dry && !existsSync(join('content/topics', spec.topic, 'topic.yaml'));
+  if (pending && !newTopics.has(spec.topic)) throw new Error(`${id}: no topic ${spec.topic}`);
   const slug = spec.file ?? id.split('.').pop()!;
   const { front, back } = build(spec.steps, new Set());
   const steps = [...front, ...back];
@@ -276,7 +312,8 @@ function newLesson(id: string, spec: Entry, dry: boolean) {
         'license: CC-BY-SA-4.0',
         'authors: ["Lumen-Team"]',
         `skills: [${(spec.skills ?? []).join(', ')}]`,
-        `estimated_minutes: ${Math.min(30, Math.max(4, Math.round(steps.length * 0.8)))}`,
+        ...(spec.mode ? [`mode: ${spec.mode}`] : []),
+        `estimated_minutes: ${Math.min(30, Math.max(4, Math.round(steps.length * (spec.mode ? 1.2 : 0.8))))}`,
         'steps:',
         yamlSteps(loc(steps, lang)),
         '',
@@ -284,7 +321,11 @@ function newLesson(id: string, spec: Entry, dry: boolean) {
       ].join('\n');
     const path = join(dir, `${slug}${lang ? '.en' : ''}.yaml`);
     // re-applying a patch rewrites a lesson this tool created
-    if (!dry) writeFileSync(path, doc);
+    if (!dry) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path, doc);
+    }
+    if (pending) continue;
     // hang it into the topic
     const tp = join('content/topics', spec.topic, `topic${lang ? '.en' : ''}.yaml`);
     let t = readFileSync(tp, 'utf8');
@@ -308,6 +349,39 @@ function newLesson(id: string, spec: Entry, dry: boolean) {
   }
 }
 
+/** A new course: its topic files, and its place at the end of the subject's path. */
+function newTopic(id: string, spec: Entry, dry: boolean) {
+  const dir = join('content/topics', spec.dir);
+  if (existsSync(join(dir, 'topic.yaml'))) return; // patch applied again: lessons hang themselves in
+  if (!dry) mkdirSync(join(dir, 'concepts'), { recursive: true });
+  for (const lang of [0, 1] as Lang[]) {
+    const suffix = lang ? '.en' : '';
+    const doc = [
+      `id: ${id}`,
+      'type: topic',
+      `title: ${JSON.stringify(loc(spec.title, lang))}`,
+      `description: ${JSON.stringify(loc(spec.description, lang))}`,
+      `level: ${spec.level}`,
+      `area: ${spec.area}`,
+      `locale: ${lang ? 'en' : 'de'}`,
+      'license: CC-BY-SA-4.0',
+      'authors: ["Lumen-Team"]',
+      `icon: ${spec.icon}`,
+      `color: "${spec.color}"`,
+      ...(spec.prerequisites?.length ? [`prerequisites: [${spec.prerequisites.join(', ')}]`] : []),
+      'units:',
+      ...(spec.units as Entry[]).flatMap((u) => [`  - id: ${u.id}`, `    title: ${JSON.stringify(loc(u.title, lang))}`, '    concepts: []']),
+      '',
+    ].join('\n');
+    if (!dry) writeFileSync(join(dir, `topic${suffix}.yaml`), doc);
+    const pp = join('content/paths', `${spec.path}${suffix}.yaml`);
+    const text = readFileSync(pp, 'utf8');
+    if (new RegExp(`[\\s,\\[]${id.replace(/\./g, '\\.')}[\\s,\\]]`).test(text)) continue;
+    const next = /^topics: \[/m.test(text) ? text.replace(/^(topics: \[[^\]]*?)(,?\s*)\]/m, (_m, a) => `${a}, ${id}]`) : `${text.trimEnd()}\n  - ${id}\n`;
+    if (!dry) writeFileSync(pp, next);
+  }
+}
+
 const [file, ...flags] = process.argv.slice(2);
 const dry = flags.includes('--dry');
 const patch = parse(readFileSync(file, 'utf8')) as Record<string, any>;
@@ -315,10 +389,17 @@ const files = conceptFiles();
 let lessons = 0;
 let added = 0;
 const todo: (() => void)[] = [];
+/** Folders of the courses this patch creates. */
+const newTopics = new Set<string>();
 const ns: string = patch._ns ?? '';
 if (ns && !/^[a-z][a-z0-9]{0,7}$/.test(ns)) throw new Error('_ns: 1–8 lowercase letters or digits');
 for (const [key, value] of Object.entries(patch)) {
   if (key === '_ns') continue;
+  if (key.startsWith('=')) {
+    newTopics.add(value.dir);
+    todo.push(() => newTopic(key.slice(1), value, dry));
+    continue;
+  }
   if (key.startsWith('+')) {
     todo.push(() => newLesson(key.slice(1), value, dry));
     lessons++;

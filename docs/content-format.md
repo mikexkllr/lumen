@@ -90,6 +90,64 @@ Als Visualisierung taugt jedes Widget mit festen Werten (Bruchformen, Waage, Lab
     defaults: { a: 5, b: 7 }        # Lektion; Wiederholungen ziehen neue Werte
 ```
 
+## Spiele und Lektionen mit Lux (`mode`)
+
+Ein Concept ist normalerweise eine Lektion aus Erklärungen und Aufgaben. Mit dem Feld `mode` wird es etwas anderes. Beide Arten bleiben **eine** Lektion (sie werden nicht geschnitten), stehen wie jede andere in einer Unit und zählen für den Kurs. Wer an ihnen vorbeigegangen ist, wird nicht zurückgeholt, und sie halten keinen Folgekurs verschlossen.
+
+### `mode: game` – ein Spiel
+
+```yaml
+id: math.vectors.race
+type: concept
+mode: game
+steps:
+  - kind: explain                # Startbildschirm: Titel, die Regel in ein, zwei Sätzen
+    title: Vektor-Rennen
+    body: Deine Rakete behält ihr Tempo. Du änderst es pro Zug nur um **ein Kästchen**.
+  - kind: problem                # ab hier nur noch Runden, mindestens drei
+    widget: racer
+    prompt: Flieg geradeaus ins Ziel.
+    params: { map: ["..........", "S........F", ".........."], maxMoves: 8 }
+    hints: [Gib ein paar Züge lang Schub nach rechts.]
+    explanation: "Jeder Schub kommt zum Tempo dazu: Vektoren addieren sich."
+```
+
+Gespielt wird mit drei Herzen; jede verlorene Runde kostet eins. Ohne Herzen geht es mit neuen weiter oder von vorn los – niemand wird ausgesperrt. Am Ende gibt es ein bis drei Sterne (`starsFor`). Alle Spiele stehen gesammelt unter `#/games`.
+
+Eine gute Runde **ist** der Stoff: Im Vektor-Rennen addiert man Vektoren, ohne das Wort zu brauchen. Runde 1 lehrt die Bedienung, die letzte ist das Finale, und jede `explanation` verrät eine Einsicht.
+
+Spiel-Widgets haben eine Funktion `outcome` (»won«, »lost« oder noch offen). Die App wertet sie von selbst aus – ohne »Prüfen«. Sie dürfen auch als Aufgabe in gewöhnlichen Lektionen stehen.
+
+### `mode: lux` – Lux führt durch die Lektion
+
+Eine geführte Lektion besteht nur aus `talk`-Steps, den **Beats**. In jedem sagt Lux etwas, zeigt etwas an der Tafel, und die Lernenden tun **eine** Sache:
+
+```yaml
+- kind: talk
+  id: rest
+  goal: Den Rest entdecken            # was der Beat erreichen soll – für das Sprachmodell, nicht für den Bildschirm
+  say: |
+    Teile 31 durch jede Primzahl auf unserer Liste.
+
+    Welcher Rest bleibt immer übrig?  # eine Leerzeile beginnt eine neue Sprechblase (höchstens drei)
+  board: { widget: slider, interactive: true, params: { … } }   # die Tafel: jedes Widget
+  watch:                              # Bemerkungen, während man an der Tafel (oder in der Aufgabe) spielt
+    - { when: "m > 2", say: "Siehst du, wie steil sie wird?" }
+  choices:                            # genau eins von dreien: choices · task · ask (oder nichts, dann »Weiter«)
+    - { label: Immer Rest 1, correct: true, reply: 30 geht überall auf. Nur die 1 stört. }
+    - { label: Immer Rest 0, reply: "Probier 31 : 2 – was bleibt übrig?" }
+  nudges: [30 ist durch 2, 3 und 5 teilbar.]   # Tipps, wenn jemand hängt (höchstens drei)
+  done: Was Lux nach der Lösung sagt.
+```
+
+- `choices`: zwei bis vier Antworten, jede mit einer Erwiderung. Ohne `correct` ist es eine Vermutung oder Meinung – nichts ist falsch.
+- `task`: eine Aufgabe wie ein `problem`-Step, nur ohne `kind`, `id`, `visual` und `variants`.
+- `ask: { keywords: [[Synonyme], …], min, sample, placeholder }`: in eigenen Worten antworten. Die Kernideen werden an den Wörtern erkannt; mit Sprachmodell beurteilt es zusätzlich den Wortlaut.
+
+**Mit und ohne Sprachmodell.** Der geschriebene Beat trägt die Lektion allein: offline, ohne Einwilligung und für alle unter 16. Mit Modell kann man Lux jederzeit unterbrechen, frei fragen und sich Dinge zeichnen lassen. Was das Modell zeichnet, prüft die Engine, bevor es jemand sieht (siehe [Lux-Studio](#lux-studio-lektionen-zu-jedem-thema)).
+
+Beats sind Aufgaben wie alle anderen: Evals lösen sie, sie geben XP, und falsche kommen im Fehler-Rückblick wieder.
+
 ### Tiefenstufen
 
 Jedes Concept beginnt so einfach wie möglich und wird Schritt für Schritt schwerer. Das Feld `depth` (auch an Erklär-Screens) teilt es in drei Stufen:
@@ -145,7 +203,7 @@ Im Scope stehen: `state`, `params`, alle Varianten-Variablen und widget-spezifis
 | `order` | `items` (in **richtiger** Reihenfolge), `direction`, `startLabel`, `endLabel` | optional `anyOf` | – |
 | `tiles` | `tiles`, `slots` | `sequence` \| `anyOf` \| `evaluatesTo` \| `equivalentTo` | – |
 | `graph` | `x`, `y`, `grid`, `points`, `lines`, `segments`, `functions` | `points: {A: {x, y}}` oder Prädikat | `slope('A','B')`, `dist('A','B')` |
-| `slider` | `expr` (z. B. `m*x + b`), `sliders`, `target`, `markers` (mit `group: a\|b` für zwei Farben), `showCoordinates` | `values` oder `matchTarget` | Reglerwerte direkt (`m`, `b`) |
+| `slider` | `expr` (z. B. `m*x + b`), `sliders`, `target`, `markers` (mit `group: a\|b` für zwei Farben), `showCoordinates`, `showFormula` (ohne Angabe nur bei kurzen Formeln) | `values` oder `matchTarget` | Reglerwerte direkt (`m`, `b`) |
 | `balance` | `left/right: {x, units}`, `allow`, `oneSided`, `reveal` | x allein und im Gleichgewicht | `balanced` |
 | `fraction` | `parts`, `shape: bar\|circle\|square\|triangle\|hexagon` (alle Teile flächengleich; `square` als Raster bis 100 Teile, z. B. 10 × 10 für Prozent), `shaded`, `partOptions`, `reference` | `fraction: "3/4"`, `equivalent`, `parts` | `shadedCount`, `value` |
 | `numberline` | `min`, `max`, `ticks`, `labels`, `markers` | `value`, `tolerance` | – |
@@ -166,6 +224,29 @@ Im Scope stehen: `state`, `params`, alle Varianten-Variablen und widget-spezifis
 | `teach` | `keywords: [[Synonym, …], …]` (Kernideen), `min`, `sample` (Musterantwort), `placeholder` | genug Kernideen in der eigenen Erklärung; danach antwortet Lux auf den Wortlaut | `hits`, `words` |
 | `flip` (nur Visual) | `cards: [{icon, front, back}]` (2–6; Emoji, Titel ≤ 40, Rückseite ≤ 120 Zeichen), `layout: grid\|flow\|cycle` (flow und cycle öffnen der Reihe nach, cycle führt zurück zum Anfang) | – (zeigt, prüft nicht) | – |
 | `sim` | `scene`, `controls: {id: {value, min, max, step, fixed}}`, `show`, `target`, `expr`, `interval`, `points` | `{name: Zahl \| [von, bis]}` für Regler und Ergebnisse – oder Prädikat | alle Regler und Ergebnisse per id, `touched` |
+
+**Spiel-Widgets.** Sie enden von selbst; der Referenzlöser beweist, dass jedes Rätsel lösbar ist, auch in der erlaubten Zugzahl.
+
+| widget | Spiel | params |
+|---|---|---|
+| `rewrite` | eine Zeichenfolge nach Regeln umformen (Beweise, Grammatiken, DNA, Algebra) | `start`, `target`, `rules: [{name?, from, to, both?}]`, `maxMoves`, `maxLength` – Symbole durch Leerzeichen getrennt; `?x` steht für ein Symbol, `*x` für beliebig viele, `^` und `$` für Anfang und Ende |
+| `hunt` | Suchen mit Rückmeldung: höher/tiefer, Schatz mit Abstand, blind ins Tal | `mode: number\|grid\|valley`, `tries`, `min`, `max`, `cols`, `rows`, `treasure`, `metric: direct\|steps`, `expr`, `tolerance` |
+| `codebreak` | Code knacken | `symbols` oder `colors`, `secret: [Index]`, `tries`, `clues`, `distinct` |
+| `racer` | nur über Beschleunigung ins Ziel steuern; mit `gravity` eine Landung | `map` (`.` frei, `#` Wand, `S` Start, `F` Ziel, `*` Stern), `maxMoves`, `gravity`, `landing`, `velocity` |
+| `outbreak` | eine Ausbreitung im Netz stoppen | `nodes: [{id, x, y}]`, `edges`, `source`, `perTurn`, `before`, `save`, `theme: virus\|fire\|malware\|rumour\|blackout` |
+| `reaction` | Reaktionsgleichung ausgleichen | `left`, `right`, `max`, `names` |
+| `bonds` | Atome verbinden, bis alle Bindungen stimmen | `atoms: [{el, x, y, bonds?}]`, `links`, `maxOrder`, `style: atoms\|islands` |
+| `curve` | eine Kurve durch alle Sterne legen | `expr`, `params: [{id, min, max, step, initial}]`, `x`, `y`, `stars`, `rocks`, `tolerance` |
+| `stream` | Karten vom Förderband rechtzeitig zuordnen | `lanes` (2–3), `cards: [{text, lane, why?}]`, `misses`, `seconds` |
+| `memory` | Paare aufdecken | `pairs: [{a, b}]`, `open` |
+| `merge` | gleiche Steine verschmelzen, wie 2048 mit eigener Kette | `size`, `chain`, `target` (Index), `seed`, `maxMoves` |
+| `jugs` | umfüllen, bis die Menge stimmt | `jugs`, `goal`, `start`, `tap`, `maxMoves`, `unit` |
+| `river` | alle heil über den Fluss bringen | `driver`, `cargo: [{id, label, icon}]`, `seats`, `never: [{pair, why}]`, `maxMoves` |
+| `laser` | Spiegel stellen, bis der Strahl trifft | `map` (`>` Laser, `T` Ziel, `#` Wand, `/` `\` feste Spiegel, `?` Platz für einen eigenen, `+` Strahlteiler), `mirrors` |
+| `qubit` | einen Quantenzustand aus Gattern bauen | `qubits`, `gates`, `target: ["H 0", "CX 0 1"]`, `start`, `maxGates`, `onlyChances` |
+| `duel` | wiederholtes Gefangenendilemma | `opponent`, `rounds`, `payoff`, `goal`, `moves`, `name` |
+
+Ein Beispiel je Spiel steht in `packages/engine/src/widgets/gameSamples.ts`, zum Ausprobieren unter `#/preview/games`. Auch `nim`, `hanoi`, `robot` und `swap` eignen sich als Runden.
 
 `estimate`, `swipe`, `cloze`, `teach` und `sim` geben selbst gezielte Rückmeldung (`autoHints`); `hints` sind dort freiwillig.
 
@@ -303,6 +384,18 @@ node scripts/figures.ts apply bilder.yaml        # schreiben (ein Bild, das die 
 node scripts/figures.ts stats                    # wie viele Aufgaben je Fach ein Bild haben
 ```
 
+## Lux-Studio: Lektionen zu jedem Thema
+
+Im Tab »Lux« nennt man ein Thema und ein Niveau, und Lux baut eine Lektion dazu – Beat für Beat, während sie läuft. Dieselben `talk`-Steps wie oben, nur vom Sprachmodell geschrieben. Das Protokoll steht in `packages/engine/src/guide.ts`, der Server reicht es unter `POST /v1/guide` durch, und ein eigener API-Schlüssel spricht es direkt vom Gerät aus.
+
+| `job` | Antwort |
+|---|---|
+| `plan` | Titel und fünf bis sieben Ziele, vom Alltagsbild bis in die Tiefe – oder eine freundliche Absage |
+| `beat` | der nächste `talk`-Step; `log` sagt dem Modell, was gleich saß und was nicht, `easier: true` verlangt einen einfacheren Anlauf |
+| `reply` | Antwort auf eine freie Nachricht, auf Wunsch mit Zeichnung, dazu Vorschläge zum Antippen |
+
+**Nichts kommt ungeprüft auf den Bildschirm.** Das Modell wählt Zeichnungen und Aufgaben aus einem festen Menü. Die Engine prüft die Parameter, rechnet die Lösung einer Zahlenaufgabe selbst aus (das Modell liefert nur den Rechenausdruck), löst jede Aufgabe mit dem Referenzlöser und lässt die Evals darüberlaufen. Fällt ein Beat durch, bekommt das Modell einen Versuch, ihn zu reparieren; danach wird er ohne die kaputte Zeichnung gezeigt oder übersprungen. Ein Leak-Schutz verwirft Antworten, die die Lösung der laufenden Aufgabe verraten.
+
 ## Evals
 
 `lumen check` lässt für jede Aufgabe und jede gezogene Variante laufen:
@@ -315,6 +408,8 @@ node scripts/figures.ts stats                    # wie viele Aufgaben je Fach ei
 - **Fuzzing**: Zufällige Aktionsfolgen erzeugen keine unmöglichen Zustände; Prüfung und `describe()` werfen nie Fehler.
 - **Feedback-Regeln** sind auswertbar und treffen nicht auf die richtige Lösung zu.
 - **Layout-Lint**: Überlappungen, zu dichte Raster, zu viele Objekte
+- **Spiele**: ein Startbildschirm, dann mindestens drei Runden, jede lösbar
+- **Lux-Lektionen**: mindestens vier Beats, höchstens eine Aufgabe je Beat; jede `watch`-Bedingung ist auswertbar und gilt nicht schon am Anfang
 - **Tiefenstufen**: `depth` steigt nur, die Lektion beginnt mit Stufe 1.
 - **Text**: ≤ 40 Wörter pro Screen, Lesbarkeitsindex ≥ 40 (Amstad), Hinweise vorhanden
 - **Alt-Texte**: Bilder brauchen `alt`; Visuals bekommen ihre Beschreibung aus `describe()`.
@@ -348,6 +443,48 @@ math.fractions.compare:            # bestehende Lektion: Steps anhängen
   skills: []
   steps: [ … ]
   srs: [c3, c4, d1]
+```
+
+Jedes Widget ist auch selbst eine Kurzform – `racer: 'Auftrag || task'` mit `p:` (params) und `a:` (answer). Spiele und Lux-Lektionen sind neue Lektionen mit `mode:`; ein Beat heißt `talk`:
+
+```yaml
++math.primes.infinite:
+  topic: primzahlen
+  unit: math.primes.u2
+  mode: lux
+  title: 'Hören Primzahlen je auf? || Do primes ever end?'
+  summary: '… || …'
+  steps:
+    - talk: |-
+        Erste Sprechblase.
+
+        Und die Frage? || First bubble.
+
+        And the question?
+      goal: '… || …'
+      board: [figure, { scene: tape, rows: [ … ] }]     # [widget, params, alt?]; still: true macht die Tafel starr
+      watch: [['m > 2', 'Bemerkung || remark']]
+      pick: ['*richtig :: Antwort || right :: reply', 'falsch :: Antwort || wrong :: reply']
+      # oder   task: { num: '… || …', a: 31 }
+      # oder   ask: [['fehlt || missing', 'neue || new']]  mit sample: '… || …'
+      nudges: ['Tipp || hint']
+      done: '… || …'
+```
+
+Ein neuer Kurs beginnt mit `=`, seine Lektionen folgen als `+`:
+
+```yaml
+=math.topology:
+  dir: topologie
+  title: '… || …'
+  description: '… || …'
+  level: Forschung
+  area: math
+  icon: function
+  color: "#4f46e5"
+  prerequisites: [math.calculus]
+  path: mathematik                  # content/paths/mathematik.yaml, ans Ende
+  units: [{ id: math.topology.u1, title: '… || …' }]
 ```
 
 Ein wörtliches `||` (etwa im Zellschema `Zn | Zn²⁺ || Cu²⁺ | Cu`) schreibt man als `\||`.

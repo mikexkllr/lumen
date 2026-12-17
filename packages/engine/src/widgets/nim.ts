@@ -93,6 +93,7 @@ export const nimWidget: WidgetDefinition<NimParams, NimState, NimAction> = {
     });
     return out;
   },
+  outcome: (s) => (!s.over ? null : s.winner === 'player' ? 'won' : 'lost'),
   isAnswered: (s) => s.over,
   /** Plays the winning strategy (move to nim-sum 0) for the learner; null if the start cannot be won. */
   solve(p) {

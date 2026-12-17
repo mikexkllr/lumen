@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatNumber } from '../expr.ts';
+import { bigNumber, formatNumber } from '../expr.ts';
 import { t, type LintIssue, type WidgetDefinition } from './types.ts';
 
 /**
@@ -94,10 +94,10 @@ export const estimateWidget: WidgetDefinition<EstimateParams, EstimateState, Est
   scope: (s) => ({ value: s.value ?? 0 }),
   describe(s, p, locale) {
     const u = p.unit ? ` ${p.unit}` : '';
-    const range = `${formatNumber(p.min, locale)}–${formatNumber(p.max, locale)}${u}`;
+    const range = `${bigNumber(p.min, locale)}–${bigNumber(p.max, locale)}${u}`;
     return s.value === null
       ? t(locale, `Schätzregler von ${range}, noch nicht eingestellt.`, `Estimate slider from ${range}, not set yet.`)
-      : t(locale, `Schätzregler von ${range}, Schätzung: ${formatNumber(s.value, locale)}${u}.`, `Estimate slider from ${range}, guess: ${formatNumber(s.value, locale)}${u}.`);
+      : t(locale, `Schätzregler von ${range}, Schätzung: ${bigNumber(s.value, locale)}${u}.`, `Estimate slider from ${range}, guess: ${bigNumber(s.value, locale)}${u}.`);
   },
   validateState: (s, p) => (s.value === null || (s.value >= p.min - 1e-9 && s.value <= p.max + 1e-9) ? [] : ['estimate out of range']),
   lint(p, a, locale) {
@@ -113,5 +113,5 @@ export const estimateWidget: WidgetDefinition<EstimateParams, EstimateState, Est
     if (p.scale === 'linear' && (2 * estimateTolerance(a)) / (p.max - p.min) > 0.5) issues.push({ level: 'warning', code: 'estimate.easy', message: t(locale, 'Der Toleranzbereich deckt mehr als die halbe Skala ab.', 'The tolerance band covers more than half the scale.') });
     return issues;
   },
-  secret: (_p, a) => (a ? [formatNumber(a.value, 'de'), formatNumber(a.value, 'en')] : []),
+  secret: (_p, a) => (a ? [...new Set([formatNumber(a.value, 'de'), formatNumber(a.value, 'en'), bigNumber(a.value, 'de'), bigNumber(a.value, 'en')])] : []),
 };

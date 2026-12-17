@@ -338,3 +338,22 @@ export function openMistakes(events: readonly LumenEvent[], filter: { topicId?: 
   }
   return [...byStep.values()].sort((a, b) => a.ts - b.ts);
 }
+
+// ---------- stars (games) ----------
+
+/** Stars of one run through a game: 3 for a clean one, 2 when most rounds went right at once, else 1. */
+export function starsFor(problems: number, firstTryCorrect: number): 1 | 2 | 3 {
+  if (problems < 1 || firstTryCorrect >= problems) return 3;
+  return firstTryCorrect / problems >= 0.6 ? 2 : 1;
+}
+
+/** Best stars per lesson over all runs (games show them; derived, so devices merge without conflicts). */
+export function bestStars(events: readonly LumenEvent[]): Map<string, 1 | 2 | 3> {
+  const out = new Map<string, 1 | 2 | 3>();
+  for (const e of events) {
+    if (e.type !== 'concept_completed') continue;
+    const s = starsFor(e.problems, e.firstTryCorrect);
+    if (s > (out.get(e.conceptId) ?? 0)) out.set(e.conceptId, s);
+  }
+  return out;
+}

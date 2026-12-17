@@ -32,6 +32,22 @@ import { teachWidget } from './teach.ts';
 import { simWidget } from './sim.ts';
 import { flipWidget } from './flip.ts';
 import { figureWidget } from './figure.ts';
+import { rewriteWidget } from './rewrite.ts';
+import { huntWidget } from './hunt.ts';
+import { codebreakWidget } from './codebreak.ts';
+import { racerWidget } from './racer.ts';
+import { outbreakWidget } from './outbreak.ts';
+import { reactionWidget } from './reaction.ts';
+import { bondsWidget } from './bonds.ts';
+import { curveWidget } from './curve.ts';
+import { streamWidget } from './stream.ts';
+import { memoryWidget } from './memory.ts';
+import { mergeWidget } from './merge.ts';
+import { jugsWidget } from './jugs.ts';
+import { riverWidget } from './river.ts';
+import { laserWidget } from './laser.ts';
+import { qubitWidget } from './qubit.ts';
+import { duelWidget } from './duel.ts';
 
 const registry = new Map<string, WidgetDefinition>();
 
@@ -47,9 +63,12 @@ export function listWidgets(): WidgetDefinition[] {
   return [...registry.values()];
 }
 
-for (const w of [choiceWidget, numericWidget, expressionWidget, orderWidget, tilesWidget, graphWidget, sliderWidget, balanceWidget, fractionWidget, numberLineWidget, logicGridWidget, robotWidget, chartWidget, distributionWidget, bucketsWidget, matchWidget, pixelsWidget, bitsWidget, gatesWidget, vennWidget, networkWidget, nimWidget, hanoiWidget, angleWidget, rectWidget, swapWidget, estimateWidget, swipeWidget, clozeWidget, teachWidget, simWidget, flipWidget, figureWidget]) {
+for (const w of [choiceWidget, numericWidget, expressionWidget, orderWidget, tilesWidget, graphWidget, sliderWidget, balanceWidget, fractionWidget, numberLineWidget, logicGridWidget, robotWidget, chartWidget, distributionWidget, bucketsWidget, matchWidget, pixelsWidget, bitsWidget, gatesWidget, vennWidget, networkWidget, nimWidget, hanoiWidget, angleWidget, rectWidget, swapWidget, estimateWidget, swipeWidget, clozeWidget, teachWidget, simWidget, flipWidget, figureWidget, rewriteWidget, huntWidget, codebreakWidget, racerWidget, outbreakWidget, reactionWidget, bondsWidget, curveWidget, streamWidget, memoryWidget, mergeWidget, jugsWidget, riverWidget, laserWidget, qubitWidget, duelWidget]) {
   registerWidget(w as WidgetDefinition);
 }
+
+/** Widgets that are games: they have rounds, opponents or a goal to reach, not a question to answer. */
+export const GAME_WIDGETS = ['rewrite', 'hunt', 'codebreak', 'racer', 'outbreak', 'reaction', 'bonds', 'curve', 'stream', 'memory', 'merge', 'jugs', 'river', 'laser', 'qubit', 'duel', 'nim', 'hanoi', 'robot', 'swap'] as const;
 
 /**
  * Object-style instance matching the contract in the spec:

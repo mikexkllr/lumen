@@ -453,6 +453,32 @@ export function formatNumber(n: number, locale: string): string {
   return locale.startsWith('de') ? s.replace('.', ',') : s;
 }
 
+const SCALE: [number, [string, string], string][] = [
+  [1e18, ['Trillion', 'Trillionen'], 'quintillion'],
+  [1e15, ['Billiarde', 'Billiarden'], 'quadrillion'],
+  [1e12, ['Billion', 'Billionen'], 'trillion'],
+  [1e9, ['Milliarde', 'Milliarden'], 'billion'],
+];
+const RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
+/** Large numbers the way people read them: 1.200.000, 100 Billionen, 4,3 · 10²⁵. */
+export function bigNumber(n: number, locale: string): string {
+  const de = locale.startsWith('de');
+  const plain = (x: number) => new Intl.NumberFormat(de ? 'de-DE' : 'en-US', { maximumFractionDigits: 6 }).format(x);
+  const a = Math.abs(n);
+  if (!Number.isFinite(n) || a < 1e9) return plain(n);
+  if (a >= 1e21) {
+    let e = Math.floor(Math.log10(a) + 1e-9);
+    let m = Math.round((n / 10 ** e) * 10) / 10;
+    if (Math.abs(m) >= 10) { m /= 10; e++; }
+    const power = `10${[...String(e)].map((d) => RAISED[Number(d)]).join('')}`;
+    return m === 1 ? power : `${plain(m)} · ${power}`;
+  }
+  const unit = SCALE.find(([u]) => a >= u)!;
+  const x = Math.round((n / unit[0]) * 100) / 100;
+  return `${plain(x)} ${de ? unit[1][x === 1 ? 0 : 1] : unit[2]}`;
+}
+
 const TEMPLATE = /\{\{\s*([^}]+?)\s*\}\}/g;
 
 /**

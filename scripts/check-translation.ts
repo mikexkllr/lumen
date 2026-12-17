@@ -2,10 +2,16 @@
  * Checks translations of selected topics: `node scripts/check-translation.ts en brueche kreise …`
  * Prints errors and warnings (and missing translations) for those topic folders only.
  */
+import { existsSync } from 'node:fs';
 import { checkContent } from '../packages/cli/src/index.ts';
 
 const [locale = 'en', ...topics] = process.argv.slice(2);
 const { course, issues } = await checkContent('content', locale);
+const unknown = topics.filter((t) => !existsSync(`content/topics/${t}`));
+if (unknown.length) {
+  console.error(`No such topic folder: ${unknown.join(', ')}`);
+  process.exit(2);
+}
 const fileOf = (i: { file?: string; concept?: string }) => i.file ?? (i.concept ? course.files[i.concept] : undefined) ?? '';
 const mine = (f: string) => topics.length === 0 || topics.some((t) => f.includes(`content/topics/${t}/`));
 const shown = issues.filter((i) => mine(fileOf(i)) && (i.level !== 'info' || i.code === 'i18n.missing'));

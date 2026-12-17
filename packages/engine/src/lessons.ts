@@ -87,6 +87,8 @@ function focusOf(steps: readonly Step[]): string | undefined {
  * lessons are called `<concept>~c1`, `~c2` (core), `~d1` (deeper), `~x1` (expert).
  */
 export function planLessons(concept: Concept): Lesson[] {
+  // a game or a conversation with Lux has its own arc and is never cut
+  if (concept.mode === 'game' || concept.mode === 'lux') return [{ ...concept, group: concept.id, depth: 1, part: 1, parts: 1, focus: undefined }];
   const tiers: Record<LessonDepth, Step[]> = { 1: [], 2: [], 3: [] };
   for (const s of concept.steps) tiers[(s.depth ?? 1) as LessonDepth].push(s);
   const chunks = ([1, 2, 3] as const).flatMap((depth) => {

@@ -9,7 +9,8 @@ import type { Course, Issue } from './compile.ts';
 import { readingEase, wordCount } from './readability.ts';
 import { mulberry32 } from './rng.ts';
 import { initialState, isCorrect, predicateScope, resolveProblem, type ResolvedProblem } from './runtime.ts';
-import { levelIndex, type Concept, type ProblemStep } from './schema.ts';
+import { levelIndex, type Concept, type ProblemStep, type TalkStep } from './schema.ts';
+import { isTurn, talkBubbles, talkProblem } from './talk.ts';
 import { referenceSolve, searchSolutions, stableKey } from './solver.ts';
 import { resolveNumber } from './math.ts';
 import { figureLabels, figureWidget } from './widgets/figure.ts';
@@ -265,16 +266,84 @@ function visualIssues(visual: { widget: string; params: Record<string, unknown> 
   return issues;
 }
 
+/** One beat of a lesson led by Lux: short bubbles, one turn, remarks that can fire, a task that can be solved. */
+export function evalTalk(step: TalkStep, ctx: { id?: string; locale: string }, file: string | undefined, opts: EvalOptions = {}, stats?: EvalStats): Issue[] {
+  const issues: Issue[] = [];
+  const at = { concept: ctx.id, file, step: step.id };
+  const push = (level: Issue['level'], code: string, message: string) => issues.push({ level, code, message, ...at });
+  const bubbles = talkBubbles(step.say);
+  if (bubbles.length > 3) push('warning', 'talk.bubbles', `${bubbles.length} Sprechblasen auf einmal (Richtwert ≤ 3).`);
+  issues.push(...textIssues([{ label: 'say', text: bubbles.join(' ') }], ctx.locale, at));
+  for (const [label, text] of [...step.watch.map((w) => ['watch', w.say]), ...step.nudges.map((n) => ['nudge', n]), ['done', step.done ?? ''], ...(step.choices ?? []).map((c) => ['reply', c.reply])]) {
+    if (text) issues.push(...textIssues([{ label, text }], ctx.locale, at));
+  }
+  const turns = [step.task, step.choices, step.ask].filter(Boolean).length;
+  if (turns > 1) push('error', 'talk.turn', 'Ein Beat hat höchstens eine Aufgabe: task, choices oder ask.');
+  if (step.choices && step.choices.filter((c) => c.correct).length > 1) push('error', 'talk.choices', 'Höchstens eine richtige Antwort je Beat.');
+  if (step.board) issues.push(...visualIssues(step.board, ctx.locale, at));
+  if (step.task && !getWidget(step.task.widget)?.interactive) push('error', 'widget.unknown', `Aufgabe mit unbekanntem Widget »${step.task.widget}«.`);
+  if (issues.some((i) => i.level === 'error')) return issues;
+  if (step.watch.length) {
+    // the remarks look at the task, else at the interactive board
+    const spec = step.task ?? (step.board?.interactive ? step.board : undefined);
+    if (!spec) push('error', 'talk.watch', 'watch braucht etwas zum Bedienen: eine task oder ein board mit interactive: true.');
+    else {
+      const w = getWidget(spec.widget)!;
+      const scope = safely(() => {
+        const params = w.params.parse(spec.params ?? {});
+        const state = w.init(params, { locale: ctx.locale, seed: 1 });
+        return { ...(w.scope?.(state, params) ?? {}), params, state };
+      });
+      for (const rule of step.watch) {
+        const err = checkSyntax(rule.when);
+        if (err) { push('error', 'predicate.syntax', err); continue; }
+        if (!scope.ok) { push('error', 'talk.watch', scope.error); break; }
+        const res = safely(() => evaluatePredicate(rule.when, scope.value));
+        if (!res.ok) push('error', 'talk.watch', `Bedingung »${rule.when}« wirft im Startzustand: ${res.error}`);
+        else if (res.value) push('warning', 'talk.watch-early', `Bedingung »${rule.when}« gilt schon am Anfang – die Bemerkung käme sofort.`);
+      }
+    }
+  }
+  const problem = talkProblem(step);
+  if (problem) {
+    if (stats) {
+      stats.problems++;
+      stats.byWidget[problem.widget] = (stats.byWidget[problem.widget] ?? 0) + 1;
+    }
+    if (!step.nudges.length && !step.task?.hints.length && !step.choices) push('warning', 'hints.missing', 'Beat ohne nudges – wer hängt, bekommt ohne Sprachmodell keine Hilfe.');
+    issues.push(...evalProblem(problem, { concept: ctx.id, file, locale: ctx.locale }, opts, stats).filter((i) => i.code !== 'hints.missing'));
+  }
+  return issues;
+}
+
+/** Games: a start screen, then rounds that end by themselves or are checked as usual. */
+function modeIssues(c: Concept, at: Partial<Issue>): Issue[] {
+  const issues: Issue[] = [];
+  const push = (level: Issue['level'], code: string, message: string) => issues.push({ level, code, message, ...at });
+  const talks = c.steps.filter((s) => s.kind === 'talk').length;
+  if (c.mode === 'lux') {
+    if (talks !== c.steps.length) push('error', 'mode.lux', 'Eine Lux-Lektion (mode: lux) besteht nur aus talk-Steps.');
+    if (talks < 4) push('warning', 'mode.lux', `Nur ${talks} Beats – eine geführte Lektion braucht mindestens 4.`);
+  } else if (talks) push('error', 'mode.lux', 'talk-Steps gibt es nur in Lektionen mit mode: lux.');
+  if (c.mode === 'game') {
+    const [first, ...rest] = c.steps;
+    if (first?.kind !== 'explain') push('error', 'mode.game', 'Ein Spiel (mode: game) beginnt mit einem explain-Step: worum es geht und die Regel in einem Satz.');
+    if (rest.length < 3 || rest.some((s) => s.kind !== 'problem')) push('error', 'mode.game', 'Nach dem Startbildschirm eines Spiels kommen mindestens 3 Runden (problem).');
+  }
+  return issues;
+}
+
 export function evalConcept(c: Concept, file: string | undefined, opts: EvalOptions = {}, stats?: EvalStats): Issue[] {
   const issues: Issue[] = [];
   const at = { concept: c.id, file };
   if (c.license !== REQUIRED_LICENSE) issues.push({ level: 'error', code: 'license', message: `Lizenz muss ${REQUIRED_LICENSE} sein (ist: ${c.license}).`, ...at });
   if (!c.authors.length) issues.push({ level: 'error', code: 'license.authors', message: 'Autor:innen fehlen.', ...at });
+  issues.push(...modeIssues(c, at));
   const body = c.steps.filter((s) => !(s.kind === 'explain' && s.intro));
   if (body[0]?.kind === 'explain' && body.length > 1 && body[1]?.kind === 'explain' && body[2]?.kind === 'explain') {
     issues.push({ level: 'warning', code: 'didactic.problem-first', message: 'Drei Erklär-Screens am Anfang: Problem zuerst, dann Prozedur.', ...at });
   }
-  const problems = c.steps.filter((s) => s.kind === 'problem');
+  const problems = c.steps.filter(isTurn);
   if (!problems.length) issues.push({ level: 'error', code: 'didactic.no-problem', message: 'Concept ohne Aufgabe.', ...at });
   let deepest = 1;
   for (const s of c.steps) {
@@ -301,6 +370,10 @@ export function evalConcept(c: Concept, file: string | undefined, opts: EvalOpti
       issues.push(...textIssues([{ label: 'body', text: step.body }], c.locale, sat));
       if (step.reveal) issues.push(...textIssues([{ label: 'reveal', text: step.reveal.body }], c.locale, sat));
       if (step.visual) issues.push(...visualIssues(step.visual, c.locale, sat));
+      continue;
+    }
+    if (step.kind === 'talk') {
+      issues.push(...evalTalk(step, c, file, opts, stats));
       continue;
     }
     if (stats) {

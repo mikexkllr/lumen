@@ -22,6 +22,8 @@ const Params = z.object({
   markers: z.array(z.object({ x: z.number(), y: z.number(), label: z.string().optional(), group: z.enum(['a', 'b']).optional() })).default([]),
   /** Write coordinates next to markers. */
   showCoordinates: z.boolean().default(true),
+  /** Write the formula with the current values below the plane. Left out, only short formulas are shown. */
+  showFormula: z.boolean().optional(),
   /** Optional target curve shown dashed. */
   target: z.object({ expr: z.string(), label: z.string().optional() }).optional(),
 });

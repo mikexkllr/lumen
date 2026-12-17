@@ -101,6 +101,13 @@ describe('swipe', () => {
   it('warns about one-sided decks', () => {
     expect(lintCodes('swipe', { cards: [{ text: 'a', right: true }, { text: 'b', right: true }] })).toContain('swipe.one-sided');
   });
+
+  it('warns when the sides strictly alternate', () => {
+    const deck = (sides: string) => ({ cards: [...sides].map((s, i) => ({ text: `${i}`, right: s === 'r' })) });
+    expect(lintCodes('swipe', deck('rlrl'))).toContain('cards.alternate');
+    expect(lintCodes('swipe', deck('rllr'))).not.toContain('cards.alternate');
+    expect(lintCodes('swipe', deck('rlr'))).not.toContain('cards.alternate');
+  });
 });
 
 describe('cloze', () => {

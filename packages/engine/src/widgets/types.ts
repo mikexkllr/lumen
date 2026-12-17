@@ -35,6 +35,11 @@ export interface WidgetDefinition<P = any, S = any, A = any, Ans = any> {
   applyAction(state: S, action: A, params: P): S;
   /** Enumerates actions that are currently possible (used for fuzzing and search). */
   actions?(state: S, params: P): A[];
+  /**
+   * Games end by themselves: the player then hears the result at once, without pressing
+   * "Prüfen". `null` while the game is still running.
+   */
+  outcome?(state: S, params: P): 'won' | 'lost' | null;
   /** Whether enough input exists to press "Prüfen". */
   isAnswered?(state: S, params: P): boolean;
   /** Validation against an author-provided `answer`. */
@@ -61,5 +66,9 @@ export interface WidgetDefinition<P = any, S = any, A = any, Ans = any> {
   /** The value that must not leak to the learner before solving (for a tutor output filter). */
   secret?(params: P, answer: Ans | undefined): string[];
 }
+
+/** Left, right, left, right …: such a round can be tapped through without reading a card. */
+export const alternates = (sides: (number | boolean)[]): boolean =>
+  sides.length >= 4 && new Set(sides).size === 2 && sides.every((v, i) => i === 0 || v !== sides[i - 1]);
 
 export const t = (locale: Locale, de: string, en: string): string => (locale.startsWith('de') ? de : en);

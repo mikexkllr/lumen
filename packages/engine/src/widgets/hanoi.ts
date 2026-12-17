@@ -45,6 +45,7 @@ export const hanoiWidget: WidgetDefinition<HanoiParams, HanoiState, HanoiAction>
     for (let f = 0; f < 3; f++) for (let to = 0; to < 3; to++) if (canMove(s, f, to)) out.push({ type: 'move', from: f, to });
     return out;
   },
+  outcome: (s, p) => (hanoiWidget.isSolved!(s, p) ? 'won' : null),
   isAnswered: (s, p) => s.pegs[p.target].length === p.disks,
   isSolved: (s, p) => s.pegs[p.target].length === p.disks && (p.maxMoves === undefined || s.moves <= p.maxMoves),
   diagnose(s, _a, p, locale) {
