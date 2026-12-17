@@ -7,7 +7,7 @@
  * cannot replace it. Every model reply passes the engine's leak guard; if the
  * model gives the answer away twice, the deterministic rule tutor answers.
  */
-import { findLeak, intentText, isEcho, isFreeText, ruleReply, tutorMessages, type ChatMessage, type TutorContext, type TutorIntent } from '@lumen/engine';
+import { findLeak, intentText, isEcho, isFreeText, ruleGuide, ruleReply, runGuide, tutorMessages, type ChatMessage, type GuideAnswer, type GuideRequest, type TutorContext, type TutorIntent } from '@lumen/engine';
 
 export interface TutorConfig {
   /** Base URL of an OpenAI-compatible API, e.g. http://localhost:11434/v1 or https://openrouter.ai/api/v1 */
@@ -101,9 +101,17 @@ export function cleanReply(text: string): string {
   return t;
 }
 
-async function complete(cfg: TutorConfig, messages: ChatMessage[], fetchImpl: typeof fetch): Promise<string> {
+interface CompleteOptions {
+  maxTokens?: number;
+  temperature?: number;
+  timeoutMs?: number;
+  /** Ask for a JSON object; an endpoint that does not know the option is asked again without it. */
+  json?: boolean;
+}
+
+async function completeRaw(cfg: TutorConfig, messages: ChatMessage[], fetchImpl: typeof fetch, opts: CompleteOptions = {}): Promise<string> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), cfg.timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? cfg.timeoutMs);
   try {
     const res = await fetchImpl(`${cfg.url}/chat/completions`, {
       method: 'POST',
@@ -116,18 +124,33 @@ async function complete(cfg: TutorConfig, messages: ChatMessage[], fetchImpl: ty
       body: JSON.stringify({
         model: cfg.model,
         messages,
-        max_tokens: cfg.maxTokens,
-        temperature: cfg.temperature,
+        max_tokens: opts.maxTokens ?? cfg.maxTokens,
+        temperature: opts.temperature ?? cfg.temperature,
         stream: false,
+        ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
         ...(cfg.reasoning ? { reasoning_effort: cfg.reasoning } : {}),
       }),
     });
+    if (opts.json && (res.status === 400 || res.status === 404 || res.status === 422)) return completeRaw(cfg, messages, fetchImpl, { ...opts, json: false });
     if (!res.ok) throw new Error(`tutor upstream ${res.status}`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return cleanReply(data.choices?.[0]?.message?.content ?? '');
+    return data.choices?.[0]?.message?.content ?? '';
   } finally {
     clearTimeout(timer);
   }
+}
+
+const complete = async (cfg: TutorConfig, messages: ChatMessage[], fetchImpl: typeof fetch): Promise<string> => cleanReply(await completeRaw(cfg, messages, fetchImpl));
+
+/**
+ * Lux as a guide: answers inside a led lesson, plans a lesson on any topic and writes its beats.
+ * The engine builds the prompt and checks what comes back (see guide.ts there); this is the transport.
+ */
+export async function guideReply(cfg: TutorConfig | null, req: GuideRequest, fetchImpl: typeof fetch = fetch): Promise<GuideAnswer> {
+  if (!cfg) return { source: 'rules', reply: req.job === 'reply' ? ruleGuide(req) : undefined, fallback: 'disabled' };
+  // a beat is a page of JSON: it may take longer than a chat reply
+  const timeoutMs = req.job === 'reply' ? cfg.timeoutMs : Math.max(cfg.timeoutMs, 45_000);
+  return runGuide(req, (messages, o) => completeRaw(cfg, messages, fetchImpl, { ...o, timeoutMs, json: true }), cfg.model);
 }
 
 export async function tutorReply(cfg: TutorConfig | null, req: TutorRequest, fetchImpl: typeof fetch = fetch): Promise<TutorReply> {

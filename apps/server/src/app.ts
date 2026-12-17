@@ -9,7 +9,8 @@
 import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { EventStore } from './store.ts';
-import { parseTutorRequest, tutorReply, type TutorConfig } from './tutor.ts';
+import { guideReply, parseTutorRequest, tutorReply, type TutorConfig } from './tutor.ts';
+import { parseGuideRequest } from '@lumen/engine';
 import { parseVoiceRequest, voiceService, type VoiceConfig } from './voice.ts';
 import { clientToday } from './social/logic.ts';
 import { registerSocialRoutes, socialService } from './social/routes.ts';
@@ -185,6 +186,29 @@ export function buildServer(opts: ServerOptions): FastifyInstance {
     if (out.fallback && out.fallback !== 'disabled') {
       req.log.warn({ tutorFallback: out.fallback, intent: parsed.intent }, 'tutor fell back to rules');
       opts.reportWarning?.('Lux fell back to the rule tutor', { reason: out.fallback, intent: parsed.intent });
+    }
+    return out;
+  });
+
+  // Lux leads a lesson: free questions on a beat, and whole lessons on a topic the learner names.
+  // A lesson is about eight requests, so new plans are counted by the hour on top.
+  const planBuckets = new Map<string, { count: number; reset: number }>();
+  app.post('/v1/guide', async (req, reply) => {
+    const now = Date.now();
+    const b = tutorBuckets.get(req.ip);
+    if (!b || b.reset < now) tutorBuckets.set(req.ip, { count: 1, reset: now + 60_000 });
+    else if (++b.count > tutorLimit) return reply.code(429).send({ error: 'rate_limited' });
+    const parsed = parseGuideRequest(req.body);
+    if (typeof parsed === 'string') return reply.code(400).send({ error: 'invalid_request', detail: parsed });
+    if (parsed.job === 'plan') {
+      const p = planBuckets.get(req.ip);
+      if (!p || p.reset < now) planBuckets.set(req.ip, { count: 1, reset: now + 3_600_000 });
+      else if (++p.count > tutorLimit) return reply.code(429).send({ error: 'rate_limited' });
+    }
+    const out = await guideReply(tutor, parsed, opts.fetchImpl);
+    if (out.source === 'rules' && out.fallback !== 'disabled') {
+      req.log.warn({ guideFallback: out.fallback, job: parsed.job }, 'guide fell back');
+      opts.reportWarning?.('Lux could not lead on', { reason: out.fallback, intent: parsed.job });
     }
     return out;
   });
