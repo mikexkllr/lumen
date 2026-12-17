@@ -34,16 +34,19 @@ steps:
 
   - kind: problem
     id: hook
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: button A, value: 50, text: 50 of 1000 }, { label: button B, value: 60, text: 60 of 1000, tone: b } ], caption: purchases }
     widget: choice
     prompt: "A shop shows two buy buttons: with A 50 of 1000 visitors bought, with B 60 of 1000. Is B surely better?"
     params:
       options:
         - label: Unclear – a difference like that can be chance
           correct: true
-        - label: Even two identical buttons never show exactly the same number.
-          feedback: Auch zwei gleiche Knöpfe zeigen nie genau dieselbe Zahl.
-        - label: Nothing points to A.
-          feedback: Nichts spricht für A.
+        - label: "Yes, 60 is more than 50"
+          feedback: "Even two identical buttons never show exactly the same number."
+        - label: "No, A is better"
+          feedback: "Nothing points to A."
     hints:
       - How much do 50 purchases out of 1000 vary on their own?
       - A test has to check that.
@@ -51,6 +54,9 @@ steps:
 
   - kind: explain
     id: c1
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: graph, directed: true, nodes: [ { id: v, label: visitors, icon: 👥, x: 0, y: 50 }, { id: a, label: Version A, icon: 📱, x: 50, y: 0 }, { id: b, label: Version B, icon: 📱, tone: b, x: 50, y: 100 }, { id: ra, label: behaviour A, x: 100, y: 0 }, { id: rb, label: behaviour B, tone: b, x: 100, y: 100 } ], edges: [ { from: v, to: a, label: random }, { from: v, to: b, label: random }, { from: a, to: ra }, { from: b, to: rb }, { from: ra, to: rb, dashed: true, directed: false, label: compare } ] }
     body: In an **A/B test** each visitor sees version A or B at random. Everything else is the same. Differences in behaviour then come from the version – or from chance.
 
   - kind: problem
@@ -62,22 +68,25 @@ steps:
     hints:
       - Divide 60 by 1000.
       - 0.06 is what percent?
-    explanation: 6 % against 5 % for A. This figure is called the conversion rate.
+    explanation: 6% against 5% for A. This figure is called the conversion rate.
 
   - kind: problem
     id: c3
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: before, parts: [ { size: 5, text: 5% } ] }, { label: after, parts: [ { size: 5, text: 5% }, { size: 1, text: "+1", tone: b } ] } ], caption: purchase rate }
     widget: numeric
-    prompt: The purchase rate rises from 5 % to 6 %. By what percent is that relatively more?
+    prompt: The purchase rate rises from 5% to 6%. By what percent is that relatively more?
     answer:
       value: 20
     feedback:
       - when: numval(state.input) == 1
         misconception: points-vs-percent
-        text: That is the difference in percentage points. Relative means compared with the 5 %.
+        text: That is the difference in percentage points. Relative means compared with the 5%.
     hints:
       - The increase is 1 point.
       - 1 of 5 is what percent?
-    explanation: +20 % relative, +1 point absolute. Companies like to report the 20 %.
+    explanation: +20% relative, +1 point absolute. Companies like to report the 20%.
 
   - kind: problem
     id: c4
@@ -109,7 +118,7 @@ steps:
     id: d1
     depth: 2
     widget: numeric
-    prompt: The standard error of the difference 6 % − 5 % is about 1 percentage point here. How many standard errors is the difference (z-score)?
+    prompt: The standard error of the difference 6% − 5% is about 1 percentage point here. How many standard errors is the difference (z-score)?
     answer:
       value: 1
     hints:
@@ -142,17 +151,20 @@ steps:
 
   - kind: problem
     id: d3
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 30 ], y: [ 0, 0.8 ], numbers: false, grid: false, xLabel: days, yLabel: p-value, fns: [ { expr: 0.4 + 0.27*sin(0.45*x) + 0.1*sin(1.1*x + 1), label: p } ], lines: [ { from: [ 0, 0.05 ], to: [ 30, 0.05 ], dashed: true, label: 5%, tone: bad } ] }
     depth: 2
     widget: choice
-    prompt: A team checks the p-value every day and stops as soon as it falls below 5 %. What happens?
+    prompt: A team checks the p-value every day and stops as soon as it falls below 5%. What happens?
     params:
       options:
-        - label: False alarms become much more frequent than 5 %
+        - label: False alarms become much more frequent than 5%
           correct: true
-        - label: Every look is a new test.
-          feedback: Jeder Blick ist ein neuer Test.
-        - label: It just ends sooner – and wrong more often.
-          feedback: Er wird nur früher – und öfter falsch.
+        - label: "Nothing – 5% is 5%"
+          feedback: "Every look is a new test."
+        - label: "The test becomes more accurate"
+          feedback: "It just ends sooner – and is wrong more often."
     hints:
       - The p-value wanders up and down even without an effect.
       - Whoever looks often eventually catches a random dip.
@@ -163,17 +175,20 @@ steps:
     id: x1
     depth: 3
     widget: numeric
-    prompt: A shop tests 20 button colours against the original, each at the 5 % threshold. None really works. How many »winners« do you expect by pure chance?
+    prompt: A shop tests 20 button colours against the original, each at the 5% threshold. None really works. How many “winners” do you expect by pure chance?
     answer:
       value: 1
     hints:
-      - Each colour has a 5 % false-alarm chance.
+      - Each colour has a 5% false-alarm chance.
       - 20 · 0.05.
     explanation: On average one winner – with no effect at all. Many A/B successes shrink in a second test because they were such chance winners.
     difficulty: 3
 
   - kind: problem
     id: x2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 30 ], y: [ 0, 5 ], numbers: false, grid: false, xLabel: days, yLabel: effect, fns: [ { expr: 1 + 3*exp(-x/4), label: B vs A } ] }
     depth: 3
     widget: choice
     prompt: A new feature looks great in the first days, then the effect flattens. What is often behind it?
@@ -181,10 +196,10 @@ steps:
       options:
         - label: The novelty effect – new things get used more at first out of curiosity
           correct: true
-        - label: The test was right, just too short.
-          feedback: Der Test war korrekt, nur zu kurz.
-        - label: It is about interest in the new, not tiredness.
-          feedback: Gemeint ist das Interesse am Neuen, nicht Müdigkeit.
+        - label: "The test was wrong"
+          feedback: "The test was right, just too short."
+        - label: "The visitors got tired"
+          feedback: "It is about interest in the new, not tiredness."
     hints:
       - How do you react to a new button you have never seen?
       - Getting used to it changes behaviour over time.
@@ -200,13 +215,13 @@ steps:
       options:
         - label: The groups influence each other – A is no longer a clean control
           correct: true
-        - label: The difference between A and B is then measured too small.
-          feedback: Der Unterschied zwischen A und B wird dadurch zu klein gemessen.
-        - label: A does not have it – but A sees what B shares.
-          feedback: A hat sie nicht – aber A sieht, was B teilt.
+        - label: "It does no harm – A is sharing more, after all"
+          feedback: "This makes the measured difference between A and B too small."
+        - label: "Because A secretly has the feature"
+          feedback: "A does not have it – but A sees what B shares."
     hints:
       - Friends in B share content that A sees.
-      - The treatment »leaks« into the control group.
+      - The treatment “leaks” into the control group.
     explanation: Experiments assume one person's treatment does not change another's outcome. In networks you therefore often randomise whole friend circles or cities.
     difficulty: 3
 

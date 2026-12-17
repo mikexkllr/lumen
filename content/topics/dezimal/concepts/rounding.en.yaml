@@ -20,7 +20,7 @@ steps:
         cards:
           - icon: ⛽
             front: The fuel price
-            back: Fuel prices often show 1.799 € – the last 9 is only a tenth of a cent.
+            back: Fuel prices often show €1.799 – the last 9 is only a tenth of a cent.
           - icon: 🏃
             front: The world record
             back: Usain Bolt ran 100 m in 9.58 s – timed to the hundredth.
@@ -43,11 +43,17 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: scale, min: 2, max: 3, step: 0.1, ranges: [ { from: 2, to: 2.5, label: down → 2, tone: a }, { from: 2.5, to: 3, label: up → 3, tone: b } ] }
     body: |
       **Rounding** means jumping to the nearest number. If the first dropped digit is 5 or more, round up. Otherwise round down.
 
   - kind: problem
     id: eine-stelle
+    visual:
+      widget: figure
+      params: { scene: scale, min: "{{floor(a / 10) / 10}}", max: "{{(floor(a / 10) + 1) / 10}}", step: 0.05, marks: [ { at: "{{a / 100}}", label: "{{a / 100}}" } ] }
     widget: numeric
     prompt: Round {{a / 100}} to one place after the decimal point.
     params: { placeholder: "Number" }
@@ -70,8 +76,8 @@ steps:
         - { label: It is required by law., feedback: "No law requires it." }
         - { label: It is easier for the register., feedback: "Round amounts would be easier." }
     hints:
-      - How do you read 9.99 € at first glance?
-    explanation: We read from the left. 9.99 € feels like "9 euros", but it is almost 10.
+      - How do you read €9.99 at first glance?
+    explanation: We read from the left. €9.99 feels like “9 euros”, but it is almost 10.
 
   - kind: problem
     id: c1
@@ -90,6 +96,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: scale, min: 11, max: 13, step: 1, unit: cm, marks: [ { at: 12, label: rounded 12 cm } ] }
     depth: 2
     widget: numeric
     prompt: A length rounded to centimetres is 12 cm. How long is it at least (in cm)?
@@ -126,6 +135,9 @@ steps:
 
   - kind: problem
     id: ma-d2
+    visual:
+      widget: figure
+      params: { scene: scale, min: "{{floor(a / 100) * 100}}", max: "{{floor(a / 100) * 100 + 100}}", step: 50, marks: [ { at: "{{a}}", label: "{{a}}" } ] }
     depth: 2
     widget: numeric
     prompt: Round {{a}} to the nearest hundred.
@@ -150,6 +162,9 @@ steps:
 
   - kind: explain
     id: ma-d3
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ 0, ., 0, 0, 4, 5, 0 ], marked: [ 4, 5, 6 ], dim: [ 0, 1, 2, 3 ], pointers: [ { at: 4, label: first non-zero digit } ], caption: 3 significant figures }
     depth: 2
     body: "**Significant figures** count from the first non-zero digit. 0.00450 has three: 4, 5 and the final 0. They show how precisely something was measured."
 
@@ -162,12 +177,12 @@ steps:
       options:
         - label: "0.052"
           correct: true
-        - label: The final zero counts – that makes three.
-          feedback: Die Null am Ende zählt mit – das sind drei.
-        - label: The final zero counts – three.
-          feedback: Die Null am Ende zählt – drei.
-        - label: The zero between 5 and 2 counts – three.
-          feedback: Die Null zwischen 5 und 2 zählt – drei.
+        - label: "0.0520"
+          feedback: "The final zero counts – that makes three."
+        - label: "5.20"
+          feedback: "The final zero counts – that makes three."
+        - label: "0.502"
+          feedback: "The zero between 5 and 2 counts – three."
     hints:
       - Leading zeros do not count.
       - Zeros in the middle and trailing zeros after the point do count.
@@ -176,6 +191,9 @@ steps:
 
   - kind: problem
     id: x1
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: a, label: "2.449" }, { id: b, label: "?", sub: 2 places }, { id: d, label: "?", sub: 1 place directly }, { id: c, label: "?", sub: 1 place } ], edges: [ { from: a, to: b }, { from: b, to: c }, { from: a, to: d } ] }
     depth: 3
     widget: choice
     prompt: You round 2.449 first to two places and then to one. What happens?
@@ -194,6 +212,9 @@ steps:
 
   - kind: problem
     id: ma-x1
+    visual:
+      widget: figure
+      params: { scene: shapes, items: [ { shape: square, w: 4, labels: { w: 3.95 … 4.05 cm } } ] }
     depth: 3
     widget: numeric
     prompt: A square’s side measures 4.0 cm, rounded – so at least 3.95 and under 4.05 cm. What is the largest possible area? In cm², to two decimals.
@@ -212,6 +233,9 @@ steps:
 
   - kind: explain
     id: ma-x2
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: 1 amount, value: 0.5, text: ½ cent }, { label: 100 amounts, value: 50, text: 50 cents, tone: bad } ], caption: the most the total can be off }
     depth: 3
     body: Each amount rounded to the cent can be off by at most half a cent. With 100 amounts the total can be off by up to 50 cents. **Rounding errors** can add up.
 
@@ -219,15 +243,15 @@ steps:
     id: ma-x3
     depth: 3
     widget: choice
-    prompt: With »round half to even«, 2.5 becomes 2 but 3.5 becomes 4. Why do banks and computers often use this?
+    prompt: With “round half to even”, 2.5 becomes 2 but 3.5 becomes 4. Why do banks and computers often use this?
     params:
       options:
         - label: So that rounding errors cancel out on average
           correct: true
-        - label: It is about the sum of many roundings.
-          feedback: Es geht um die Summe vieler Rundungen.
-        - label: The computing time is practically the same.
-          feedback: Die Rechenzeit ist praktisch gleich.
+        - label: "Because even numbers are nicer"
+          feedback: "It is about the sum of many roundings."
+        - label: "Because it is faster"
+          feedback: "The computing time is practically the same."
     hints:
       - What happens if you always round every 5 up?
       - Then the total is too big on average.

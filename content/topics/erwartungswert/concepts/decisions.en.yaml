@@ -31,26 +31,32 @@ steps:
   - kind: problem
     id: schaden
     widget: numeric
-    prompt: A phone costs {{p}} €. It breaks with a {{q}}% probability per year. What is the expected damage per year?
+    prompt: A phone costs €{{p}}. It breaks with a {{q}}% probability per year. What is the expected damage per year?
     params: { unit: "€" }
     answer: { value: "{{p * q / 100}}" }
     hints:
-      - "{{q}}% of {{p}} €."
-    explanation: "{{q}}% · {{p}} € = {{p * q / 100}} € per year."
+      - "{{q}}% of €{{p}}."
+    explanation: "{{q}}% · €{{p}} = €{{p * q / 100}} per year."
     variants:
       params: { p: "choice[600,800,1000,1200]", q: "choice[5,10]" }
       defaults: { p: 800, q: 5 }
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: premium, parts: [ { size: 3, text: claims }, { size: 1.5, text: mark-up, tone: b } ] }, { label: payouts, parts: [ { size: 3, text: claims } ] } ], caption: On average only the expected loss is paid out. }
     body: |
       On average, **insurance** costs **more** than the expected damage – otherwise nobody would profit from it.
       It pays off for losses you could not bear alone.
 
   - kind: problem
     id: garantie
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: g, label: device €150, icon: 📺 }, { id: k, label: broken, tone: bad }, { id: h, label: works, tone: ok } ], edges: [ { from: g, to: k, label: 10% }, { from: g, to: h, label: 90% } ], caption: "warranty: €30" }
     widget: numeric
-    prompt: A warranty costs 30 €. The 150 € device breaks with a 10% probability. How much do you lose on average by buying the warranty?
+    prompt: A warranty costs €30. The €150 device breaks with a 10% probability. How much do you lose on average by buying the warranty?
     params: { unit: "€" }
     answer: { value: 15 }
     feedback:
@@ -58,8 +64,8 @@ steps:
         misconception: ignore-benefit
         text: The warranty pays out too. Subtract the expected damage.
     hints:
-      - The expected damage is 10% of 150 €.
-    explanation: You pay 30 €, and the damage is 15 € on average. You lose 15 € on average.
+      - The expected damage is 10% of €150.
+    explanation: You pay €30, and the damage is €15 on average. You lose €15 on average.
 
   - kind: problem
     id: absichern
@@ -71,7 +77,7 @@ steps:
         - { label: Liability for million-euro damages, bucket: insure }
         - { label: Fire in your own house, bucket: insure }
         - { label: High medical costs, bucket: insure }
-        - { label: Glasses for 200 €, bucket: bear yourself }
+        - { label: Glasses for €200, bucket: bear yourself }
         - { label: Warranty for a toaster, bucket: bear yourself }
         - { label: Scratch on a phone screen, bucket: bear yourself }
     hints:
@@ -90,12 +96,12 @@ steps:
     prompt: Which bet has a negative expected value?
     params:
       options:
-        - { label: "Coin flip – plus 10 € or minus 12 €", correct: true }
-        - { label: "Coin flip – plus 10 € or minus 8 €", feedback: "Here you win 1 € on average." }
-        - { label: "Die – plus 7 € on a 6, otherwise minus 1 €", feedback: "7/6 − 5/6 = +1/3 € – a small edge for you." }
+        - { label: "Coin flip – plus €10 or minus €12", correct: true }
+        - { label: "Coin flip – plus €10 or minus €8", feedback: "Here you win €1 on average." }
+        - { label: "Die – plus €7 on a 6, otherwise minus €1", feedback: "7/6 − 5/6 = +1/€3 – a small edge for you." }
     hints:
       - Work out the average for each bet.
-    explanation: 1/2 · 10 € − 1/2 · 12 € = −1 €.
+    explanation: 1/2 · €10 − 1/2 · €12 = −€1.
 
   - kind: problem
     id: d1
@@ -115,15 +121,15 @@ steps:
     id: da-d1
     depth: 2
     widget: numeric
-    prompt: An insurance costs {{p}} € a year. It covers a 2000 € loss that happens with {{q}} % per year. On average, how much do you overpay per year?
+    prompt: An insurance costs €{{p}} a year. It covers a €2000 loss that happens with {{q}}% per year. On average, how much do you overpay per year?
     params:
       unit: €
     answer:
       value: "{{p - 20 * q}}"
     hints:
-      - The expected loss is 2000 € · {{q}} %.
+      - The expected loss is €2000 · {{q}}%.
       - "Subtract it from the premium: {{p}} − {{20 * q}}."
-    explanation: "Expected loss {{20 * q}} €, premium {{p}} €: on average {{p - 20 * q}} € extra. That is the price for never having to pay 2000 € at once."
+    explanation: "Expected loss €{{20 * q}}, premium €{{p}}: on average €{{p - 20 * q}} extra. That is the price for never having to pay €2000 at once."
     difficulty: 2
     variants:
       params:
@@ -139,15 +145,15 @@ steps:
     id: da-d2
     depth: 2
     widget: choice
-    prompt: For someone with 100 €, another 100 € is a big deal. For a millionaire it hardly matters. What does this describe?
+    prompt: For someone with €100, another €100 is a big deal. For a millionaire it hardly matters. What does this describe?
     params:
       options:
         - label: Diminishing marginal utility – each extra euro brings less joy
           correct: true
-        - label: It is not about character but about utility per euro.
-          feedback: Es geht nicht um Charakter, sondern um den Nutzen pro Euro.
-        - label: The expected value counts every euro the same.
-          feedback: Der Erwartungswert zählt jeden Euro gleich.
+        - label: "Greed"
+          feedback: "It is not about character but about utility per euro."
+        - label: "The expected value"
+          feedback: "The expected value counts every euro the same."
     hints:
       - What is the hundredth euro worth, and the millionth?
       - Bernoulli proposed in 1738 to work with the logarithm of money.
@@ -176,20 +182,20 @@ steps:
     id: da-x1
     depth: 3
     widget: numeric
-    prompt: "A bet wins with 60 % and pays your stake back double; otherwise it is lost. The Kelly formula says: bet the fraction p − q of your wealth. What percent is that?"
+    prompt: "A bet wins with 60% and pays your stake back double; otherwise it is lost. The Kelly formula says: bet the fraction p − q of your wealth. What percent is that?"
     answer:
       value: 20
     hints:
       - p = 0.6, q = 1 − p = 0.4.
       - Compute 0.6 − 0.4.
-    explanation: 20 %. Kelly maximises long-run growth. Whoever bets everything goes broke eventually, despite the edge.
+    explanation: 20%. Kelly maximises long-run growth. Whoever bets everything goes broke eventually, despite the edge.
     difficulty: 3
 
   - kind: problem
     id: da-x2
     depth: 3
     widget: numeric
-    prompt: "Coin flip: +50 % or −40 % of your wealth. After one win and one loss you have 1.5 · 0.6 = 0.9 times as much. What percent do you lose on average per round? (√0.9 ≈ 0.949)"
+    prompt: "Coin flip: +50% or −40% of your wealth. After one win and one loss you have 1.5 · 0.6 = 0.9 times as much. What percent do you lose on average per round? (√0.9 ≈ 0.949)"
     answer:
       value: 5.1
       tolerance: 0.2
@@ -200,7 +206,7 @@ steps:
     hints:
       - Per round your wealth grows by the factor √0.9.
       - 1 − 0.949 = ?
-    explanation: About −5.1 % per round – although the expected value is +5 %. For your wealth the geometric mean counts, not the arithmetic one.
+    explanation: About −5.1% per round – although the expected value is +5%. For your wealth the geometric mean counts, not the arithmetic one.
     difficulty: 3
 
 srs:

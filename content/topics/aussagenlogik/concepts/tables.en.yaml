@@ -51,6 +51,9 @@ steps:
 
   - kind: explain
     id: s1
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: s, label: cases }, { id: af, label: A F, tone: b }, { id: aw, label: A T, tone: a }, { id: ff, label: F-F }, { id: fw, label: F-T }, { id: wf, label: T-F }, { id: ww, label: T-T } ], edges: [ { from: s, to: af }, { from: s, to: aw }, { from: af, to: ff, label: B F }, { from: af, to: fw, label: B T }, { from: aw, to: wf, label: B F }, { from: aw, to: ww, label: B T } ], caption: each statement doubles the cases }
     body: |
       A **truth table** lists all cases. With two statements A and B, there are four: false-false, false-true, true-false, true-true.
 
@@ -74,7 +77,7 @@ steps:
   - kind: problem
     id: wenn-dann
     widget: gates
-    prompt: Build "if A, then B". It is false only if A is true and B is false. Choose the gate.
+    prompt: Build “if A, then B”. It is false only if A is true and B is false. Choose the gate.
     params:
       inputs: [{ id: A }, { id: B }]
       gates:
@@ -83,24 +86,27 @@ steps:
       outputs: [{ id: Q, from: g, label: "true" }]
     check: { predicate: "table('Q') == [1, 1, 0, 1]" }
     hints:
-      - '"If A, then B" is the same as "not A or B".'
+      - '“If A, then B” is the same as “not A or B”.'
     explanation: Not A OR B – that is the implication.
 
   - kind: problem
     id: gleich
     widget: choice
-    prompt: Which statement has the same truth table as "not (A and B)"?
+    prompt: Which statement has the same truth table as “not (A and B)”?
     params:
       options:
         - { label: not A or not B, correct: true }
-        - { label: not A and not B, feedback: "That is \"neither A nor B\" – too strict." }
+        - { label: not A and not B, feedback: "That is “neither A nor B” – too strict." }
         - { label: A or B, feedback: "That is almost the opposite." }
     hints:
       - De Morgan.
-    explanation: By De Morgan, "and" becomes "or".
+    explanation: By De Morgan, “and” becomes “or”.
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: table, head: [ A, B, Q ], rows: [ [ F, F, "?" ], [ F, T, "?" ], [ T, F, "?" ], [ T, T, "?" ] ], markedCols: [ 2 ], caption: "in each row: Q true or false" }
     depth: 2
     widget: numeric
     prompt: How many different truth tables are there for a connective of **two** statements?
@@ -113,6 +119,9 @@ steps:
 
   - kind: problem
     id: la-d1
+    visual:
+      widget: figure
+      params: { scene: table, head: [ A, B, C, F ], rows: [ [ F, F, F, "?" ], [ F, F, T, "?" ], [ F, T, F, "?" ], [ F, T, T, "?" ], [ T, F, F, "?" ], [ T, F, T, "?" ], [ T, T, F, "?" ], [ T, T, T, "?" ] ], caption: F = (A → B) ∧ (B → C) }
     depth: 2
     widget: numeric
     prompt: In how many of the 8 rows is (A → B) ∧ (B → C) true?
@@ -120,20 +129,26 @@ steps:
       value: 4
     hints:
       - It becomes false when A is true and B false – or B true and C false.
-      - 'The true rows are "staircases": once one is true, all later ones are true.'
+      - 'The true rows are “staircases”: once one is true, all later ones are true.'
     explanation: "True are FFF, FFT, FTT and TTT: 4 rows. A chain of implications allows only such staircases."
     difficulty: 2
 
   - kind: explain
     id: la-d2
+    visual:
+      widget: figure
+      params: { scene: table, head: [ A, B, Q, AND block ], rows: [ [ F, F, F, – ], [ F, T, F, – ], [ T, F, T, A ∧ ¬B ], [ T, T, T, A ∧ B ] ], markedRows: [ 2, 3 ], caption: Q = (A ∧ ¬B) ∨ (A ∧ B) }
     depth: 2
     body: Every truth table gives you a formula. Each true row becomes an and-block, such as A ∧ ¬B. All blocks are joined with or. That is the disjunctive normal form.
 
   - kind: problem
     id: la-d3
+    visual:
+      widget: figure
+      params: { scene: table, head: [ A, B, A XOR B ], rows: [ [ F, F, F ], [ F, T, T ], [ T, F, T ], [ T, T, F ] ], markedRows: [ 1, 2 ] }
     depth: 2
     widget: choice
-    prompt: XOR is true only in the rows "A true, B false" and "A false, B true". What is its disjunctive normal form?
+    prompt: XOR is true only in the rows “A true, B false” and “A false, B true”. What is its disjunctive normal form?
     params:
       options:
         - label: (A ∧ ¬B) ∨ (¬A ∧ B)
@@ -141,7 +156,7 @@ steps:
         - label: (A ∨ B) ∧ (¬A ∨ ¬B)
           feedback: "That is correct too – but it is the conjunctive form: or-blocks joined by and."
         - label: (A ∧ B) ∨ (¬A ∧ ¬B)
-          feedback: Those are exactly the other two rows – "if and only if".
+          feedback: Those are exactly the other two rows – “if and only if”.
     hints:
       - Write one and-block for each true row.
       - "Row 1: A ∧ ¬B. Row 2: ¬A ∧ B. Then join them with or."

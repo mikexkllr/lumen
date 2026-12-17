@@ -38,7 +38,7 @@ steps:
   - kind: problem
     id: taxi
     widget: slider
-    prompt: A taxi costs a 3 € base fare and 1 € per km. Set the line to match.
+    prompt: A taxi costs a €3 base fare and €1 per km. Set the line to match.
     params:
       expr: "m*x + b"
       x: [0, 6]
@@ -55,6 +55,9 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 6 ], y: [ 0, 10 ], xLabel: x (km), yLabel: y (€), fns: [ { expr: x + 3, label: y = m · x + b } ], points: [ { x: 0, y: 3, label: "b: base price", tone: accent } ], lines: [ { from: [ 3, 6 ], to: [ 4, 6 ], label: "1", tone: b }, { from: [ 4, 6 ], to: [ 4, 7 ], label: "m: per km", tone: b } ] }
     body: |
       Many rates are **linear functions**: y = m · x + b.
       m is the price per unit, b the fixed base price.
@@ -62,7 +65,7 @@ steps:
   - kind: problem
     id: kosten
     widget: numeric
-    prompt: A phone plan costs {{b}} € plus {{m}} € per GB. What do {{x}} GB cost?
+    prompt: A phone plan costs €{{b}} plus €{{m}} per GB. What do {{x}} GB cost?
     params: { unit: "€" }
     answer: { value: "{{b + m * x}}" }
     feedback:
@@ -71,7 +74,7 @@ steps:
         text: The base price is still missing.
     hints:
       - "{{b}} + {{m}} · {{x}}."
-    explanation: "{{b}} + {{m * x}} = {{b + m * x}} €."
+    explanation: "{{b}} + {{m * x}} = €{{b + m * x}}."
     variants:
       params: { b: "choice[5,8,10]", m: "choice[2,3,4]", x: "int[2,8]" }
       defaults: { b: 5, m: 2, x: 4 }
@@ -125,6 +128,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 160 ], y: [ 0, 50 ], numbers: false, xLabel: minutes, yLabel: €, fns: [ { expr: 20 + 0.1*x, label: "A: €20 + €0.10/min" }, { expr: 5 + 0.25*x, label: "B: €5 + €0.25/min", tone: b } ] }
     depth: 2
     widget: numeric
     prompt: "Plan A: €20 plus €0.10 per minute. Plan B: €5 plus €0.25 per minute. At how many minutes do both cost the same?"
@@ -137,14 +143,17 @@ steps:
 
   - kind: explain
     id: mb-d1
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 250 ], y: [ 0, 42 ], numbers: false, xLabel: minutes, yLabel: €, fns: [ { expr: "10 + 0.2 * max(0, x - 100)", label: €0.20 per minute } ], points: [ { x: 0, y: 10, label: €10 }, { x: 100, y: 10, label: kink at 100 min, tone: accent } ] }
     depth: 2
-    body: "Some tariffs change their rule above a limit. Such a **piecewise** function is made of several straight pieces with a kink. Example: 10 € with 100 free minutes, then 0.20 € per minute."
+    body: "Some tariffs change their rule above a limit. Such a **piecewise** function is made of several straight pieces with a kink. Example: €10 with 100 free minutes, then €0.20 per minute."
 
   - kind: problem
     id: mb-d2
     depth: 2
     widget: numeric
-    prompt: The plan costs 10 € with 100 free minutes, then 0.20 € per minute. What do {{m}} minutes cost?
+    prompt: The plan costs €10 with 100 free minutes, then €0.20 per minute. What do {{m}} minutes cost?
     params:
       unit: €
     answer:
@@ -156,8 +165,8 @@ steps:
         text: The first 100 minutes are free. Only the rest costs extra.
     hints:
       - How many minutes are above 100?
-      - 10 € + ({{m}} − 100) · 0.20 €.
-    explanation: 10 + {{m - 100}} · 0.2 = {{10 + 0.2 * (m - 100)}} €.
+      - €10 + ({{m}} − 100) · €0.20.
+    explanation: 10 + {{m - 100}} · 0.2 = €{{10 + 0.2 * (m - 100)}}.
     difficulty: 2
     variants:
       params:
@@ -167,9 +176,12 @@ steps:
 
   - kind: problem
     id: mb-d3
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, "{{2 * F / d}}" ], y: [ 0, "{{2 * F / d * (c + d)}}" ], numbers: false, xLabel: pieces, yLabel: €, fns: [ { expr: "{{F}} + {{c}} * x", label: costs }, { expr: "{{c + d}} * x", label: revenue, tone: b } ], points: [ { x: 0, y: "{{F}}", label: "€{{F}}" } ] }
     depth: 2
     widget: numeric
-    prompt: A company has fixed costs of {{F}} €. Each piece costs {{c}} € to make and sells for {{c + d}} €. From how many pieces does it stop making a loss?
+    prompt: A company has fixed costs of €{{F}}. Each piece costs €{{c}} to make and sells for €{{c + d}}. From how many pieces does it stop making a loss?
     answer:
       value: "{{F / d}}"
     feedback:
@@ -177,8 +189,8 @@ steps:
         misconception: price-not-margin
         text: First subtract the production cost from the price. Only the rest covers the fixed costs.
     hints:
-      - Each piece leaves {{d}} €.
-      - How often do {{d}} € fit into {{F}} €?
+      - Each piece leaves €{{d}}.
+      - How often do €{{d}} fit into €{{F}}?
     explanation: "Cost {{F}} + {{c}}x, revenue {{c + d}}x. Set equal: {{d}}x = {{F}}, x = {{F / d}}. That is the break-even point."
     difficulty: 2
     variants:
@@ -213,7 +225,7 @@ steps:
     id: mb-x1
     depth: 3
     widget: numeric
-    prompt: Fixed costs 2000 €, 3 € per piece. What is the average cost per piece when 500 pieces are made?
+    prompt: Fixed costs €2000, €3 per piece. What is the average cost per piece when 500 pieces are made?
     params:
       unit: €
     answer:
@@ -225,7 +237,7 @@ steps:
     hints:
       - "Total cost: 2000 + 3 · 500."
       - Divide by 500.
-    explanation: 3500 € / 500 = 7 €. The cost per piece is $\frac{2000}{x} + 3$ – a hyperbola.
+    explanation: €3500 / 500 = €7. The cost per piece is $\frac{2000}{x} + 3$ – a hyperbola.
     difficulty: 3
 
   - kind: problem
@@ -235,12 +247,12 @@ steps:
     prompt: What happens to the cost per piece $\frac{2000}{x} + 3$ as x grows without bound?
     params:
       options:
-        - label: They approach 3 € but never reach it.
+        - label: They approach €3 but never reach it.
           correct: true
-        - label: Every piece always costs at least 3 € in material.
-          feedback: Jedes Stück kostet immer mindestens 3 € Material.
-        - label: The fraction 2000/x only gets smaller.
-          feedback: Der Bruch 2000/x wird nur kleiner.
+        - label: "They fall to €0."
+          feedback: "Every piece always costs at least €3 in material."
+        - label: "They rise again."
+          feedback: "The fraction 2000/x only gets smaller."
     hints:
       - What does 2000/x do for x = 1,000,000?
       - The fraction tends to 0.

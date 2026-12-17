@@ -27,6 +27,9 @@ steps:
 
   - kind: problem
     id: start-test
+    visual:
+      widget: figure
+      params: { scene: icons, sep: vs, items: [ { icon: 🔴, label: red button }, { icon: 🟢, label: green button } ] }
     widget: choice
     prompt: "An app wants to know: is a red or a green button pressed more often? What is the best way to find out?"
     params:
@@ -44,11 +47,17 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: v, label: visitors, icon: 👥 }, { id: a, label: Version A, sub: red button, icon: 🔴, tone: a }, { id: b, label: Version B, sub: green button, icon: 🟢, tone: b } ], edges: [ { from: v, to: a, label: random }, { from: v, to: b, label: random } ], caption: only one thing differs }
     body: |
       **A/B test:** Visitors are randomly split between two versions. Only one thing differs. So the comparison shows what that one thing does.
 
   - kind: problem
     id: zufall
+    visual:
+      widget: figure
+      params: { scene: icons, sep: vs, items: [ { icon: 🌅, label: A, sub: morning }, { icon: 🌙, label: B, sub: evening } ] }
     widget: choice
     prompt: Why split visitors randomly – instead of showing A in the morning and B in the evening?
     params:
@@ -87,6 +96,9 @@ steps:
 
   - kind: problem
     id: start-mehr
+    visual:
+      widget: figure
+      params: { scene: bars, unit: purchases, items: [ { label: A, value: 50 }, { label: B, value: 65, tone: b } ] }
     widget: numeric
     prompt: "Version A: 50 purchases. Version B: 65 purchases. How many more purchases does B have than A?"
     params:
@@ -100,6 +112,9 @@ steps:
 
   - kind: problem
     id: rate
+    visual:
+      widget: figure
+      params: { scene: table, head: [ "", Visitors, Purchases ], rows: [ [ A, 1000, 50 ], [ B, 1000, 65 ] ], rowHead: true }
     widget: numeric
     prompt: Version A – 1000 visitors, 50 purchases. Version B – 1000 visitors, 65 purchases. By what percent is B better?
     params: { unit: "%" }
@@ -115,6 +130,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: dots, rows: 2, cols: 10, marked: 1, caption: "20 colours, one “significantly better”" }
     depth: 2
     widget: choice
     prompt: A team tests 20 colours for a button at once. One is “significantly better”. How certain is that?
@@ -133,6 +151,9 @@ steps:
 
   - kind: problem
     id: la-d1
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: A, parts: [ { size: "{{a}}", text: "{{a}}" } ] }, { label: B, parts: [ { size: "{{a}}", text: "{{a}}", tone: a }, { size: "{{a * k / 100}}", text: "?", tone: b } ], total: "{{a + a * k / 100}}" } ] }
     depth: 2
     widget: numeric
     prompt: "Version A: {{n}} visitors, {{a}} purchases. Version B: {{n}} visitors, {{b}} purchases. By what percentage do people buy more with B?"
@@ -146,7 +167,7 @@ steps:
     hints:
       - The difference is {{b - a}} purchases.
       - "Divide it by A: {{b - a}} / {{a}}."
-    explanation: "{{b - a}} / {{a}} = {{(b - a) / a}}, so {{100 * (b - a) / a}} % more. That is the relative difference – the absolute one would be {{100 * (b - a) / n}} percentage points."
+    explanation: "{{b - a}} / {{a}} = {{(b - a) / a}}, so {{100 * (b - a) / a}}% more. That is the relative difference – the absolute one would be {{100 * (b - a) / n}} percentage points."
     difficulty: 2
     variants:
       params:
@@ -164,7 +185,7 @@ steps:
     id: la-d2
     depth: 2
     widget: choice
-    prompt: A team checks the test daily and stops it as soon as B is "significantly" ahead. What is the problem?
+    prompt: A team checks the test daily and stops it as soon as B is “significantly” ahead. What is the problem?
     params:
       options:
         - label: With so many looks, a lucky lead is almost bound to show up at some point.
@@ -183,38 +204,34 @@ steps:
     id: x1
     depth: 3
     widget: teach
-    prompt: "Tell Lux: how does a filter bubble arise – and what can you do about it yourself?"
+    prompt: "Tell Lux: why does an A/B test compare two randomly formed groups at the same time – instead of simply before and after?"
     params:
       keywords:
-        - - klick
-          - verhalten
-          - click
-          - behaviour
-          - behavior
-        - - ähnlich
-          - gleich
-          - bestätig
-          - similar
-          - same
-          - confirm
-          - passend
-        - - andere
-          - vielfalt
-          - gezielt
-          - verschieden
-          - other
-          - divers
-          - different
-          - bewusst
-          - deliberate
-      sample: The system shows me more of what I click. So I keep seeing similar things and my view is confirmed. It helps to deliberately seek out other sources and topics.
+        - - zufäll
+          - zufall
+          - random
+        - - gleichzeitig
+          - gleichen zeit
+          - same time
+          - simultan
+          - parallel
+        - - unterschied
+          - ursache
+          - variante
+          - difference
+          - cause
+          - variant
+      sample: The groups are formed randomly, so on average they are alike. Both run at the same time, so weather or the weekday cannot interfere. A difference then comes from the variant.
     difficulty: 3
 
   - kind: problem
     id: la-x1
+    visual:
+      widget: figure
+      params: { scene: nodes, nodes: [ { id: t1, label: Test 1, sub: 5% }, { id: t2, label: Test 2, sub: 5% }, { id: more, label: … }, { id: t20, label: Test 20, sub: 5% } ] }
     depth: 3
     widget: numeric
-    prompt: A team tests 20 variants, none really works. Each test gives a chance hit with 5 % probability. How likely is at least one false alarm? In percent, rounded.
+    prompt: A team tests 20 variants, none really works. Each test gives a chance hit with 5% probability. How likely is at least one false alarm? In percent, rounded.
     answer:
       value: 64
       tolerance: 1
@@ -224,11 +241,11 @@ steps:
         text: That is for one test. With 20 tests the risk adds up.
       - when: numval(state.input) == 100
         misconception: additive
-        text: Simply computing 20 · 5 % does not work – the cases overlap.
+        text: Simply computing 20 · 5% does not work – the cases overlap.
     hints:
-      - 'First compute the chance of "no false alarm at all": 0.95²⁰.'
-      - 0.95²⁰ ≈ 0.36. The rest is "at least one".
-    explanation: "1 − 0.95²⁰ ≈ 0.64. That is why you correct for multiple comparisons, e.g. with the Bonferroni rule: each test then needs 5 % / 20 = 0.25 %."
+      - 'First compute the chance of “no false alarm at all”: 0.95²⁰.'
+      - 0.95²⁰ ≈ 0.36. The rest is “at least one”.
+    explanation: "1 − 0.95²⁰ ≈ 0.64. That is why you correct for multiple comparisons, e.g. with the Bonferroni rule: each test then needs 5% / 20 = 0.25%."
     difficulty: 3
 
 srs:

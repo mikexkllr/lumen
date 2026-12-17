@@ -33,6 +33,9 @@ steps:
 
   - kind: problem
     id: raten
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: up front, parts: [ { size: "{{p}}", text: "€{{p}}", tone: a } ] }, { label: installments, parts: [ { size: "{{r}}", n: "{{n}}", tone: b } ], total: "{{n}} × €{{r}}" } ] }
     widget: numeric
     prompt: A device costs €{{p}} – or {{n}} installments of €{{r}}. How much more do you pay with installments?
     params: { unit: "€" }
@@ -51,12 +54,18 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: graph, directed: true, nodes: [ { id: z, label: interest, icon: 💶, x: 0, y: 25 }, { id: g, label: all fees, icon: 🧾, x: 0, y: 75 }, { id: e, label: effective annual rate, tone: a, x: 100, y: 50 } ], edges: [ { from: z, to: e }, { from: g, to: e } ], caption: the true cost – comparable }
     body: |
       The **effective annual rate** shows the true cost of a loan – including all fees.
       Only it makes offers comparable.
 
   - kind: problem
     id: vergleich
+    visual:
+      widget: figure
+      params: { scene: table, head: [ "", A, B ], rows: [ [ interest, 0%, 6% effective ], [ fee, €99, – ] ], rowHead: true }
     widget: choice
     prompt: You borrow €1000 for one year. Which is cheaper?
     params:
@@ -68,14 +77,11 @@ steps:
       - How many euros does each offer cost?
     explanation: B costs about €60, A costs €99.
 
-  - kind: explain
-    id: s4
-    body: |
-      **Discount trap:** First add 25%, then “20% off.” The price is exactly the same again.
-      The percentages refer to different base values.
-
   - kind: problem
     id: rabatt
+    visual:
+      widget: figure
+      params: { scene: nodes, nodes: [ { id: a, label: "€{{p}}" }, { id: b, label: "?" }, { id: c, label: "?" } ], edges: [ { from: a, to: b, label: +25% }, { from: b, to: c, label: −20% } ] }
     widget: numeric
     prompt: A shop raises €{{p}} by 25% and then gives 20% off. What does it cost now?
     params: { unit: "€" }
@@ -91,8 +97,20 @@ steps:
       params: { p: "choice[40,80,120,200]" }
       defaults: { p: 80 }
 
+  - kind: explain
+    id: s4
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: price, parts: [ { size: 1, n: 4, tone: a } ] }, { label: +25%, parts: [ { size: 1, n: 4, tone: a }, { size: 1, text: +¼, tone: b } ] }, { label: −20%, parts: [ { size: 1, n: 4, tone: a }, { size: 1, text: −⅕, tone: muted } ] } ] }
+    body: |
+      **Discount trap:** First add 25%, then “20% off.” The price is exactly the same again.
+      The percentages refer to different base values.
+
   - kind: problem
     id: tilgung
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: debt, parts: [ { size: "{{r}}", text: "€{{r}}", tone: a }, { size: "{{s - r}}", tone: muted } ], total: "€{{s}}", braces: [ { from: 0, to: 0, label: 1 month } ] } ] }
     widget: numeric
     prompt: You borrow €{{s}} interest-free and repay €{{r}} a month. How many months does it take?
     params: { unit: months }
@@ -121,6 +139,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: fractions, items: [ { parts: 12, shaded: 1, label: 1 month } ], caption: €600 overdrawn · 12% a year }
     depth: 2
     widget: numeric
     prompt: You overdraw your account by €600 for one month at 12% interest per year. How much interest do you pay?
@@ -135,14 +156,17 @@ steps:
 
   - kind: explain
     id: ma-d1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: start, parts: [ { value: 45, label: interest, tone: bad }, { value: 55, label: repayment, tone: ok } ], text: instalment }, { label: middle, parts: [ { value: 25, tone: bad }, { value: 75, tone: ok } ], text: instalment }, { label: end, parts: [ { value: 2, tone: bad }, { value: 98, tone: ok } ], text: instalment } ], caption: the same instalment every month }
     depth: 2
-    body: With an **instalment loan** you pay the same rate every month. It contains interest and repayment. At first the interest share is large, at the end almost zero.
+    body: With an **instalment loan** you pay the same instalment every month. It contains interest and repayment. At first the interest share is large, at the end almost zero.
 
   - kind: problem
     id: ma-d2
     depth: 2
     widget: numeric
-    prompt: You owe €{{s}} at {{p}} % interest per year. How much interest builds up in one month?
+    prompt: You owe €{{s}} at {{p}}% interest per year. How much interest builds up in one month?
     params:
       unit: €
     answer:
@@ -154,7 +178,7 @@ steps:
     hints:
       - "Yearly interest: €{{s * p / 100}}."
       - Divided by 12.
-    explanation: "€{{s}} · {{p}} % : 12 = €{{s * p / 1200}}."
+    explanation: "€{{s}} · {{p}}% : 12 = €{{s * p / 1200}}."
     difficulty: 2
     variants:
       params:
@@ -168,7 +192,7 @@ steps:
     id: ma-d3
     depth: 2
     widget: numeric
-    prompt: Loan €2000, 6 % interest per year, €100 rate per month. How much of the first payment actually reduces the debt?
+    prompt: Loan €2000, 6% interest per year, €100 rate per month. How much of the first payment actually reduces the debt?
     params:
       unit: €
     answer:
@@ -178,13 +202,16 @@ steps:
         misconception: all-repayment
         text: Part of the payment is interest. Subtract it.
     hints:
-      - "Interest in month one: €2000 · 6 % : 12."
+      - "Interest in month one: €2000 · 6% : 12."
       - €100 − €10 = ?
     explanation: €10 is interest, €90 repayment. The debt falls to €1910.
     difficulty: 2
 
   - kind: problem
     id: x1
+    visual:
+      widget: figure
+      params: { scene: table, head: [ year, debt, repayment, interest ], rows: [ [ 1, €1000, €500, "?" ], [ 2, €500, €500, "?" ] ] }
     depth: 3
     widget: numeric
     prompt: "A €1000 loan at 10% is repaid in 2 years: each year you pay €500 plus the interest on the remaining debt. How much interest in total?"
@@ -201,7 +228,7 @@ steps:
     id: ma-x1
     depth: 3
     widget: numeric
-    prompt: A credit card debt grows at 18 % per year and you pay nothing. After about how many years has it doubled? Use the rule of 72.
+    prompt: A credit card debt grows at 18% per year and you pay nothing. After about how many years has it doubled? Use the rule of 72.
     params:
       unit: years
     answer:
@@ -214,9 +241,12 @@ steps:
 
   - kind: problem
     id: ma-x2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 12 ], y: [ 0, 1200 ], xLabel: months, yLabel: €, fns: [ { expr: 1200 - 100*x, label: debt } ], lines: [ { from: [ 0, 600 ], to: [ 12, 600 ], dashed: true, tone: b, label: avg €600 } ] }
     depth: 3
     widget: numeric
-    prompt: "Rule of thumb for loan costs: average debt · rate · time. €1200 is repaid over 12 months, on average you owe €600. At 1 % per month – roughly how much interest?"
+    prompt: "Rule of thumb for loan costs: average debt · rate · time. €1200 is repaid over 12 months, on average you owe €600. At 1% per month – roughly how much interest?"
     params:
       unit: €
     answer:
@@ -227,7 +257,7 @@ steps:
         misconception: full-debt
         text: You used the full debt. But it shrinks every month.
     hints:
-      - €600 · 1 % = €6 per month.
+      - €600 · 1% = €6 per month.
       - €6 · 12 = ?
     explanation: About €72. Repaying €100 a month plus interest on the rest gives exactly €78 – the rule of thumb comes close.
     difficulty: 3

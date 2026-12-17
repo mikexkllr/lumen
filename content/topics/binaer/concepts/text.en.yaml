@@ -45,18 +45,24 @@ steps:
 
   - kind: explain
     id: s1
+    visual:
+      widget: figure
+      params: { scene: table, rowHead: true, head: [ character, A, B, … ], rows: [ [ number, 65, 66, … ] ], caption: ASCII }
     body: |
       Computers only know numbers. So every character has a number – A is 65, B is 66, and so on. This table is called **ASCII**.
 
   - kind: problem
     id: nummer
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ A, B, C, D, E, …, Z ], pointers: [ { at: 0, label: 65 } ], caption: ASCII }
     widget: numeric
-    prompt: What number does the letter {{chr(k)}} have?
+    prompt: What number does the letter {{chr(k - 65)}} have?
     params: { placeholder: "Number" }
     answer: { value: "{{k}}" }
     hints:
       - A = 65. Keep counting through the alphabet.
-    explanation: "{{chr(k)}} is letter number {{k - 64}} – 64 + {{k - 64}} = {{k}}."
+    explanation: "{{chr(k - 65)}} is letter number {{k - 64}} – 64 + {{k - 64}} = {{k}}."
     variants:
       params: { k: "int[66,90]" }
       defaults: { k: 72 }
@@ -90,6 +96,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { parts: [ { size: 65, text: "“A”: 65" }, { size: 32, text: "?", tone: b } ], total: "“a”: 97" } ] }
     depth: 2
     widget: numeric
     prompt: The gap between “A” (65) and “a” (97) in ASCII is exactly one bit. What is the value of that bit?
@@ -104,33 +113,36 @@ steps:
     id: cs-d1
     depth: 2
     widget: bits
-    prompt: This is »A« (65). Turn it into a lowercase »a« – flip exactly one bit.
+    prompt: This is “A” (65). Turn it into a lowercase “a” – flip exactly one bit.
     params:
       bits: 8
       initial: "01000001"
     answer:
       value: 97
     hints:
-      - »a« is number 97. How far is that from 65?
+      - “a” is number 97. How far is that from 65?
       - The gap of 32 is exactly one bit.
     explanation: 65 + 32 = 97. In ASCII a single bit separates upper and lower case.
     difficulty: 2
 
   - kind: problem
     id: cs-d2
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ], marked: [ "{{d}}" ], pointers: [ { at: 0, label: 48 }, { at: "{{d}}", label: "?" } ], caption: ASCII }
     depth: 2
     widget: numeric
-    prompt: In ASCII the digit »0« has code 48. What code does the digit »{{d}}« have?
+    prompt: In ASCII the digit “0” has code 48. What code does the digit “{{d}}” have?
     answer:
       value: "{{48 + d}}"
     feedback:
       - when: numval(state.input) == d
         misconception: char-vs-number
-        text: The character »{{d}}« is not the number {{d}}. Its code starts at 48.
+        text: The character “{{d}}” is not the number {{d}}. Its code starts at 48.
     hints:
       - The digits come in order.
       - 48 + {{d}}.
-    explanation: »{{d}}« has code {{48 + d}}. Turning text into a number means subtracting 48.
+    explanation: “{{d}}” has code {{48 + d}}. Turning text into a number means subtracting 48.
     difficulty: 2
     variants:
       params:
@@ -140,14 +152,20 @@ steps:
 
   - kind: explain
     id: cs-d3
+    visual:
+      widget: figure
+      params: { scene: bars, unit: bytes, items: [ { label: A, value: 1 }, { label: ä, value: 2 }, { label: 中, value: 3 }, { label: 😀, value: 4 } ], caption: UTF-8 }
     depth: 2
     body: "**UTF-8** stores ASCII characters in 1 byte. Umlauts like ä need 2 bytes, most Chinese characters 3 and emojis 4."
 
   - kind: problem
     id: cs-d4
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ G, r, ü, ß, e ], caption: 5 characters – how many bytes? }
     depth: 2
     widget: numeric
-    prompt: How many bytes does the word »Grüße« take in UTF-8?
+    prompt: How many bytes does the word “Grüße” take in UTF-8?
     answer:
       value: 7
     feedback:
@@ -223,9 +241,12 @@ steps:
 
   - kind: problem
     id: cs-x2
+    visual:
+      widget: figure
+      params: { scene: table, rowHead: true, rows: [ [ meant, G, r, ü, ß, e ], [ shown, G, r, Ã¼, ÃŸ, e ] ] }
     depth: 3
     widget: choice
-    prompt: A web page shows »GrÃ¼ÃŸe« instead of »Grüße«. What happened?
+    prompt: A web page shows “GrÃ¼ÃŸe” instead of “Grüße”. What happened?
     params:
       options:
         - label: UTF-8 bytes were read as an old 8-bit encoding – each byte as its own character
@@ -237,7 +258,7 @@ steps:
     hints:
       - ü takes two bytes in UTF-8. How many characters do you see instead of ü?
       - Two characters per umlaut – so each byte was translated on its own.
-    explanation: ü is C3 BC. In Windows-1252, C3 is »Ã« and BC is »¼«. This garbled text is called mojibake.
+    explanation: ü is C3 BC. In Windows-1252, C3 is “Ã” and BC is “¼”. This garbled text is called mojibake.
     difficulty: 3
 
   - kind: problem

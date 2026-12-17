@@ -31,18 +31,21 @@ steps:
   - kind: problem
     id: wuerfelspiel
     widget: choice
-    prompt: You roll a die. On a 6 you win 5 €, otherwise you lose 1 €. What happens in the long run?
+    prompt: You roll a die. On a 6 you win €5, otherwise you lose €1. What happens in the long run?
     params:
       options:
         - { label: It roughly breaks even., correct: true }
-        - { label: I win on average., feedback: "Losing 1 € five times exactly cancels winning 5 € once." }
+        - { label: I win on average., feedback: "Losing €1 five times exactly cancels winning €5 once." }
         - { label: I lose on average., feedback: "Work through six rolls – one win, five losses." }
     hints:
       - Play six rounds in your head.
-    explanation: In 6 rounds, about +5 € and 5 · (−1 €). Together 0 €.
+    explanation: In 6 rounds, about +€5 and 5 · (−€1). Together €0.
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: table, head: [ roll, chance, win ], rows: [ [ "6", 1/6, +€5 ], [ 1 to 5, 5/6, −€1 ] ], rowHead: true, caption: E = 1/6 · €5 + 5/6 · (−€1) = €0 }
     body: |
       The **expected value** is the long-run average.
       Take each outcome times its probability – then add everything up.
@@ -69,30 +72,36 @@ steps:
 
   - kind: problem
     id: los
+    visual:
+      widget: figure
+      params: { scene: icons, items: [ { icon: 🎟️, n: 9, dim: true, label: 9 blanks }, { icon: 🎟️, n: 1, label: 1 prize, sub: "€{{g}}" } ] }
     widget: numeric
-    prompt: A ticket costs 2 €. Every tenth ticket wins {{g}} €. What is your gain per ticket on average? Minus means a loss.
+    prompt: A ticket costs €2. Every tenth ticket wins €{{g}}. What is your gain per ticket on average? Minus means a loss.
     params: { unit: "€" }
     answer: { value: "{{g / 10 - 2}}" }
     feedback:
       - when: "numval(state.input) == g / 10"
         misconception: ignore-stake
-        text: Now subtract the 2 € stake.
+        text: Now subtract the €2 stake.
     hints:
-      - "On average, a ticket brings in {{g}} € / 10 = {{g / 10}} €."
-    explanation: "{{g / 10}} € − 2 € = {{g / 10 - 2}} € per ticket."
+      - "On average, a ticket brings in €{{g}} / 10 = €{{g / 10}}."
+    explanation: "€{{g / 10}} − €2 = €{{g / 10 - 2}} per ticket."
     variants:
       params: { g: "choice[10,15,25,30]" }
       defaults: { g: 15 }
 
   - kind: problem
     id: gluecksrad
+    visual:
+      widget: figure
+      params: { scene: pie, slices: [ { value: 1, label: €8 }, { value: 3, label: €0, tone: muted } ] }
     widget: numeric
-    prompt: A prize wheel pays exactly 8 € with a 1/4 chance, otherwise nothing. What is the most one spin may cost for the game to be fair?
+    prompt: A prize wheel pays exactly €8 with a 1/4 chance, otherwise nothing. What is the most one spin may cost for the game to be fair?
     params: { unit: "€" }
     answer: { value: 2 }
     hints:
       - A fair price equals the expected value.
-    explanation: 1/4 · 8 € = 2 €. A higher stake would be unfair to you.
+    explanation: 1/4 · €8 = €2. A higher stake would be unfair to you.
 
   - kind: problem
     id: c1
@@ -126,6 +135,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: 50%, value: 10, text: +€10 }, { label: 30%, value: -5, text: −€5, tone: b }, { label: 20%, value: -20, text: −€20, tone: bad } ], caption: chance and win }
     depth: 2
     widget: numeric
     prompt: "A game: with 50% you win €10, with 30% you lose €5, with 20% you lose €20. What is the expected value in euros?"
@@ -142,7 +154,7 @@ steps:
     id: da-d1
     depth: 2
     widget: numeric
-    prompt: A game costs 1 €. On a 6 you get {{g}} €, otherwise nothing. What is your average profit per game? Minus means a loss.
+    prompt: A game costs €1. On a 6 you get €{{g}}, otherwise nothing. What is your average profit per game? Minus means a loss.
     params:
       unit: €
     answer:
@@ -150,11 +162,11 @@ steps:
     feedback:
       - when: numval(state.input) == g / 6
         misconception: forgot-stake
-        text: You still have to subtract the 1 € stake.
+        text: You still have to subtract the €1 stake.
     hints:
       - On average the game pays {{g}} · 1/6.
       - "Subtract the stake: {{g / 6}} − 1."
-    explanation: "{{g}}/6 − 1 = {{g / 6 - 1}} €. With a payout of 6 € the game would be exactly fair."
+    explanation: "{{g}}/6 − 1 = €{{g / 6 - 1}}. With a payout of €6 the game would be exactly fair."
     difficulty: 2
     variants:
       params:
@@ -177,6 +189,9 @@ steps:
 
   - kind: problem
     id: x1
+    visual:
+      widget: figure
+      params: { scene: table, head: [ heads on toss, chance, win ], rows: [ [ 1, 1/2, €2 ], [ 2, 1/4, €4 ], [ 3, 1/8, €8 ], [ …, …, … ] ] }
     depth: 3
     widget: choice
     prompt: "The St Petersburg game: a coin is tossed until heads comes. On the n-th toss you win €2ⁿ. What is the expected value?"

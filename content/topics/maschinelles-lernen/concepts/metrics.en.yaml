@@ -27,6 +27,9 @@ steps:
 
   - kind: problem
     id: quote
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { parts: [ { size: "{{n * p / 100}}", text: "{{n * p / 100}} right" }, { size: "{{n - n * p / 100}}", text: wrong, tone: muted } ], total: "{{n}} test cases" } ] }
     widget: numeric
     prompt: A model gets {{k}} of {{n}} test cases right. What is its accuracy?
     params: { unit: "%" }
@@ -35,12 +38,15 @@ steps:
       - Correct divided by all, times 100.
     explanation: "{{k}} ÷ {{n}} = {{p}}%."
     variants:
-      params: { n: "choice[50,200,400]", p: "choice[70,85,90,95]" }
+      params: { n: "choice[100,200,400]", p: "choice[70,85,90,95]" }
       derive: { k: "n * p / 100" }
       defaults: { n: 200, p: 90 }
 
   - kind: problem
     id: falle
+    visual:
+      widget: figure
+      params: { scene: dots, rows: 10, cols: 10, marked: 1, caption: 1 fraud among 100 payments }
     widget: choice
     prompt: Only 1% of all payments are fraud. A model simply always says “no fraud”. How good is it?
     params:
@@ -53,11 +59,17 @@ steps:
 
   - kind: explain
     id: s3
+    visual:
+      widget: figure
+      params: { scene: venn, sets: [ { label: real cases }, { label: alarms, tone: b } ], regions: [ { in: [ 0 ], label: missed }, { in: [ 0, 1 ], label: hits }, { in: [ 1 ], label: "false" } ] }
     body: |
       So you also measure: How many **real cases** does the model find (recall)? And how many of its **alarms** are right (precision)? A good detector needs both.
 
   - kind: problem
     id: gefunden
+    visual:
+      widget: figure
+      params: { scene: pie, ring: true, center: "{{n}} cases", slices: [ { value: "{{n * p / 100}}", label: "found: {{n * p / 100}}" }, { value: "{{n - n * p / 100}}", label: missed, tone: muted } ] }
     widget: numeric
     prompt: Of {{n}} real fraud cases, the model finds {{k}}. What share is found?
     params: { unit: "%" }
@@ -72,6 +84,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: venn, sets: [ { label: "real cases: 40" }, { label: "alarms: 50", tone: b } ], regions: [ { in: [ 0, 1 ], label: 30 } ] }
     depth: 2
     widget: numeric
     prompt: A model reports 50 fraud cases, 30 of them real. In total there were 40 real cases. What is the **precision** of its alarms in percent?
@@ -86,9 +101,12 @@ steps:
 
   - kind: problem
     id: la-d1
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: r, label: "10,000 payments" }, { id: b, label: fraud, tone: bad }, { id: e, label: genuine, tone: e }, { id: ba, label: alarm }, { id: bn, label: no alarm, tone: muted }, { id: ea, label: alarm }, { id: en, label: no alarm, tone: muted } ], edges: [ { from: r, to: b, label: 1% }, { from: r, to: e, label: 99% }, { from: b, to: ba, label: 90% }, { from: b, to: bn }, { from: e, to: ea, label: 5% }, { from: e, to: en } ], caption: "share of real fraud among all alarms: ?" }
     depth: 2
     widget: numeric
-    prompt: Of 10,000 payments, 1 % are fraud. A model catches 90 % of them. On genuine payments it raises a false alarm 5 % of the time. What percentage of its alarms are real fraud? To one decimal.
+    prompt: Of 10,000 payments, 1% are fraud. A model catches 90% of them. On genuine payments it raises a false alarm 5% of the time. What percentage of its alarms are real fraud? To one decimal.
     answer:
       value: 15.4
       tolerance: 0.2
@@ -97,13 +115,16 @@ steps:
         misconception: recall-vs-precision
         text: That is the recall. We want how many **alarms** are right.
     hints:
-      - "True hits: 90 % of 100 = 90. False alarms: 5 % of 9900 = 495."
+      - "True hits: 90% of 100 = 90. False alarms: 5% of 9900 = 495."
       - 90 / (90 + 495) = ?
-    explanation: 90 / 585 ≈ 15.4 %. Because fraud is rare, false alarms outnumber real hits even for a good model. The base rate matters.
+    explanation: 90 / 585 ≈ 15.4%. Because fraud is rare, false alarms outnumber real hits even for a good model. The base rate matters.
     difficulty: 2
 
   - kind: problem
     id: la-d2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 10 ], y: [ 0, 1.25 ], xLabel: model score, grid: false, fns: [ { expr: exp(-((x - 3)**2) / 2), label: genuine, tone: e }, { expr: 0.6 * exp(-((x - 7)**2) / 2), label: fraud, tone: bad } ], lines: [ { from: [ 5, 0 ], to: [ 5, 1.15 ], dashed: true, label: threshold }, { from: [ 5, 1.15 ], to: [ 6.5, 1.15 ], arrow: true, label: higher } ] }
     depth: 2
     widget: choice
     prompt: The model now waits for a higher score before it sounds the alarm. What usually happens?
@@ -158,11 +179,11 @@ steps:
     prompt: A model has an AUC of 0.9. What does that mean?
     params:
       options:
-        - label: A random fraud case gets a higher score than a random genuine payment with 90 % probability.
+        - label: A random fraud case gets a higher score than a random genuine payment with 90% probability.
           correct: true
-        - label: 90 % of all predictions are right.
+        - label: 90% of all predictions are right.
           feedback: That would be accuracy – which depends on the chosen threshold.
-        - label: 90 % of alarms are real.
+        - label: 90% of alarms are real.
           feedback: That would be precision at one particular threshold.
     hints:
       - The AUC rates the ordering of scores, not one single threshold.

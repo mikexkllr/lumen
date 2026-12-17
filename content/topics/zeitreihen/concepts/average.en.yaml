@@ -42,6 +42,9 @@ steps:
 
   - kind: explain
     id: s1
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 13 ], y: [ 0, 10 ], numbers: false, grid: false, xLabel: days, points: [ { x: 1, y: 4.5, tone: muted }, { x: 2, y: 1.9, tone: muted }, { x: 3, y: 4.3, tone: muted }, { x: 4, y: 3.3, tone: muted }, { x: 5, y: 6.5, tone: muted }, { x: 6, y: 4, tone: muted }, { x: 7, y: 6.5, tone: muted }, { x: 8, y: 4.5, tone: muted }, { x: 9, y: 7.8, tone: muted }, { x: 10, y: 6.4, tone: muted }, { x: 11, y: 8.8, tone: muted }, { x: 12, y: 6.9, tone: muted } ], lines: [ { from: [ 4, 3.5 ], to: [ 5, 4 ], tone: accent }, { from: [ 5, 4 ], to: [ 6, 4.53 ], tone: accent }, { from: [ 6, 4.53 ], to: [ 7, 5.08 ], tone: accent }, { from: [ 7, 5.08 ], to: [ 8, 5.38 ], tone: accent }, { from: [ 8, 5.38 ], to: [ 9, 5.7 ], tone: accent }, { from: [ 9, 5.7 ], to: [ 10, 6.3 ], tone: accent }, { from: [ 10, 6.3 ], to: [ 11, 6.88 ], tone: accent }, { from: [ 11, 6.88 ], to: [ 12, 7.48 ], tone: accent } ], caption: "dots: daily values · line: average of the last 4 days" }
     body: |
       A **moving average** always averages the last few values. It smooths random spikes and makes the course visible – this is how infection numbers are averaged over 7 days, for example.
 
@@ -63,7 +66,7 @@ steps:
   - kind: problem
     id: geglaettet
     widget: chart
-    body: "Daily values: 4, 8, 6, 10, 8. The 3-day average from day 3 is 6, 8, 8."
+    body: "Daily values: 4, 8, 6, 10, 8. The 3-day average takes each day together with the two days before it."
     prompt: Set the smoothed values for days 3 to 5.
     params:
       labels: [Day 3, Day 4, Day 5]
@@ -73,8 +76,9 @@ steps:
       max: 12
     answer: { values: [6, 8, 8] }
     hints:
-      - It is already in the text – copy the values.
-    explanation: The smoothed series fluctuates far less than the raw values.
+      - "Day 3: (4 + 8 + 6) ÷ 3."
+      - "Day 4: (8 + 6 + 10) ÷ 3."
+    explanation: "(4 + 8 + 6) ÷ 3 = 6, (8 + 6 + 10) ÷ 3 = 8, (6 + 10 + 8) ÷ 3 = 8. The smoothed series fluctuates far less than the raw values."
 
   - kind: problem
     id: verzoegerung
@@ -90,6 +94,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0.5, 6.5 ], y: [ 0, 12 ], xLabel: measurement, points: [ { x: 1, y: 4, label: "4" }, { x: 2, y: 10, label: "10" }, { x: 3, y: 4, label: "4" }, { x: 4, y: 10, label: "10" }, { x: 5, y: 4, label: "4" }, { x: 6, y: 10, label: "10" } ], lines: [ { from: [ 1, 4 ], to: [ 2, 10 ], tone: muted }, { from: [ 2, 10 ], to: [ 3, 4 ], tone: muted }, { from: [ 3, 4 ], to: [ 4, 10 ], tone: muted }, { from: [ 4, 10 ], to: [ 5, 4 ], tone: muted }, { from: [ 5, 4 ], to: [ 6, 10 ], tone: muted } ] }
     depth: 2
     widget: numeric
     prompt: "Values: 4, 10, 4, 10, 4, 10. What is every moving average over **two** values?"
@@ -126,6 +133,9 @@ steps:
 
   - kind: problem
     id: da-d2
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ old, old, old, old, old, old, new ], marked: [ 6 ], pointers: [ { at: 6, label: today } ], caption: the 7-day window on the day of the jump }
     depth: 2
     widget: choice
     prompt: A curve shows the average of the last 7 days. From today a number suddenly rises sharply. When does the curve show the full jump?
@@ -133,13 +143,13 @@ steps:
       options:
         - label: Only after 7 days – on average it lags 3 days behind
           correct: true
-        - label: Today makes up only 1/7 of the average.
-          feedback: Heute macht nur 1/7 des Schnitts aus.
-        - label: After a week only new values are in the window.
-          feedback: Nach einer Woche sind nur noch neue Werte im Fenster.
+        - label: "Immediately"
+          feedback: "Today makes up only 1/7 of the average."
+        - label: "Never"
+          feedback: "After a week only new values are in the window."
     hints:
       - How many new values are in the window after one day?
-      - The window is fully »new« only after 7 days.
+      - The window is fully “new” only after 7 days.
     explanation: A trailing average smooths and delays at the same time. A centred average (3 days before, 3 after) has no delay – but needs future data.
     difficulty: 2
 
@@ -163,6 +173,9 @@ steps:
 
   - kind: problem
     id: da-x1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: k = 0, value: 0.5, text: "0.5" }, { label: k = 1, value: 0.25, text: "0.25" }, { label: k = 2, value: 0.125, text: "0.125" }, { label: k = 3, value: 0.0625, text: "?", tone: b } ], caption: weights when smoothing with α = 0.5 }
     depth: 3
     widget: numeric
     prompt: "In exponential smoothing with α = 0.5 the newest value gets weight 0.5, the one before 0.25, and so on: α · (1 − α)^k. What weight does the value from 3 steps ago (k = 3) get?"
@@ -184,10 +197,10 @@ steps:
       options:
         - label: 12 – then each month is in it exactly once
           correct: true
-        - label: Three months only smooth short spikes.
-          feedback: Drei Monate glätten nur kurze Zacken.
-        - label: Seven fits weekdays, not months.
-          feedback: Sieben passt zu Wochentagen, nicht zu Monaten.
+        - label: "3"
+          feedback: "Three months only smooth short spikes."
+        - label: "7"
+          feedback: "Seven fits weekdays, not months."
     hints:
       - How long is one season cycle in monthly data?
       - Every window should contain each month equally often.

@@ -108,6 +108,9 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 8 ], y: [ 0, 7 ], points: [ { x: 1, y: 2.3 }, { x: 2, y: 2.2 }, { x: 3, y: 3.4 }, { x: 4, y: 3.2 }, { x: 5, y: 3.6 }, { x: 6, y: 5.1 }, { x: 7, y: 5.4 } ], fns: [ { expr: 0.5*x + 1.5, label: trend, tone: b } ], lines: [ { from: [ 5, 4 ], to: [ 6, 4 ], dashed: true }, { from: [ 6, 4 ], to: [ 6, 4.5 ], dashed: true, label: slope } ] }
     body: |
       A **trend line** sums up a scatter plot. Its slope says how much y grows on average when x grows by 1.
       It is only rough – individual points deviate.
@@ -115,18 +118,21 @@ steps:
   - kind: problem
     id: vorhersage
     widget: numeric
-    prompt: "Trend: price = {{m}} € · area in m² + {{b}} €. What is the estimated price for {{a}} m²?"
+    prompt: "Trend: price = €{{m}} · area in m² + €{{b}}. What is the estimated price for {{a}} m²?"
     params: { unit: "€" }
     answer: { value: "{{m * a + b}}" }
     hints:
       - "{{m}} · {{a}} + {{b}}."
-    explanation: "{{m * a}} + {{b}} = {{m * a + b}} €."
+    explanation: "{{m * a}} + {{b}} = €{{m * a + b}}."
     variants:
       params: { m: "choice[10,12,15]", b: "choice[100,200]", a: "choice[30,50,80]" }
       defaults: { m: 12, b: 200, a: 50 }
 
   - kind: problem
     id: grenzen
+    visual:
+      widget: figure
+      params: { scene: scale, min: 0, max: 45, step: 5, unit: years, ranges: [ { from: 0, to: 14, label: "data: children", tone: a } ], marks: [ { at: 40, label: "?", tone: b } ] }
     widget: choice
     prompt: A trend line for children's heights rises 6 cm per year. What does it say about 40-year-olds?
     params:
@@ -207,11 +213,14 @@ steps:
       value: 3
     hints:
       - That is the slope.
-    explanation: 3 thousand € per thousand of advertising. The 20 is the revenue with no advertising at all.
+    explanation: €3 thousand per thousand of advertising. The 20 is the revenue with no advertising at all.
     difficulty: 2
 
   - kind: problem
     id: da-d1
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 4 ], y: [ 0, 8 ], points: [ { x: 1, y: 2 }, { x: 2, y: 3 }, { x: 3, y: 7 }, { x: 2, y: 4, label: mean, tone: b } ] }
     depth: 2
     widget: numeric
     prompt: "Three points: (1, 2), (2, 3), (3, 7). The means are x = 2 and y = 4. The slope of the best line is Σ(Δx · Δy) ÷ Σ(Δx²). What is it?"
@@ -225,6 +234,9 @@ steps:
 
   - kind: problem
     id: da-d2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ -1, 4 ], y: [ -2, 8 ], points: [ { x: 2, y: 4, label: (2 | 4) } ], lines: [ { from: [ 2, 4 ], to: [ 3, 4 ], dashed: true }, { from: [ 3, 4 ], to: [ 3, 6.5 ], dashed: true, label: "+2.5" } ] }
     depth: 2
     widget: numeric
     prompt: The best line always passes through the point of means (2, 4). Its slope is 2.5. Where does it cross the y-axis?
@@ -275,19 +287,19 @@ steps:
     id: da-x2
     depth: 3
     widget: choice
-    prompt: You fit the best line once for »y from x« and once for »x from y«. Are they the same line?
+    prompt: You fit the best line once for “y from x” and once for “x from y”. Are they the same line?
     params:
       options:
         - label: No – unless all points lie exactly on a line
           correct: true
-        - label: The first minimises vertical distances, the second horizontal ones.
-          feedback: Die erste macht senkrechte Abstände klein, die zweite waagrechte.
-        - label: They still differ then.
-          feedback: Auch dann unterscheiden sie sich.
+        - label: "Yes, a line is a line"
+          feedback: "The first minimises vertical distances, the second horizontal ones."
+        - label: "Yes, if r is positive"
+          feedback: "They still differ then."
     hints:
       - Which distances are squared in each case?
       - Vertical and horizontal distances are different.
-    explanation: Only at r = ±1 do they coincide. Otherwise the »x from y« line is steeper. The line with slope s_y ÷ s_x lies right between them – regression to the mean in both directions.
+    explanation: Only at r = ±1 do they coincide. Otherwise the “x from y” line is steeper. The line with slope s_y ÷ s_x lies right between them – regression to the mean in both directions.
     difficulty: 3
 
 srs:

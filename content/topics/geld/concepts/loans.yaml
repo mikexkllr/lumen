@@ -33,6 +33,9 @@ steps:
 
   - kind: problem
     id: raten
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: sofort, parts: [ { size: "{{p}}", text: "{{p}} €", tone: a } ] }, { label: Raten, parts: [ { size: "{{r}}", n: "{{n}}", tone: b } ], total: "{{n}} × {{r}} €" } ] }
     widget: numeric
     prompt: Ein Gerät kostet {{p}} € – oder {{n}} Raten zu {{r}} €. Wie viel zahlst du mit Raten mehr?
     params: { unit: "€" }
@@ -51,12 +54,18 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: graph, directed: true, nodes: [ { id: z, label: Zinsen, icon: 💶, x: 0, y: 25 }, { id: g, label: alle Gebühren, icon: 🧾, x: 0, y: 75 }, { id: e, label: effektiver Jahreszins, tone: a, x: 100, y: 50 } ], edges: [ { from: z, to: e }, { from: g, to: e } ], caption: die wahren Kosten – vergleichbar }
     body: |
       Der **effektive Jahreszins** zeigt die wahren Kosten eines Kredits – mit allen Gebühren.
       Nur er macht Angebote vergleichbar.
 
   - kind: problem
     id: vergleich
+    visual:
+      widget: figure
+      params: { scene: table, head: [ "", A, B ], rows: [ [ Zins, 0 %, 6 % effektiv ], [ Gebühr, 99 €, – ] ], rowHead: true }
     widget: choice
     prompt: Du leihst 1000 € für ein Jahr. Was ist billiger?
     params:
@@ -68,14 +77,11 @@ steps:
       - Wie viel Euro kostet jedes Angebot?
     explanation: B kostet rund 60 €, A kostet 99 €.
 
-  - kind: explain
-    id: s4
-    body: |
-      **Rabatt-Falle:** Erst plus 25 %, dann »20 % Rabatt«. Der Preis ist wieder genau gleich.
-      Die Prozente beziehen sich auf verschiedene Grundwerte.
-
   - kind: problem
     id: rabatt
+    visual:
+      widget: figure
+      params: { scene: nodes, nodes: [ { id: a, label: "{{p}} €" }, { id: b, label: "?" }, { id: c, label: "?" } ], edges: [ { from: a, to: b, label: +25 % }, { from: b, to: c, label: −20 % } ] }
     widget: numeric
     prompt: Ein Shop erhöht {{p}} € um 25 % und gibt dann 20 % Rabatt. Was kostet es jetzt?
     params: { unit: "€" }
@@ -91,8 +97,20 @@ steps:
       params: { p: "choice[40,80,120,200]" }
       defaults: { p: 80 }
 
+  - kind: explain
+    id: s4
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: Preis, parts: [ { size: 1, n: 4, tone: a } ] }, { label: +25 %, parts: [ { size: 1, n: 4, tone: a }, { size: 1, text: +¼, tone: b } ] }, { label: −20 %, parts: [ { size: 1, n: 4, tone: a }, { size: 1, text: −⅕, tone: muted } ] } ] }
+    body: |
+      **Rabatt-Falle:** Erst plus 25 %, dann »20 % Rabatt«. Der Preis ist wieder genau gleich.
+      Die Prozente beziehen sich auf verschiedene Grundwerte.
+
   - kind: problem
     id: tilgung
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: Schuld, parts: [ { size: "{{r}}", text: "{{r}} €", tone: a }, { size: "{{s - r}}", tone: muted } ], total: "{{s}} €", braces: [ { from: 0, to: 0, label: 1 Monat } ] } ] }
     widget: numeric
     prompt: Du leihst dir {{s}} € ohne Zinsen und zahlst {{r}} € im Monat zurück. Wie viele Monate dauert es?
     params: { unit: Monate }
@@ -121,6 +139,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: fractions, items: [ { parts: 12, shaded: 1, label: 1 Monat } ], caption: 600 € im Minus · 12 % pro Jahr }
     depth: 2
     widget: numeric
     prompt: Du überziehst dein Konto einen Monat um 600 € bei 12 % Zinsen pro Jahr. Wie viel Zinsen zahlst du?
@@ -135,6 +156,9 @@ steps:
 
   - kind: explain
     id: ma-d1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: Anfang, parts: [ { value: 45, label: Zinsen, tone: bad }, { value: 55, label: Tilgung, tone: ok } ], text: Rate }, { label: Mitte, parts: [ { value: 25, tone: bad }, { value: 75, tone: ok } ], text: Rate }, { label: Ende, parts: [ { value: 2, tone: bad }, { value: 98, tone: ok } ], text: Rate } ], caption: jeden Monat dieselbe Rate }
     depth: 2
     body: Bei einem **Ratenkredit** zahlst du jeden Monat dieselbe Rate. Darin stecken Zinsen und Tilgung. Am Anfang ist der Zinsanteil groß, am Ende fast null.
 
@@ -185,6 +209,9 @@ steps:
 
   - kind: problem
     id: x1
+    visual:
+      widget: figure
+      params: { scene: table, head: [ Jahr, Schuld, Tilgung, Zinsen ], rows: [ [ 1, 1000 €, 500 €, "?" ], [ 2, 500 €, 500 €, "?" ] ] }
     depth: 3
     widget: numeric
     prompt: "Ein Kredit von 1000 € zu 10 % wird in 2 Jahren getilgt: Jedes Jahr zahlst du 500 € plus die Zinsen auf die Restschuld. Wie viel Zinsen insgesamt?"
@@ -214,6 +241,9 @@ steps:
 
   - kind: problem
     id: ma-x2
+    visual:
+      widget: figure
+      params: { scene: plot, x: [ 0, 12 ], y: [ 0, 1200 ], xLabel: Monate, yLabel: €, fns: [ { expr: 1200 - 100*x, label: Schuld } ], lines: [ { from: [ 0, 600 ], to: [ 12, 600 ], dashed: true, tone: b, label: Ø 600 € } ] }
     depth: 3
     widget: numeric
     prompt: "Faustregel für Kreditkosten: Durchschnittsschuld · Zins · Zeit. 1200 € werden in 12 Monaten getilgt, im Schnitt schuldest du 600 €. Bei 1 % pro Monat – etwa wie viel Zinsen?"

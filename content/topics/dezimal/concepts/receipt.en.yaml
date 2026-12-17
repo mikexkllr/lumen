@@ -19,42 +19,51 @@ steps:
         layout: flow
         cards:
           - icon: 🍞
-            front: "Bread: 2.95 €"
-            back: Roughly 3 € – that keeps it simple.
+            front: "Bread: €2.95"
+            back: Roughly €3 – that keeps it simple.
           - icon: 🧀
-            front: "Cheese: 4.10 €"
-            back: Roughly 4 € – together you are at 7 €.
+            front: "Cheese: €4.10"
+            back: Roughly €4 – together you are at €7.
           - icon: 🍓
-            front: "Strawberries: 3.89 €"
-            back: Roughly 4 € – now it is about 11 €.
+            front: "Strawberries: €3.89"
+            back: Roughly €4 – now it is about €11.
           - icon: 💶
-            front: Is 20 € enough?
-            back: "Easily: the estimate says 11 €, the exact total is 10.94 €."
+            front: Is €20 enough?
+            back: "Easily: the estimate says €11, the exact total is €10.94."
 
   - kind: problem
     id: summe
+    visual:
+      widget: figure
+      params: { scene: table, rowHead: true, head: [ Receipt, € ], rows: [ [ 🍞 Bread, 2.49 ], [ 🧀 Cheese, 3.79 ], [ 🥛 Milk, 1.19 ], [ Total, "?" ] ] }
     widget: numeric
-    prompt: Bread 2.49 €, cheese 3.79 €, milk 1.19 €. What is the total?
+    prompt: Bread €2.49, cheese €3.79, milk €1.19. What is the total?
     params: { unit: "€" }
     answer: { value: 7.47 }
     hints:
       - Add the euros first, then the cents.
-    explanation: 2.49 + 3.79 + 1.19 = 7.47 €.
+    explanation: 2.49 + 3.79 + 1.19 = €7.47.
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: table, head: [ "", exact, rough ], rows: [ [ 🍞, €2.49, €2 ], [ 🧀, €3.79, €4 ], [ 🥛, €1.19, €1 ], [ Σ, €7.47, ≈ €7 ] ], rowHead: true, markedCols: [ 2 ] }
     body: |
       **Estimating:** Round each amount roughly and add in your head. The result is not exact, but big mistakes show up right away.
 
   - kind: problem
     id: ueberschlag
+    visual:
+      widget: figure
+      params: { scene: scale, min: 0, max: 10, step: 1, unit: €, marks: [ { at: "{{a / 100}}", label: "{{a / 100}}" }, { at: "{{b / 100}}", label: "{{b / 100}}", tone: b }, { at: "{{c / 100}}", label: "{{c / 100}}", tone: c } ] }
     widget: numeric
-    prompt: Estimate. About how much is {{a / 100}} € + {{b / 100}} € + {{c / 100}} €?
+    prompt: Estimate. About how much is €{{a / 100}} + €{{b / 100}} + €{{c / 100}}?
     params: { unit: "€" }
     answer: { value: "{{round(a / 100) + round(b / 100) + round(c / 100)}}", tolerance: 1.5 }
     hints:
       - Round each amount to whole euros.
-    explanation: "About {{round(a / 100) + round(b / 100) + round(c / 100)}} €. The exact total is {{(a + b + c) / 100}} €."
+    explanation: "About €{{round(a / 100) + round(b / 100) + round(c / 100)}}. The exact total is €{{(a + b + c) / 100}}."
     variants:
       params: { a: "int[105,995]", b: "int[105,995]", c: "int[105,995]" }
       defaults: { a: 389, b: 512, c: 149 }
@@ -62,27 +71,33 @@ steps:
   - kind: problem
     id: rest
     widget: numberline
-    prompt: You pay 7.50 € with a 10 € bill. Mark your change.
+    prompt: You pay €7.50 with a €10 bill. Mark your change.
     params: { min: 0, max: 5, ticks: 2, labels: decimals }
     answer: { value: 2.5 }
     hints:
       - From 7.50 up to 10.
-    explanation: 10 − 7.50 = 2.50 €.
+    explanation: 10 − 7.50 = €2.50.
 
   - kind: problem
     id: stimmt
+    visual:
+      widget: figure
+      params: { scene: icons, sep: →, items: [ { icon: 🛍️, n: 4, label: about €3 each }, { icon: 🧾, label: €21.47 } ] }
     widget: choice
-    prompt: Four items cost about 3 € each. The register shows 21.47 €. Is that right?
+    prompt: Four items cost about €3 each. The register shows €21.47. Is that right?
     params:
       options:
-        - { label: "No, about 12 € would be right.", correct: true }
-        - { label: Yes, feedback: "4 · 3 € is 12 €. 21.47 € is far too much." }
+        - { label: "No, about €12 would be right.", correct: true }
+        - { label: Yes, feedback: "4 · €3 is €12. €21.47 is far too much." }
     hints:
       - 4 · 3.
     explanation: The estimate shows right away that something was charged twice.
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: icons, sep: +, items: [ { icon: 🏷️, n: 3, label: €3.98 each }, { icon: 🏷️, n: 2, label: €1.49 each } ] }
     depth: 2
     widget: numeric
     prompt: Three items at €3.98 each and two at €1.49 each. What does it all cost exactly?
@@ -97,6 +112,9 @@ steps:
 
   - kind: problem
     id: ma-d1
+    visual:
+      widget: figure
+      params: { scene: nodes, nodes: [ { id: pay, label: €50, icon: 💶 }, { id: bill, label: "−€{{a / 100}}", icon: 🧾 }, { id: back, label: "?", sub: change, icon: 🪙 } ] }
     depth: 2
     widget: numeric
     prompt: You pay €{{a / 100}} with a €50 note. How much change do you get?
@@ -137,6 +155,9 @@ steps:
 
   - kind: problem
     id: ma-d3
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ "4.95", "7.10", "2.99", "9.89", "1.05" ], caption: prices in € }
     depth: 2
     widget: estimate
     prompt: "Quick guess: what do these cost in all? €4.95 + €7.10 + €2.99 + €9.89 + €1.05"
@@ -152,6 +173,9 @@ steps:
 
   - kind: problem
     id: x1
+    visual:
+      widget: figure
+      params: { scene: icons, sep: vs, items: [ { icon: 📦, label: 500 g, sub: €2.79 }, { icon: 📦, label: 750 g, sub: €3.99 } ] }
     depth: 3
     widget: choice
     prompt: 500 g cost €2.79, the 750 g pack €3.99. Which is cheaper per kilo?
@@ -170,9 +194,12 @@ steps:
 
   - kind: problem
     id: ma-x1
+    visual:
+      widget: figure
+      params: { scene: icons, sep: +, items: [ { icon: 🥛, n: 2, label: paid }, { icon: 🥛, n: 1, label: free, dim: true } ] }
     depth: 3
     widget: numeric
-    prompt: "»3 for 2«: you take three yoghurts and pay for two. What discount is that in percent? To one decimal."
+    prompt: "“3 for 2”: you take three yoghurts and pay for two. What discount is that in percent? To one decimal."
     params:
       unit: "%"
     answer:
@@ -185,11 +212,14 @@ steps:
     hints:
       - How many of three yoghurts are free?
       - 1/3 as a percentage.
-    explanation: "One of three is free: 1/3 ≈ 33.3 % off."
+    explanation: "One of three is free: 1/3 ≈ 33.3% off."
     difficulty: 3
 
   - kind: explain
     id: ma-x2
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ · 1, · 3, · 1, · 3, · 1, · 3, …, · 1 ], marked: [ 7 ], pointers: [ { at: 7, label: check digit } ], caption: total divisible by 10 }
     depth: 3
     body: Barcodes contain a **check digit**. In an EAN code the digits are multiplied by 1 and 3 in turn. The total, including the check digit, must be divisible by 10.
 

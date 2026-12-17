@@ -11,7 +11,7 @@ steps:
     id: intro-hook
     intro: true
     title: How a search engine thinks
-    body: Every web search is a little logic program. The switches say whether a page contains "cat" or "dog". Flip them and switch the gate between **AND** and OR. When does the page count as a hit?
+    body: Every web search is a little logic program. The switches say whether a page contains “cat” or “dog”. Flip them and switch the gate between **AND** and OR. When does the page count as a hit?
     visual:
       widget: gates
       interactive: true
@@ -38,7 +38,7 @@ steps:
   - kind: problem
     id: und
     widget: venn
-    prompt: You search for "recipe AND vegan". Which pages do you get? Shade the area.
+    prompt: You search for “recipe AND vegan”. Which pages do you get? Shade the area.
     params: { sets: [Recipe, vegan] }
     answer: { regions: [AB] }
     hints:
@@ -48,7 +48,7 @@ steps:
   - kind: problem
     id: oder
     widget: venn
-    prompt: Now "cat OR dog". Shade all the hits.
+    prompt: Now “cat OR dog”. Shade all the hits.
     params: { sets: [Cat, Dog] }
     answer: { regions: [A, B, AB] }
     hints:
@@ -57,13 +57,16 @@ steps:
 
   - kind: explain
     id: s3
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: cat, value: 5, text: 1 term, tone: muted }, { label: cat AND dog, value: 1.5, text: fewer, tone: a }, { label: cat NOT dog, value: 3.5, text: without dog, tone: c }, { label: cat OR dog, value: 8, text: more, tone: b } ], caption: hits of a search }
     body: |
       **Search engines** and databases work with sets. **AND** shrinks the hits, **OR** grows them, **NOT** cuts something out.
 
   - kind: problem
     id: nicht
     widget: venn
-    prompt: '"Jaguar NOT car" – you want the animal. Shade the hits.'
+    prompt: '“Jaguar NOT car” – you want the animal. Shade the hits.'
     params: { sets: [Jaguar, Car] }
     answer: { regions: [A] }
     hints:
@@ -73,7 +76,7 @@ steps:
   - kind: problem
     id: intro-c1
     widget: gates
-    prompt: The lamp should show the hits for "cat NOT dog". Choose the right gate.
+    prompt: The lamp should show the hits for “cat NOT dog”. Choose the right gate.
     params:
       inputs:
         - id: K
@@ -100,9 +103,9 @@ steps:
     check:
       predicate: table('Q') == [0, 0, 1, 0]
     hints:
-      - A page is only a hit if "cat" appears and "dog" is missing.
+      - A page is only a hit if “cat” appears and “dog” is missing.
       - "Both must hold at once: choose AND."
-    explanation: '"Cat NOT dog" means: cat AND not dog. The lamp is on only when K is on and H is off.'
+    explanation: '“Cat NOT dog” means: cat AND not dog. The lamp is on only when K is on and H is off.'
 
   - kind: problem
     id: d1
@@ -126,7 +129,7 @@ steps:
     id: la-d1
     depth: 2
     widget: venn
-    prompt: You search for "recipe AND (vegan OR quick)". Shade all hits.
+    prompt: You search for “recipe AND (vegan OR quick)”. Shade all hits.
     params:
       sets:
         - Recipe
@@ -149,9 +152,12 @@ steps:
 
   - kind: problem
     id: la-d2
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: "cat: 800", parts: [ { size: 600, text: "?" }, { size: 200, text: 200, tone: c } ] }, { label: "dog: 600", parts: [ { size: 600, tone: muted }, { size: 200, text: 200, tone: c }, { size: 400, tone: b } ] } ] }
     depth: 2
     widget: numeric
-    prompt: A search for "cat" finds 800 pages, "dog" finds 600. 200 pages contain both. How many hits does "cat NOT dog" give?
+    prompt: A search for “cat” finds 800 pages, “dog” finds 600. 200 pages contain both. How many hits does “cat NOT dog” give?
     answer:
       value: 600
     feedback:
@@ -160,11 +166,11 @@ steps:
         text: Those are the pages with both – exactly the ones that are removed.
       - when: numval(state.input) == 1200
         misconception: or-instead
-        text: That would be "cat OR dog".
+        text: That would be “cat OR dog”.
     hints:
       - NOT cuts the dog circle out of the cat circle.
       - Compute 800 − 200.
-    explanation: 800 − 200 = 600. "A NOT B" is the difference A ∖ B.
+    explanation: 800 − 200 = 600. “A NOT B” is the difference A ∖ B.
     difficulty: 2
 
   - kind: problem
@@ -187,9 +193,12 @@ steps:
 
   - kind: problem
     id: la-x1
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { parts: [ { size: 5, text: cat }, { size: 5, text: NOT cat, tone: muted } ] }, { parts: [ { size: 3.5, text: NOT dog, tone: muted }, { size: 3, text: dog, tone: b }, { size: 3.5, text: NOT dog, tone: muted } ] } ] }
     depth: 3
     widget: choice
-    prompt: Which search gives exactly the same hits as "NOT (cat OR dog)"?
+    prompt: Which search gives exactly the same hits as “NOT (cat OR dog)”?
     params:
       options:
         - label: NOT cat AND NOT dog
@@ -199,7 +208,7 @@ steps:
         - label: cat AND dog
           feedback: That is nearly the opposite.
     hints:
-      - '"Not (A or B)" means: neither A nor B.'
+      - '“Not (A or B)” means: neither A nor B.'
       - When you negate, AND and OR swap places.
     explanation: "This is one of De Morgan's laws: ¬(A ∨ B) = ¬A ∧ ¬B. In the Venn diagram it is the region outside both circles."
     difficulty: 3

@@ -19,17 +19,20 @@ steps:
         layout: grid
         cards:
           - icon: 🍝
-            front: 500 g for 2 € or 1 kg for 3.50 €?
-            back: "The kilo: 3.50 € instead of 4 € per kilogram."
+            front: 500 g for €2 or 1 kg for €3.50?
+            back: "The kilo: €3.50 instead of €4 per kilogram."
           - icon: 🥚
-            front: 6 eggs for 1.80 € or 10 for 2.90 €?
+            front: 6 eggs for €1.80 or 10 for €2.90?
             back: "The pack of 10, but only just: 29 instead of 30 cents per egg."
           - icon: 🥤
-            front: 0.33 L for 0.99 € or 1.5 L for 1.99 €?
-            back: "The bottle: about 1.33 € instead of 3 € per litre."
+            front: 0.33 L for €0.99 or 1.5 L for €1.99?
+            back: "The bottle: about €1.33 instead of €3 per litre."
 
   - kind: problem
     id: ma-hook
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: tap, value: 0.2, text: 0.2 ct/L }, { label: bottle, value: 50, text: 50 ct/L, tone: b } ] }
     widget: estimate
     prompt: "Take a guess: tap water costs about 0.2 cents per litre. How many times as expensive is bottled water at 50 cents per litre?"
     params:
@@ -43,6 +46,9 @@ steps:
 
   - kind: problem
     id: kilo
+    visual:
+      widget: figure
+      params: { scene: scale, min: 0, max: 1000, step: 100, unit: g, marks: [ { at: 400, label: €6 }, { at: 1000, label: "?" } ] }
     widget: numeric
     prompt: 400 g of coffee cost €6. What does one kilogram cost?
     params: { unit: "€" }
@@ -53,12 +59,18 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: table, head: [ "☕ coffee, 400 g", €6.00 ], rows: [ [ unit price, 1 kg = €15.00 ] ], markedRows: [ 0 ], caption: in small print on the price tag }
     body: |
-      The **unit price** gives the price per kilo or liter. Only it makes packages comparable.
+      The **unit price** gives the price per kilo or litre. Only it makes packages comparable.
       It is usually printed small on the price tag.
 
   - kind: problem
     id: vergleich
+    visual:
+      widget: figure
+      params: { scene: icons, sep: vs, items: [ { icon: 📦, label: 750 g, sub: €3.00 }, { icon: 📦, label: 500 g, sub: €2.20 } ] }
     widget: choice
     prompt: Which is cheaper?
     params:
@@ -71,12 +83,15 @@ steps:
 
   - kind: problem
     id: grundpreis
+    visual:
+      widget: figure
+      params: { scene: beaker, vessels: [ { level: "{{ml / 1000}}", label: "{{ml}} ml", caption: "€{{p}}" }, { level: 1, label: 1 L, tone: b, caption: "?" } ] }
     widget: numeric
-    prompt: A bottle of {{ml}} ml costs €{{p}}. What does one liter cost?
+    prompt: A bottle of {{ml}} ml costs €{{p}}. What does one litre cost?
     params: { unit: "€" }
     answer: { value: "{{p * 1000 / ml}}", tolerance: 0.01 }
     hints:
-      - "One liter is 1000 ml – that is {{1000 / ml}} times as much."
+      - "One litre is 1000 ml – that is {{1000 / ml}} times as much."
     explanation: "€{{p}} · {{1000 / ml}} = €{{p * 1000 / ml}}."
     variants:
       params: { ml: "choice[250,500,200]", p: "choice[1,1.5,2]" }
@@ -98,6 +113,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: before, parts: [ { size: 500, text: 500 g, tone: a } ] }, { label: after, parts: [ { size: 400, text: 400 g, tone: b } ] } ], caption: same price }
     depth: 2
     widget: numeric
     prompt: A pack shrinks from 500 g to 400 g at the same price. By what percent does the unit price rise?
@@ -139,6 +157,9 @@ steps:
 
   - kind: problem
     id: ma-d2
+    visual:
+      widget: figure
+      params: { scene: icons, sep: vs, items: [ { icon: 🥫, n: 3, label: 0.33 L each, sub: €2 for all }, { icon: 🍾, label: 1.5 L, sub: €2.50 } ] }
     depth: 2
     widget: choice
     prompt: "What is cheaper per litre: 3 cans of 0.33 L for €2 or one 1.5 L bottle for €2.50?"
@@ -146,10 +167,10 @@ steps:
       options:
         - label: The bottle – about €1.67 instead of €2.02 per litre
           correct: true
-        - label: Three cans are less than a litre for €2.
-          feedback: Drei Dosen sind nicht mal ein Liter für 2 €.
-        - label: Work out both per litre.
-          feedback: Rechne beide pro Liter aus.
+        - label: "The cans"
+          feedback: "Three cans are less than a litre for €2."
+        - label: "Both the same"
+          feedback: "Work out both per litre."
     hints:
       - 3 · 0.33 L = 0.99 L.
       - "€2 : 0.99 and €2.50 : 1.5."
@@ -158,6 +179,9 @@ steps:
 
   - kind: problem
     id: ma-x1
+    visual:
+      widget: figure
+      params: { scene: table, head: [ "", before, after ], rows: [ [ contents, 1000 g, 900 g ], [ price, €2.49, €2.59 ] ], rowHead: true }
     depth: 3
     widget: numeric
     prompt: A pack shrinks from 1000 g to 900 g and the price rises from €2.49 to €2.59. By what percentage does the unit price rise? To one decimal.
@@ -173,11 +197,14 @@ steps:
     hints:
       - "New unit price: €2.59 : 0.9 kg."
       - "2.878 : 2.49 ≈ ?"
-    explanation: "2.59 : 0.9 ≈ €2.878/kg. That is 15.6 % more than €2.49/kg – far more than the 4 % on the label."
+    explanation: "2.59 : 0.9 ≈ €2.878/kg. That is 15.6% more than €2.49/kg – far more than the 4% on the label."
     difficulty: 3
 
   - kind: problem
     id: ma-x2
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { parts: [ { size: 2, text: 2 kg used, tone: a }, { size: 1, text: 1 kg spoils, tone: muted } ], total: 3 kg · €6 } ] }
     depth: 3
     widget: numeric
     prompt: 3 kg cost €6, 1 kg costs €2.50. You buy the big pack but only use 2 kg. The rest spoils. What does each kilo you use cost you?

@@ -32,23 +32,29 @@ steps:
   - kind: problem
     id: hook
     widget: estimate
-    prompt: Your multimeter is accurate to ±1 %. It shows 230 V. By how many volts can it be off at most?
+    prompt: Your multimeter is accurate to ±1%. It shows 230 V. By how many volts can it be off at most?
     params:
       min: 0
       max: 20
     answer:
       value: 2.3
       tolerance: 0.5
-    explanation: 1 % of 230 V is 2.3 V. The true voltage lies between 227.7 V and 232.3 V.
+    explanation: 1% of 230 V is 2.3 V. The true voltage lies between 227.7 V and 232.3 V.
 
   - kind: explain
     id: c1
-    body: No meter is exact. The **measurement uncertainty** is in the data sheet, for example ±(0.5 % + 2 digits). One digit is one step of the last place. If the meter shows 12.00 V, one digit is 0.01 V.
+    visual:
+      widget: figure
+      params: { scene: scale, min: 11.97, max: 12.03, step: 0.01, unit: V, marks: [ { at: 12, label: reading 12.00 V, tone: accent } ], jumps: [ { from: 12, to: 12.01, label: 1 digit } ] }
+    body: No meter is exact. The **measurement uncertainty** is in the data sheet, for example ±(0.5% + 2 digits). One digit is one step of the last place. If the meter shows 12.00 V, one digit is 0.01 V.
 
   - kind: problem
     id: c2
+    visual:
+      widget: figure
+      params: { scene: cells, items: [ "{{x}}", ., 0, 0, V ], marked: [ 3 ], dim: [ 4 ], pointers: [ { at: 3, label: 1 digit } ], caption: "±({{p}}% + 2 digits)" }
     widget: numeric
-    prompt: A meter shows {{x}} V with two decimal places. Its spec is ±({{p}} % + 2 digits). What is the largest possible error in V?
+    prompt: A meter shows {{x}} V with two decimal places. Its spec is ±({{p}}% + 2 digits). What is the largest possible error in V?
     params:
       unit: V
     answer:
@@ -59,7 +65,7 @@ steps:
         misconception: forgot-digits
         text: "Add the 2 digits as well: 2 × 0.01 V."
     hints:
-      - "{{p}} % of {{x}} V, plus 2 × 0.01 V."
+      - "{{p}}% of {{x}} V, plus 2 × 0.01 V."
       - "{{x * p / 100}} V + 0.02 V."
     explanation: "{{x * p / 100}} + 0.02 = {{x * p / 100 + 0.02}} V. So the true value lies between {{x - x * p / 100 - 0.02}} and {{x + x * p / 100 + 0.02}} V."
     variants:
@@ -100,6 +106,9 @@ steps:
 
   - kind: problem
     id: c4
+    visual:
+      widget: figure
+      params: { scene: table, rows: [ [ Meter A, 0.0000 V ], [ Meter B, 0.00 V ] ], rowHead: true }
     widget: choice
     prompt: Meter A shows 4 decimal places, meter B only 2. Which one is more accurate?
     params:
@@ -117,6 +126,9 @@ steps:
 
   - kind: explain
     id: d1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: 1 reading, value: 1, text: s }, { label: 4 readings, value: 0.5, text: s / 2, tone: b } ], caption: scatter of the mean }
     depth: 2
     body: Random errors shrink when you measure often and average. The scatter of the **mean** shrinks with the square root of the number. Four times as many readings halve it.
 
@@ -144,6 +156,9 @@ steps:
 
   - kind: problem
     id: d3
+    visual:
+      widget: figure
+      params: { scene: scale, min: -0.1, max: 0.5, step: 0.1, unit: V, marks: [ { at: 0, label: true value, tone: e }, { at: 0.3, label: "meter: +0.3 V", tone: b } ] }
     depth: 2
     widget: choice
     prompt: Your meter reads 0.3 V too high systematically. You average 1000 readings. How big is the error afterwards?
@@ -163,9 +178,12 @@ steps:
 
   - kind: problem
     id: x1
+    visual:
+      widget: figure
+      params: { scene: shapes, items: [ { shape: rect, w: 5, h: 3, labels: { w: 2 A ± 2%, h: 12 V ± 1%, center: P ± ? W } } ] }
     depth: 3
     widget: numeric
-    prompt: You measure U = 12 V to ±1 % and I = 2 A to ±2 %. What is the largest error in the power P = U × I, in watts?
+    prompt: You measure U = 12 V to ±1% and I = 2 A to ±2%. What is the largest error in the power P = U × I, in watts?
     params:
       unit: W
     answer:
@@ -177,12 +195,15 @@ steps:
         text: Only the voltage error? For a product the relative errors add.
     hints:
       - For a product the relative errors add in the worst case.
-      - 1 % + 2 % = 3 % of 24 W.
-    explanation: P = 24 W ± 3 % = ± 0.72 W. That is the upper bound if both errors go the same way.
+      - 1% + 2% = 3% of 24 W.
+    explanation: P = 24 W ± 3% = ± 0.72 W. That is the upper bound if both errors go the same way.
     difficulty: 3
 
   - kind: problem
     id: x2
+    visual:
+      widget: figure
+      params: { scene: shapes, items: [ { shape: rtriangle, w: 2, h: 1, labels: { w: 2%, h: 1%, hyp: "? %" } } ] }
     depth: 3
     widget: numeric
     prompt: "If the two errors are random and independent, they add in quadrature: √(1² + 2²) %. What percentage is that? To two decimal places."
@@ -194,7 +215,7 @@ steps:
     hints:
       - 1² + 2² = 5.
       - √5 ≈ ?
-    explanation: √5 ≈ 2.24 %. Less than 3 %, because random errors partly cancel.
+    explanation: √5 ≈ 2.24%. Less than 3%, because random errors partly cancel.
     difficulty: 3
 
   - kind: problem

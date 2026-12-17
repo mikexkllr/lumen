@@ -43,18 +43,24 @@ steps:
 
   - kind: explain
     id: s2
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: a, label: Agent, icon: 🤖, tone: accent }, { id: x, label: exploit, sub: best action so far, tone: a }, { id: e, label: explore, sub: random action, tone: b } ], edges: [ { from: a, to: x, label: 1 − ε }, { from: a, to: e, label: ε } ] }
     body: |
       **Exploiting** means choosing the best action known so far. **Exploring** means trying something new. A simple strategy: with a small probability ε the agent acts at random. Otherwise it uses its knowledge.
 
   - kind: problem
     id: epsilon
+    visual:
+      widget: figure
+      params: { scene: pie, ring: true, center: "{{n}} moves", slices: [ { value: "{{100 - e}}", label: best action, tone: a }, { value: "{{e}}", label: "random: {{e}}%", tone: b } ] }
     widget: numeric
-    prompt: An agent explores with ε = {{e}} %. About how many of {{n}} moves are random?
+    prompt: An agent explores with ε = {{e}}%. About how many of {{n}} moves are random?
     params: { unit: moves }
     answer: { value: "{{n * e / 100}}" }
     hints:
-      - "{{e}} % of {{n}}."
-    explanation: "{{n}} · {{e}} % = {{n * e / 100}} moves."
+      - "{{e}}% of {{n}}."
+    explanation: "{{n}} · {{e}}% = {{n * e / 100}} moves."
     variants:
       params: { e: "choice[5,10,20]", n: "choice[100,200,500]" }
       defaults: { e: 10, n: 200 }
@@ -96,6 +102,9 @@ steps:
 
   - kind: problem
     id: d1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: machine 1, value: 2, text: €2 }, { label: machine 2, value: 5, text: €5, tone: ok }, { label: machine 3, value: 3, text: €3 } ], caption: "average per move · 90%: the best, 10%: at random" }
     depth: 2
     widget: numeric
     prompt: Three slot machines pay €2, €5 and €3 per pull on average. An agent picks the best with 90% and one of the three at random with 10%. How much does it win per pull on average? To two places.
@@ -111,9 +120,12 @@ steps:
 
   - kind: problem
     id: la-d1
+    visual:
+      widget: figure
+      params: { scene: scale, min: 0, max: 10, step: 1, unit: €, marks: [ { at: 4, label: old estimate, tone: a }, { at: 9, label: 5th try, tone: b } ] }
     depth: 2
     widget: numeric
-    prompt: An agent estimates a slot machine at 4 € – from 4 tries. The 5th try pays 9 €. New estimate = old + (win − old) / 5. What is it?
+    prompt: An agent estimates a slot machine at €4 – from 4 tries. The 5th try pays €9. New estimate = old + (win − old) / 5. What is it?
     answer:
       value: 5
     hints:
@@ -142,16 +154,19 @@ steps:
 
   - kind: problem
     id: la-x1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: best machine, value: 5, text: €5, tone: ok }, { label: Agent, value: 4.83, text: €4.83, tone: a } ], caption: average per move – and that 1000 times }
     depth: 3
     widget: numeric
-    prompt: The best machine pays 5 € on average; the agent gets 4.83 € per pull on average. How many euros does it lose against the best in 1000 pulls?
+    prompt: The best machine pays €5 on average; the agent gets €4.83 per pull on average. How many euros does it lose against the best in 1000 pulls?
     answer:
       value: 170
       tolerance: 1
     hints:
       - "Loss per pull: 5 − 4.83."
       - 0.17 · 1000 = ?
-    explanation: 170 €. This loss is called regret. With a fixed ε it keeps growing forever. Good strategies make it grow only very slowly, for example logarithmically.
+    explanation: €170. This loss is called regret. With a fixed ε it keeps growing forever. Good strategies make it grow only very slowly, for example logarithmically.
     difficulty: 3
 
   - kind: problem

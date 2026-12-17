@@ -11,7 +11,7 @@ steps:
     id: intro-hook
     intro: true
     title: The filter counts words
-    body: 'Your email app sorts out spam without understanding the emails. It only counts words. Here you only see emails containing the word "free". Draw 10, then 100 of them: how often is it **spam**?'
+    body: 'Your email app sorts out spam without understanding the emails. It only counts words. Here you only see emails containing the word “free”. Draw 10, then 100 of them: how often is it **spam**?'
     visual:
       widget: distribution
       interactive: true
@@ -40,40 +40,43 @@ steps:
 
   - kind: explain
     id: s1
+    visual:
+      widget: figure
+      params: { scene: nodes, layout: tree, nodes: [ { id: m, label: 1000 emails, icon: 📧 }, { id: s, label: 500 spam, tone: bad }, { id: n, label: 500 regular, tone: ok }, { id: sg, label: “Prize”, sub: "?", tone: bad }, { id: ng, label: “Prize”, sub: "?", tone: ok } ], edges: [ { from: m, to: s }, { from: m, to: n }, { from: s, to: sg, label: 40% }, { from: n, to: ng, label: 1% } ], caption: How often is the word in each kind? }
     body: |
-      A **Bayesian filter** asks: how often does a word appear in spam, and how often in regular emails? Say 500 of 1000 emails are spam. The word "Prize" appears in 40 % of spam emails, but only 1 % of regular ones.
+      A **Bayesian filter** asks: how often does a word appear in spam, and how often in regular emails? Say 500 of 1000 emails are spam. The word “Prize” appears in 40% of spam emails, but only 1% of regular ones.
 
   - kind: problem
     id: spam
     widget: numeric
-    prompt: In how many of the 500 spam emails does "Prize" appear?
+    prompt: In how many of the 500 spam emails does “Prize” appear?
     params: { unit: emails }
     answer: { value: 200 }
     hints:
-      - 40 % of 500.
+      - 40% of 500.
     explanation: 200 spam emails contain the word.
 
   - kind: problem
     id: normal
     widget: numeric
-    prompt: In how many of the 500 regular emails does "Prize" appear?
+    prompt: In how many of the 500 regular emails does “Prize” appear?
     params: { unit: emails }
     answer: { value: 5 }
     hints:
-      - 1 % of 500.
+      - 1% of 500.
     explanation: Only 5 regular emails. The word is a strong spam signal.
 
   - kind: problem
     id: schluss
     widget: choice
-    prompt: A new email contains "Prize". How likely is it to be spam?
+    prompt: A new email contains “Prize”. How likely is it to be spam?
     params:
       options:
-        - { label: "Very likely, about 98 %", correct: true }
-        - { label: Exactly 40 %, feedback: "40 % is the share among spam. The question is the share of spam among all Prize emails." }
+        - { label: "Very likely, about 98%", correct: true }
+        - { label: Exactly 40%, feedback: "40% is the share among spam. The question is the share of spam among all Prize emails." }
     hints:
       - 200 out of 205 emails with this word.
-    explanation: 200 out of 205 ≈ 98 %. Real filters combine hundreds of words this way.
+    explanation: 200 out of 205 ≈ 98%. Real filters combine hundreds of words this way.
 
   - kind: problem
     id: d1
@@ -89,29 +92,35 @@ steps:
 
   - kind: problem
     id: da-d1
+    visual:
+      widget: figure
+      params: { scene: bars, items: [ { label: spam, value: 40, text: 40%, tone: bad }, { label: regular, value: 1, text: 1%, tone: ok } ], caption: share of emails containing “free” }
     depth: 2
     widget: numeric
-    prompt: »Free« appears in 40 % of spam mails and in 1 % of normal ones. What is the likelihood ratio for this word?
+    prompt: “Free” appears in 40% of spam mails and in 1% of normal ones. What is the likelihood ratio for this word?
     answer:
       value: 40
     hints:
       - Divide the frequency in spam by that in normal mail.
-      - 40 % ÷ 1 %.
+      - 40% ÷ 1%.
     explanation: "Factor 40: the word is 40 times more common in spam. Each time it appears, the spam odds are multiplied by 40."
     difficulty: 2
 
   - kind: problem
     id: da-d2
+    visual:
+      widget: figure
+      params: { scene: tape, rows: [ { label: emails, parts: [ { size: 1, text: spam, tone: bad }, { size: 4, text: regular, tone: ok } ] } ], caption: "odds 1 : 4 – then “free” arrives with factor 40" }
     depth: 2
     widget: numeric
-    prompt: "Only 20 % of all mails are spam – odds 1 : 4. A mail contains »free« (factor 40). How likely is it spam? In percent, to one decimal."
+    prompt: "Only 20% of all mails are spam – odds 1 : 4. A mail contains “free” (factor 40). How likely is it spam? In percent, to one decimal."
     answer:
       value: 90.9
       tolerance: 0.1
     hints:
       - "New odds: 1 : 4 · 40 = 40 : 4 = 10 : 1."
       - Probability = 10 ÷ (10 + 1).
-    explanation: 10/11 ≈ 90.9 %. With a base rate of 50 % it would be 97.6 %. The prior always counts.
+    explanation: 10/11 ≈ 90.9%. With a base rate of 50% it would be 97.6%. The prior always counts.
     difficulty: 2
 
   - kind: problem
@@ -136,15 +145,15 @@ steps:
     id: da-x1
     depth: 3
     widget: choice
-    prompt: The word »crosswalk« never appeared in a single spam mail during training. The filter uses 0 %. What happens to a spam mail containing that word?
+    prompt: The word “crosswalk” never appeared in a single spam mail during training. The filter uses 0%. What happens to a spam mail containing that word?
     params:
       options:
         - label: It counts as certainly not spam – whatever other words it contains
           correct: true
-        - label: Times zero stays zero.
-          feedback: Mal null bleibt null.
-        - label: The zero works the other way.
-          feedback: Die Null wirkt in die andere Richtung.
+        - label: "Nothing – one word carries no weight"
+          feedback: "Anything times zero stays zero."
+        - label: "It is certainly recognised as spam"
+          feedback: "The zero works the other way."
     hints:
       - Bayes multiplies. What does multiplying by 0 give?
       - So one adds a small number to every word count.
@@ -160,10 +169,10 @@ steps:
       options:
         - label: Products of many small numbers underflow to zero on a computer – sums do not
           correct: true
-        - label: Mathematically it is the same result.
-          feedback: Mathematisch ist es dasselbe Ergebnis.
-        - label: Every word counts exactly as much as before.
-          feedback: Jedes Wort zählt genau gleich viel wie vorher.
+        - label: "Logarithms are more accurate than the truth"
+          feedback: "Mathematically it is the same result."
+        - label: "So that words count less"
+          feedback: "Every word counts exactly as much as before."
     hints:
       - log(a · b) = log a + log b.
       - What happens when you multiply 1000 numbers like 0.001?
