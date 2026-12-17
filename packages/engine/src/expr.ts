@@ -256,6 +256,9 @@ export const BUILTINS: Record<string, Fn> = {
   floor: fn((x: number) => Math.floor(x)),
   ceil: fn((x: number) => Math.ceil(x)),
   sqrt: fn((x: number) => Math.sqrt(x)),
+  sin: fn((x: number) => Math.sin(x)),
+  cos: fn((x: number) => Math.cos(x)),
+  tan: fn((x: number) => Math.tan(x)),
   exp: fn((x: number) => Math.exp(x)),
   ln: fn((x: number) => Math.log(x)),
   log10: fn((x: number) => Math.log10(x)),
@@ -456,14 +459,18 @@ const TEMPLATE = /\{\{\s*([^}]+?)\s*\}\}/g;
  * Replaces {{ expr }} in strings. If the whole string is a single template,
  * the raw value is returned (so numbers stay numbers).
  */
-export function interpolate(input: string, scope: Record<string, unknown>, locale = 'de'): unknown {
+/** `raw`: numbers go in as JS writes them (2.5, no grouping) – for text that is itself an expression. */
+export function interpolate(input: string, scope: Record<string, unknown>, locale = 'de', raw = false): unknown {
   const whole = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(input);
   if (whole) return evaluate(whole[1], scope);
   return input.replace(TEMPLATE, (_, e: string) => {
     const v = evaluate(e, scope);
-    return typeof v === 'number' ? formatNumber(v, locale) : String(v);
+    return typeof v === 'number' ? (raw ? String(v) : formatNumber(v, locale)) : String(v);
   });
 }
+
+/** Keys whose text is a formula the engine evaluates later (a figure's plotted `expr`). */
+const RAW_KEYS = new Set(['expr']);
 
 export function hasTemplate(s: string): boolean {
   TEMPLATE.lastIndex = 0;
@@ -471,12 +478,12 @@ export function hasTemplate(s: string): boolean {
 }
 
 /** Applies interpolate() deeply through arrays/objects. */
-export function interpolateDeep<T>(value: T, scope: Record<string, unknown>, locale = 'de'): T {
-  if (typeof value === 'string') return (hasTemplate(value) ? interpolate(value, scope, locale) : value) as T;
-  if (Array.isArray(value)) return value.map((v) => interpolateDeep(v, scope, locale)) as T;
+export function interpolateDeep<T>(value: T, scope: Record<string, unknown>, locale = 'de', key?: string): T {
+  if (typeof value === 'string') return (hasTemplate(value) ? interpolate(value, scope, locale, key !== undefined && RAW_KEYS.has(key)) : value) as T;
+  if (Array.isArray(value)) return value.map((v) => interpolateDeep(v, scope, locale, key)) as T;
   if (value && typeof value === 'object') {
     const o: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) o[k] = interpolateDeep(v, scope, locale);
+    for (const [k, v] of Object.entries(value)) o[k] = interpolateDeep(v, scope, locale, k);
     return o as T;
   }
   return value;

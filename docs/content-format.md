@@ -215,6 +215,94 @@ Eine neue Szene besteht aus zwei Teilen: Regler, Ergebnisse und `compute` in `pa
 
 Logikgitter-Regeln: `is: [a, b]`, `not: [a, b]`, `either: [a, b, c]`, `less: [a, b]`, `adjacent: [a, b]`, `offset: [a, b, n]`. Die drei letzten brauchen eine geordnete Kategorie (`ordered`). Der Löser beweist die Eindeutigkeit und meldet überflüssige Hinweise.
 
+## Bilder zu Aufgaben (`figure`)
+
+Eine Aufgabe, die nur aus Text besteht, verschenkt den halben Bildschirm. Das Widget `figure` zeichnet die **Situation** der Aufgabe: zwei Pizzen, einen Stromkreis, einen Würfelwurf, eine Tabelle. Es ist reine Anzeige (nichts zum Antippen) und steht als `visual` an Aufgaben und Erklär-Screens – im Player zwischen Einleitungstext und Frage.
+
+```yaml
+- kind: problem
+  id: pizza
+  widget: choice
+  prompt: Was ist mehr Pizza – eine mit 30 cm Durchmesser oder zwei mit je 20 cm?
+  visual:
+    widget: figure
+    params: { scene: shapes, items: [{ shape: circle, w: 30, labels: { dia: 30 cm } }, { shape: circle, w: 20, n: 2, labels: { dia: 20 cm } }] }
+```
+
+Regeln für gute Bilder:
+
+- **Die Situation zeigen, nie das Ergebnis.** Gesuchtes heißt `?`. `lumen check` warnt mit `visual.spoiler`, wenn das Bild die Lösung druckt.
+- **Nur was die Aufgabe nennt.** Zahlen und Namen im Bild stimmen mit dem Text überein; nichts dazuerfinden.
+- **Wenig Text**: Beschriftungen sind Wörter und Zahlen, keine Sätze. Die Längen prüft der Lint (`visual.labels`, `visual.dense`).
+- **Varianten**: Zahlen kommen aus der Aufgabe – `"{{a}}"` ergibt die Zahl, `"{{a}} cm"` den Text. Rechnen geht auch: `"{{360 - w}}"`.
+- **Kein Bild ist besser als ein nichtssagendes.** Reine Wissens- und Definitionsfragen bleiben ohne.
+- Farben: `tone` ist `accent` (Kursfarbe), `a`–`e` (feste Reihenfolge: `a` Kursfarbe, `b` bernstein, `c` türkis, `d` pink, `e` himmelblau – Wasser, Glas, Kälte), `ok` (grün), `bad` (rot), `warn` (gelb) oder `muted` (grau). Ohne Angabe wechseln die Töne von selbst.
+- Die Textbeschreibung für Screenreader und für Lux entsteht aus den Parametern (`describe()`); ein eigenes `alt` ist nicht nötig.
+
+| `scene` | zeigt | Parameter |
+|---|---|---|
+| `tape` | Streifenmodell: Teile und Ganzes, Vergleich, Verhältnis | `rows: [{ label?, parts: [{ size, text?, tone?, n? }], total?, braces?: [{ from, to, label }] }]`, `stretch?`, `caption?` – Breite der Teile nach `size`; `n` wiederholt einen Teil (`n: "{{b}}"` für b gleiche Teile); `braces` klammern einen Teil der Teile (gezählt wie gezeichnet, ab 0); `stretch: true` macht alle Reihen gleich breit. Text, der nicht in seinen Teil passt, steht darüber. |
+| `dots` | Dinge zum Zählen | Gruppen `groups: [{ n, icon?, label?, tone? }]` **oder** Feld `rows, cols, marked?` (die ersten `marked` gefärbt), `icon?`, `shape: dot\|square`, `caption?` |
+| `pie` | Anteile | `slices: [{ value, label?, tone? }]`, `ring?`, `center?` (Text in der Ringmitte) |
+| `shapes` | Formen und Körper mit Maßen | `items: [{ shape, w, h?, n?, tone?, caption?, sides?, cut?, labels: { w, h, d, r, dia, hyp, a, b, angle, angle2, angle3, diag, center } }]`, `scale: true\|fit`, `caption?` (eine Zeile unter allen Formen). Formen: circle, square, rect, triangle, rtriangle, parallelogram, trapezoid, polygon (regelmäßig, `sides` 3–12), lshape (`cut: [b, h]` schneidet oben rechts ab; `a` = obere, `b` = rechte Kante), cube, cuboid, cylinder, sphere, cone, pyramid. Dreieck: `legs: [links, rechts]` zeichnet es aus den drei Seiten maßstäblich (auch stumpfwinklig, die Höhe liegt dann außerhalb), `apex` (0 … 1) setzt die Spitze frei über die Grundseite. Winkel: `angle` unten links, `angle2` unten rechts (rtriangle: oben), `angle3` oben; `diag` = Diagonale (Rechteck, Quadrat) bzw. Raumdiagonale (Würfel, Quader); `ext` = Außenwinkel des Dreiecks rechts unten. Vieleck: `corners: ["100°", "110°", …]` beschriftet jede Ecke, links unten beginnend im Uhrzeigersinn (für unregelmäßige Vielecke, auf ein regelmäßiges gezeichnet). `scale: true` (Standard) zeichnet alle im selben Maßstab. |
+| `table` | Wertetabelle, Vierfeldertafel | `head?`, `rows: [[…]]`, `rowHead?`, `marked: [[zeile, spalte]]`, `markedRows`, `markedCols`, `struck: [[zeile, spalte]]` (durchgestrichen – das Sieb des Eratosthenes), `caption?` – bis 10 Spalten und 10 Zeilen; ab 7 Spalten nur kurze Einträge (höchstens 3 Zeichen, z. B. eine Bit-Tafel) |
+| `cells` | Array, Stapel, Bits, Speicher | `items`, `index?` (true oder Startzahl), `marked`, `dim`, `pointers: [{ at, label }]`, `layout: row\|stack`, `caption?` |
+| `nodes` | Ablauf, Baum, Kreislauf, Graph | `layout: flow\|tree\|cycle\|graph`, `nodes: [{ id, label, sub?, icon?, tone?, x?, y? }]`, `edges: [{ from, to, label?, dashed?, tone?, directed? }]`, `directed?`, `caption?`. Ein `directed` an der Kante gilt nur für sie: ein Ursache-Pfeil neben einer bloßen Verbindung. Passt eine Beschriftung nicht zwischen zwei nahe Knoten, steht sie darunter. `flow` und `cycle` verbinden ohne `edges` der Reihe nach; `graph` braucht `x`/`y` (0–100). `tree` stellt jeden Knoten mittig über seine Kinder (Faktorbäume kreuzen sich nicht); zwei Pfeile in beide Richtungen zwischen denselben Knoten laufen nebeneinander. |
+| `clock` | Uhrzeit ablesen, Zeitspanne zwischen zwei Uhren | `clocks: [{ h (0–23), m?, label?, digital?, tone? }]` (1–3 Uhren; `digital` schreibt 19:45 darunter), `sep?` (Text auf dem Pfeil zwischen den Uhren: »?«, »+ 1 h 25 min«; bei drei Uhren höchstens 3 Zeichen), `caption?` |
+| `column` | Schriftliches Rechnen: Addition, Subtraktion, binäre Addition | `op: +\|−`, `rows: [Zahl oder Ziffernfolge]` (2–4, rechtsbündig; `?` für eine gesuchte Ziffer), `result?`, `carry?` (rechtsbündig wie die Ziffern: `"11 "` setzt eine 1 über Hunderter und Zehner), `places?` (Spaltenköpfe: H, Z, E oder 8, 4, 2, 1), `marked: [Spalte]` (von rechts gezählt, 0 = Einer), `dropped` (vordere Ziffern des Ergebnisses durchgestrichen – Überlauf), `caption?` |
+| `cell` | Zelle wie im Lehrbuch: Tier-, Pflanzen-, Bakterienzelle | `kind: animal\|plant\|bacterium`, `labels: { teil: Text }` (Beschriftung mit Linie zum Teil; `?` fragt nach dem Namen), `marked?` (ein Teil gestrichelt eingekreist), `caption?`. Teile – Tier: membrane, cytoplasm, nucleus, mitochondrion, ribosome, er, golgi; Pflanze: wall, membrane, cytoplasm, nucleus, vacuole, chloroplast, mitochondrion, ribosome, er; Bakterium: wall, membrane, cytoplasm, dna, plasmid, ribosome, flagellum. Höchstens 8 Beschriftungen zu je 14 Zeichen |
+| `pendulum` | Pendel: Schwingung, Energieumwandlung | `angle?` (größter Ausschlag in Grad, 5–70), `at: left\|middle\|right` (wo die Kugel hängt), `ghosts?` (blasse Kugeln an den anderen Stellen), `length?`, `height?` (Höhenunterschied als Maßpfeil), `labels: { left?, middle?, right? }` (Wörter an den drei Stellen: Lageenergie, Bewegungsenergie), `icon?`, `caption?` |
+| `orbit` | Kreisbewegung, Umlaufbahn | `center: { icon?, label? }`, `body: { icon?, label? }`, `angle?` (Stelle auf dem Kreis, Grad gegen den Uhrzeigersinn von rechts), `velocity?` (Pfeil entlang der Bahn), `force?` (Pfeil zur Mitte), `radius?`, `clockwise?`, `caption?` |
+| `lens` | Linse: Gegenstand, Bild, Hauptstrahlen | `kind: converging\|diverging`, `f` (Brennweite), `object` (Gegenstandsweite g, gleiche Einheit), `image?` (Bild zeichnen; reell = umgekehrt, scheinbar = gestrichelt), `rays?`, `labels: { f?, object?, image?, g?, b? }` (höchstens 12 Zeichen; `g`/`b` als Maßlinien), `caption?`. Lage und Größe des Bildes rechnet die Szene selbst aus (Linsengleichung) – bei Aufgaben, die nach dem Bild fragen, `image: false`. |
+| `ray` | Reflexion, Brechung, Totalreflexion | `kind: reflect\|refract`, `angle` (Einfallswinkel zum Lot), `out?` (Brechungswinkel) oder `n: [n₁, n₂]` (dann nach Snellius, über dem Grenzwinkel Totalreflexion), `media?: [oben, unten]`, `labels: { in?, out?, reflected? }`, `reflected?` (schwacher reflektierter Strahl), `caption?`. Der optisch dichtere Stoff wird eingefärbt. |
+| `motion` | Stöße, Rückstoß, Impuls vorher/nachher | `rows: [{ label?, bodies: [{ label?, icon?, tone?, v?, vLabel? }], joined?, spring?, wall?: left\|right }]` (1–3 Zeilen, 1–3 Körper). `v` mit Vorzeichen (+ nach rechts); die Pfeillängen folgen den Beträgen über alle Zeilen. |
+| `dice` | Würfel | `values: [1–6]`, `caption?` |
+| `coins` | Münzen | `faces: [K, Z, …]`, `caption?` |
+| `urn` | Urne mit Kugeln (immer gleich gemischt) | `balls: [{ n, tone, label? }]`, `caption?` |
+| `cards` | Spielkarten | `cards: [A♠, K♥, 10♦, ?]` (`?` = verdeckt), `caption?` |
+| `scale` | Zahlenstrahl, Skala mit Marken und Bereichen (pH, Temperatur, Zeit), Sprünge, Doppelskala | `min, max, step?`, `marks: [{ at, label?, tone?, dot? }]` (`dot: open\|closed` = Intervallende als Punkt auf der Linie), `ranges: [{ from, to, label?, tone? }]`, `jumps: [{ from, to, label?, tone?, side? }]` (Bögen: +5, −3, Zählen in Schritten; `side: below` hängt einen zweiten Rhythmus unter die Zahlen), `numbers: auto\|none\|ends\|pow10`, `denominator?` (Striche als Brüche: 8 = Achtel), `minor?` (kurze Zwischenstriche ohne Zahl: 10 = Millimeter am Lineal, 4 = Viertelstunden), `second?: { factor, offset?, unit? }` (zweite Zahlenreihe: % über €; Wert · factor + offset, also °C über K mit factor 1, offset 273), `vertical?` (senkrecht: Thermometer, Tiefe), `unit?`, `ends?: [unten/links, oben/rechts]` (Wörter wie kalt … heiß; die Zahlen an den Enden zeichnet die Skala selbst), `caption?` |
+| `forces` | Kräfte an einem Körper | `body?`, `shape: box\|ball`, `arrows: [{ dir: up\|down\|left\|right\|Grad, label, size?, tone? }]`, `ground?`, `incline?` (Grad) |
+| `circuit` | Stromkreis | `source?` (z. B. `9 V`), `ac?` (Wechselspannung: Kreis mit ~ statt Batterie), `parts: [{ kind, label? } \| { parallel: [2–3 Teile] }]`. Bauteile: resistor, lamp, switch, open-switch, led, capacitor, ammeter, voltmeter, motor, coil, fuse, diode, diode-reverse (höchstens 4 in Reihe) |
+| `gates` | Logikschaltung aus Gattern | `inputs: [{ id, label, value?: 0\|1 }]` (1–4), `gates: [{ id, kind: and\|or\|not\|nand\|nor\|xor\|xnor, in: [ids], label?, tone? }]` (1–6; `not` hat einen Eingang, die anderen zwei oder drei), `outputs: [{ from, label }]` (1–3), `names?` (false: ohne Gatternamen, wenn die Aufgabe danach fragt), `ask: [ids]` (dieser Wert und alles dahinter bleibt verborgen), `caption?`. Haben alle Eingänge einen Wert, rechnet die Szene jede Leitung selbst aus. Ein Gatter, das ein späteres als Eingang nennt, ergibt eine Rückkopplung (Flipflop). |
+| `opamp` | Operationsverstärker-Schaltung | `kind: inverting\|noninverting\|follower\|comparator\|differential`, `labels: { r1?, r2?, r3?, r4?, uin?, uin2?, uout? }` (nur die Teile, die die Schaltung hat), `caption?` |
+| `transistor` | Transistor: Symbol, Schalter, CMOS-Inverter | `kind: npn\|pnp\|nmos\|pmos\|switch\|cmos`, `labels: { b?, c?, e? }` bzw. `{ g?, d?, s? }`, bei `switch` `{ rb?, load?, vcc?, vin? }`, bei `cmos` `{ vin?, vout?, vcc? }`, `on?` (nur `switch`: Lampe leuchtet, beide Ströme eingezeichnet), `input?: 0\|1` (nur `cmos`: welche Hälfte leitet), `caption?` |
+| `atom` | Schalenmodell | `symbol`, `shells: [2, 8, 1]`, `nucleus?`, `charge?`, `caption?` |
+| `molecule` | Kugel-Stab-Modell | `formula` (H2, O2, N2, Cl2, HCl, HF, CO, NaCl, H2O, H2S, CO2, SO2, O3, NH3, CH4, H2O2, C2H6, C2H4, C2H2, CH3OH, C2H5OH) **oder** eigene `atoms: [{ el, x, y }]` + `bonds: [[i, j, ordnung]]`, `caption?` |
+| `beaker` | Gefäße mit Füllstand und Teilchen | `vessels: [{ level (0–1), label?, tone?, particles: [{ n, tone }], layers?: [{ level, tone?, label? }], caption? }]` – `layers` von unten nach oben, jede bis zu ihrem `level` (Saft unter Wasser, Öl auf Wasser) |
+| `plot` | Koordinatensystem | `x: [min, max]`, `y: [min, max]`, `xLabel?`, `yLabel?`, `fns: [{ expr, label?, tone?, dashed? }]`, `points: [{ x, y, label? }]`, `lines: [{ from, to, label?, arrow?, dashed? }]`, `areas: [{ expr, from, to }]`, `circles: [{ x, y, r, label?, tone?, dashed? }]` (Ring um die nächsten Nachbarn, einen Haufen), `grid?`, `numbers?` (false: Achsen mit Pfeilspitzen, ohne Zahlen – für einen Trend), `axes?` (false: freie Skizze mit gleichem Maßstab in x und y – ein Tisch von oben), `yBreak?` (Zickzack: die y-Achse beginnt nicht bei 0), `caption?`. Ausdrücke wie in Prädikaten: `x**2`, `sqrt(x)`, `sin(x)`, `pi`. Höchstens 4 Kurven, 12 Linien, 3 Flächen; ohne Achsen ist ein Punkt ohne `label` nur ein Punkt. |
+| `code` | Programmtext | `code`, `marked: [Zeilen ab 1]`, `lang?`, `caption?` – höchstens 14 Zeilen zu 44 Zeichen |
+| `icons` | Dinge als Symbole, Vergleich, Rechnung in Bildern | `items: [{ icon, n?, label?, sub?, dim? }]`, `sep?` (`+`, `=`, `→`, `vs`, `:`) – `n: 0` zeigt einen leeren Platz |
+| `bars` | Größen im Vergleich | `items: [{ label, value, text?, tone? }]` oder gestapelt `items: [{ label, parts: [{ value, label?, tone? }] }]` (2–4 Teile, Legende darunter: Zinsen und Tilgung), `max?`, `start?` (abgeschnittene Achse – das irreführende Diagramm; eine Achsenzeile zeigt den Beginn), `values?` (false: nur Längen, keine Zahlen), `unit?`, `caption?` – negative Werte wachsen links von einer Nulllinie (Jahr mit −5 %) |
+| `formula` | eine Formel groß gesetzt | `tex`, `note?` |
+| `net` | neuronales Netz | `layers: [3, 4, 2]`, `labels?`, `marked: [[schicht, neuron]]` |
+| `chat` | Dialog mit einer KI | `messages: [{ who: user\|ai\|system\|tool, text, name? }]` |
+| `venn` | Mengendiagramm mit 2–3 Kreisen | `sets: [{ label, tone? }]`, `regions: [{ in: [0, 1], label?, marked? }]` (`in: []` = außerhalb), `universe?` (Rahmen), `caption?` |
+| `fractions` | Bruchbilder nebeneinander: Vergleich, Addition, gleichwertige Brüche | `items: [{ parts, shaded, shape: circle\|bar, label?, tone? }]` (bis 5), `sep?`, `caption?` – nur Streifen stehen untereinander, gleich breit |
+| `area` | Flächenmodell: Produkt zerlegt (13 · 7 = 10 · 7 + 3 · 7), Bruch von Bruch, Fläche mit Ausschnitt | `cols: [{ size, label? }]`, `rows: [{ size, label? }]`, `cells?: [[…]]`, `marked: [[zeile, spalte]]`, `markedRows`, `markedCols` (überlagert: ⅔ von ¾), `cut: [[zeile, spalte]]`, `total?: { cols?, rows? }` (Klammer über alle Spalten bzw. neben allen Zeilen: 20 über 18 | 2), `caption?` |
+| `blocks` | Zehnerblöcke: Hunderterplatten, Zehnerstangen, Einerwürfel; Bündeln | `groups: [{ hundreds?, tens?, ones?, label?, tone? }]` (bis 3), `sep?`, `caption?` |
+| `angles` | Winkel an einem Punkt: Neben-, Scheitel-, gestreckter, rechter Winkel | `rays: [Grad]` (0 = rechts, 90 = oben), `arcs: [{ from, to, label?, tone?, right? }]` (gegen den Uhrzeigersinn von Strahl `from` zu `to`), `names?` (`null` lässt einen Strahl unbenannt), `vertex?`, `caption?` |
+| `lever` | Hebel, Wippe, Brechstange | `length`, `pivot`, `loads: [{ at, label?, icon?, size?, tone? }]`, `forces: [{ at, dir: down\|up, label? }]`, `arms: [{ at, label }]` (Maßlinien vom Drehpunkt), `pivotLabel?` (Scharnier, Achse), `tilt?` (Grad), `caption?` |
+
+Alle Szenen mit Beispielen zeigt die Autor:innen-Vorschau unter `#/preview/figures`; `#/preview/figures/<topic-id>` zeigt jedes Bild eines Kurses neben seiner Aufgabe. Eine neue Szene besteht aus drei Teilen: Schema, Beschreibung und Lint in `packages/engine/src/widgets/figure.ts`, ein Beispiel in `figure-samples.ts` (die Tests laufen über alle Beispiele) und die Zeichnung in `apps/web/src/widgets/Figure.tsx` (HTML), `FigureSvg.tsx`, `FigureMath.tsx`, `FigurePhysics.tsx`, `FigureBio.tsx` oder `FigureElectronics.tsx` (SVG).
+
+### Bilder in vielen Lektionen ergänzen
+
+`scripts/figures.ts` trägt Bilder aus einer Patch-Datei in die deutsche und die englische Lektion ein. Texte stehen wie überall als `Deutsch || English`:
+
+```yaml
+geo.circles.area:                 # Concept
+  pizza: { scene: shapes, items: [{ shape: circle, w: 30, labels: { dia: 30 cm } }, { shape: circle, w: 20, n: 2, labels: { dia: 20 cm } }] }
+  ma-d2: { scene: shapes, items: [{ shape: circle, w: 10, labels: { r: 5 cm }, caption: "außen || outer" }, { shape: circle, w: 6, labels: { r: 3 cm }, caption: "innen || inner" }] }
+  alt-s3: null                    # nimmt ein Bild wieder weg
+```
+
+```bash
+node scripts/figures.ts list brueche kreise      # Aufgaben ohne Bild, mit Step-ID, Lösung und Variablen
+node scripts/figures.ts apply bilder.yaml --dry  # prüfen, ohne zu schreiben
+node scripts/figures.ts apply bilder.yaml        # schreiben (ein Bild, das die Engine nicht zeichnen kann, wird abgelehnt)
+node scripts/figures.ts stats                    # wie viele Aufgaben je Fach ein Bild haben
+```
+
 ## Evals
 
 `lumen check` lässt für jede Aufgabe und jede gezogene Variante laufen:
@@ -230,6 +318,7 @@ Logikgitter-Regeln: `is: [a, b]`, `not: [a, b]`, `either: [a, b, c]`, `less: [a,
 - **Tiefenstufen**: `depth` steigt nur, die Lektion beginnt mit Stufe 1.
 - **Text**: ≤ 40 Wörter pro Screen, Lesbarkeitsindex ≥ 40 (Amstad), Hinweise vorhanden
 - **Alt-Texte**: Bilder brauchen `alt`; Visuals bekommen ihre Beschreibung aus `describe()`.
+- **Bilder** (`figure`): gültige Parameter für jede gezogene Variante, lesbare Beschriftungen (`visual.labels`, `visual.dense`) und kein Bild, das die Lösung druckt (`visual.spoiler`)
 - **Übersetzungen** (`i18n.parity`, nur bei `--locale` ≠ `de`): siehe unten.
 
 ## Viele Lektionen auf einmal erweitern

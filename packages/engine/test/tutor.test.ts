@@ -153,3 +153,20 @@ describe('echo guard', () => {
     expect(isEcho('Sauerstoff atmen wir, aber ist er auch das häufigste Gas? Was macht den Rest der Luft aus?', history)).toBe(false);
   });
 });
+
+describe('Lux sees the picture next to the task', () => {
+  it('describes the figure in the context – in the learner\'s language', () => {
+    const s = step({
+      widget: 'choice',
+      prompt: 'Was ist mehr Pizza – eine mit 30 cm Durchmesser oder zwei mit je 20 cm?',
+      visual: { widget: 'figure', params: { scene: 'shapes', items: [{ shape: 'circle', w: 30, labels: { dia: '30 cm' } }, { shape: 'circle', w: 20, n: 2, labels: { dia: '20 cm' } }] } },
+      params: { options: [{ label: 'Die eine große', correct: true }, { label: 'Die zwei kleinen' }] },
+      hints: ['Vergleiche die Flächen.'],
+    });
+    const de = buildTutorContext(resolveProblem(s), null, { status: 'unanswered', attempts: 0, hintsShown: 0 });
+    expect(de.setup).toMatch(/^Bild: Kreis \(Durchmesser 30 cm\), 2 × Kreis/);
+    const en = buildTutorContext(resolveProblem(s, 0, 'en'), null, { status: 'unanswered', attempts: 0, hintsShown: 0 });
+    expect(en.setup).toMatch(/^Picture: circle/i);
+    expect(tutorMessages(de, [], 'Gib mir einen Tipp').map((m) => m.content).join('\n')).toContain('Bild: Kreis');
+  });
+});

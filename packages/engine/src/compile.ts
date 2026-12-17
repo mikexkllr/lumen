@@ -108,8 +108,75 @@ function firstDiff(a: unknown, b: unknown, path = ''): string | undefined {
  */
 export function translationIssues(original: unknown, translation: unknown, file: string): Issue[] {
   const diff = firstDiff(fingerprint(original), fingerprint(translation));
-  if (!diff) return [];
-  return [{ level: 'error', code: 'i18n.parity', message: `Translation differs from the original in structure, numbers, ids or {{templates}} at ${diff}. Translate the wording only.`, file }];
+  if (diff) return [{ level: 'error', code: 'i18n.parity', message: `Translation differs from the original in structure, numbers, ids or {{templates}} at ${diff}. Translate the wording only.`, file }];
+  const out: Issue[] = [];
+  const left: string[] = [];
+  untranslated(original, translation, '', left);
+  if (left.length) out.push({ level: 'warning', code: 'i18n.untranslated', message: `${left.length} German text${left.length > 1 ? 's' : ''} left untranslated: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ' …' : ''}.`, file });
+  if ((translation as { locale?: string } | null)?.locale === 'en') {
+    const odd: string[] = [];
+    englishStyle(translation, '', odd);
+    if (odd.length) out.push({ level: 'warning', code: 'i18n.style', message: `English style: write €80 and 45% (not 80 € or 45 %) – ${odd.slice(0, 3).join(', ')}${odd.length > 3 ? ' …' : ''}.`, file });
+    const us: string[] = [];
+    americanSpelling(translation, '', us);
+    if (us.length) out.push({ level: 'warning', code: 'i18n.style', message: `British spelling and curly quotes: colour, centre, neighbour, grey, labelled, non-metal, “word” – ${us.slice(0, 3).join(', ')}${us.length > 3 ? ' …' : ''}.`, file });
+  }
+  return out;
+}
+
+/** American spellings the English courses do not use (they follow British spelling, like litre and metre). */
+const AMERICAN = /\b(neighbor|color|behavior|favorite|flavor|center|centered|gray|fiber|theater|labeled|labeling|mislabeled|traveled|traveling|modeling|canceled|nonmetal)(s|ed|ing|hood|ful|less|lic)?\b/i;
+
+/** A pair of straight double quotes around words in running text. */
+const STRAIGHT_QUOTES = /(^|\s)"[^"\n]{1,80}"(?=$|[\s.,;:!?)–])/;
+
+/** Keys whose strings are data or code the lesson is about: tables, cells and code may quote string literals. */
+const DATA_KEYS = new Set(['rows', 'head', 'items', 'code', 'tex', 'expr', 'formula', 'starter', 'solution', 'tests']);
+
+/** Keys whose values are settings or references, not words the learner reads. */
+const SETTING_KEYS = new Set(['keywords', 'predicate', 'id', 'mode', 'scene', 'kind', 'widget', 'tone', 'shape', 'layout', 'icon', 'cards_from', 'concepts']);
+
+/** Paths of English strings with an American spelling (outside math, code and keyword lists). */
+export function americanSpelling(v: unknown, path: string, out: string[], data = false): void {
+  if (typeof v === 'string') {
+    const prose = v.replace(/\$[^$]*\$|`[^`]*`|\{\{[^}]*\}\}/g, ' ');
+    // quoted words in English prose take curly quotes: “positive”, not "positive" (table cells may hold string literals)
+    if (AMERICAN.test(prose) || (!data && !/[[\]=(]/.test(prose) && STRAIGHT_QUOTES.test(prose))) out.push(path);
+    return;
+  }
+  if (Array.isArray(v)) v.forEach((x, i) => americanSpelling(x, `${path}.${i}`, out, data));
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!CODE_KEYS.has(k) && !SETTING_KEYS.has(k)) americanSpelling(x, path ? `${path}.${k}` : k, out, data || DATA_KEYS.has(k));
+}
+
+/** Paths of English strings that write `80 €` or `45 %` instead of `€80` and `45%`. */
+export function englishStyle(v: unknown, path: string, out: string[]): void {
+  if (typeof v === 'string') {
+    const prose = v.replace(/\$[^$]*\$|`[^`]*`/g, ' ');
+    if (/(\d|\}\})\s?€|\d %/.test(prose)) out.push(path);
+    return;
+  }
+  if (Array.isArray(v)) v.forEach((x, i) => englishStyle(x, `${path}.${i}`, out));
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!CODE_KEYS.has(k) && k !== 'keywords' && k !== 'predicate') englishStyle(x, path ? `${path}.${k}` : k, out);
+}
+
+/** German words a translation should not keep (checked outside math and templates). */
+const GERMAN = /[äöüßÄÖÜ]|\b(der|die|das|nicht|und|ist|eine?|mit|wird|sind|auch|oder|wenn|dann|du|hast|nur|sich|noch|aber|weil|keine?|zu|von|bei|wie)\b/;
+
+/** Paths where the translation still holds the original German sentence word for word. */
+function untranslated(a: unknown, b: unknown, path: string, out: string[]): void {
+  if (typeof a === 'string' && typeof b === 'string') {
+    const prose = a.replace(/\$[^$]*\$|\{\{[^}]*\}\}|`[^`]*`/g, ' ');
+    if (a === b && prose.trim().split(/\s+/).length >= 3 && GERMAN.test(prose)) out.push(path);
+    return;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    a.forEach((x, i) => untranslated(x, b[i], `${path}.${i}`, out));
+    return;
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    // keyword lists of teach steps accept both languages on purpose
+    for (const k of Object.keys(a)) if (!CODE_KEYS.has(k) && k !== 'keywords' && k !== 'predicate') untranslated((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], path ? `${path}.${k}` : k, out);
+  }
 }
 
 export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { course: Course; issues: Issue[] } {

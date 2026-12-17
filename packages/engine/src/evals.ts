@@ -2,7 +2,7 @@
  * Content evals (run locally via `lumen check` and in CI). Dimensions:
  *  schema · references · license · solvability (reference solver) · not trivial ·
  *  uniqueness · fuzzing for impossible states · feedback rules · layout lint ·
- *  readability · words per screen · alt texts · variants.
+ *  readability · words per screen · alt texts · variants · pictures (valid, described, no spoiler).
  */
 import { checkSyntax, evaluatePredicate } from './expr.ts';
 import type { Course, Issue } from './compile.ts';
@@ -11,6 +11,8 @@ import { mulberry32 } from './rng.ts';
 import { initialState, isCorrect, predicateScope, resolveProblem, type ResolvedProblem } from './runtime.ts';
 import { levelIndex, type Concept, type ProblemStep } from './schema.ts';
 import { referenceSolve, searchSolutions, stableKey } from './solver.ts';
+import { resolveNumber } from './math.ts';
+import { figureLabels, figureWidget } from './widgets/figure.ts';
 import { getWidget } from './widgets/registry.ts';
 
 export const REQUIRED_LICENSE = 'CC-BY-SA-4.0';
@@ -135,6 +137,8 @@ export function evalProblem(step: ProblemStep, ctx: { concept?: string; file?: s
       continue;
     }
     if (stats && seed === 0) stats.solvedBy[sol.value.method] = (stats.solvedBy[sol.value.method] ?? 0) + 1;
+    const given = seed === 0 ? figureSpoiler(rp) : null;
+    if (given !== null) push('warning', 'visual.spoiler', `Das Bild zeigt die Lösung (»${given}«) – es soll die Situation zeigen, nicht das Ergebnis.`);
     const vs = widget.validateState?.(sol.value.state, rp.params) ?? [];
     if (vs.length) push('error', 'impossible-state', `Referenzlösung verletzt Invarianten: ${vs.join(', ')}${label}`);
 
@@ -213,6 +217,42 @@ function textIssues(texts: { label: string; text: string }[], locale: string, at
   return issues;
 }
 
+const plain = (text: string) => text.replace(/\*\*|\$|`/g, '').trim().toLowerCase();
+
+/**
+ * A figure goes with the task: it shows the situation, not the result. Returns the label that gives
+ * the answer away – a number that is the answer of a numeric task, or the one right option of a choice.
+ */
+/** The label of a figure that gives the answer away, if any (shared with scripts/figures.ts). */
+export function figureSpoiler(rp: ResolvedProblem): string | null {
+  if (rp.visual?.widget !== 'figure') return null;
+  const parsed = safely(() => figureWidget.params.parse(rp.visual!.params));
+  if (!parsed.ok) return null;
+  const labels = figureLabels(parsed.value);
+  if (!labels.length) return null;
+  if (rp.step.widget === 'numeric') {
+    const target = safely(() => resolveNumber((rp.answer as { value: number | string }).value));
+    if (!target.ok || !Number.isFinite(target.value)) return null;
+    // a number the task text already names (»Du siehst A, K, 4 und 7«) gives nothing away
+    const told = (`${rp.body ?? ''} ${rp.prompt ?? ''}`.match(/\d+(?:[.,]\d+)?/g) ?? []).map((t) => Number(t.replace(',', '.')));
+    if (told.some((n) => Math.abs(n - Math.abs(target.value)) < 1e-9)) return null;
+    for (const label of labels) {
+      const tokens = label.match(/\d+(?:[.,]\d+)?/g) ?? [];
+      // only a label that is this one number (with a unit, perhaps) counts – not a number among others
+      if (tokens.length === 1 && Math.abs(Number(tokens[0].replace(',', '.')) - Math.abs(target.value)) < 1e-9 && !/[=?]/.test(label.replace(/=\s*\?/, ''))) return label;
+    }
+    return null;
+  }
+  if (rp.step.widget === 'choice') {
+    const options = (rp.params as { options: { label: string; correct?: boolean }[] }).options;
+    const right = options.filter((o) => o.correct);
+    if (right.length !== 1) return null;
+    const shown = new Set(labels.map(plain));
+    if (shown.has(plain(right[0].label)) && !options.some((o) => !o.correct && shown.has(plain(o.label)))) return right[0].label;
+  }
+  return null;
+}
+
 function visualIssues(visual: { widget: string; params: Record<string, unknown> }, locale: string, at: Partial<Issue>): Issue[] {
   const issues: Issue[] = [];
   const w = getWidget(visual.widget);
@@ -269,6 +309,19 @@ export function evalConcept(c: Concept, file: string | undefined, opts: EvalOpti
     }
     issues.push(...textIssues([{ label: 'prompt', text: step.prompt }, { label: 'body', text: step.body ?? '' }], c.locale, sat));
     if (step.visual && !step.variants) issues.push(...visualIssues(step.visual, c.locale, sat));
+    else if (step.visual) {
+      // a picture that follows the variant is checked for a handful of draws
+      const seen = new Set<string>();
+      for (const seed of [0, 7919, 15838, 23757, 31676]) {
+        const r = safely(() => resolveProblem(step, seed, c.locale));
+        if (!r.ok || !r.value.visual) continue;
+        for (const i of visualIssues(r.value.visual, c.locale, sat)) {
+          if (seen.has(i.code + i.message)) continue;
+          seen.add(i.code + i.message);
+          issues.push(i);
+        }
+      }
+    }
     issues.push(...evalProblem(step, { concept: c.id, file, locale: c.locale }, opts, stats));
   }
   return issues;

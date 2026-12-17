@@ -12,6 +12,7 @@
  * The model only rephrases and adapts what the authored lesson already knows;
  * correctness never depends on it.
  */
+import { getWidget } from './widgets/registry.ts';
 import { formatNumber } from './expr.ts';
 import { checkProblem, describeState, initialState, type ResolvedProblem } from './runtime.ts';
 import { referenceSolve } from './solver.ts';
@@ -214,6 +215,19 @@ export function buildTutorContext(
       mistake = checkProblem(rp, state).feedback?.text;
     } catch {
       mistake = undefined;
+    }
+  }
+  // the picture next to the task: Lux should know what the learner is looking at
+  if (rp.visual) {
+    try {
+      const w = getWidget(rp.visual.widget);
+      if (w) {
+        const p = w.params.parse(rp.visual.params);
+        const seen = w.describe(w.init(p, { locale: rp.locale, seed: rp.seed }), p, rp.locale);
+        if (seen) setup = [`${rp.locale.startsWith('de') ? 'Bild' : 'Picture'}: ${seen}`, setup].filter(Boolean).join(' · ');
+      }
+    } catch {
+      // a picture that cannot be described is left out
     }
   }
   // Numbers that are already part of the task are no secret.

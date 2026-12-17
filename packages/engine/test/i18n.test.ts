@@ -51,4 +51,17 @@ describe('translations', () => {
   ])('rejects a %s', (_, over) => {
     expect(run(en(over)).issues.map((i) => i.code)).toContain('i18n.parity');
   });
+  it('warns about German sentences left in a translation', () => {
+    const left = run(en({ 'You just copied {{a}}.': 'Du hast {{a}} nur abgeschrieben.' })).issues;
+    expect(left.find((i) => i.code === 'i18n.untranslated')?.message).toContain('steps.0.feedback.0.text');
+    expect(run(en()).issues.map((i) => i.code)).not.toContain('i18n.untranslated');
+    // short labels and names may stay the same in both languages
+    expect(run(en({ 'title: Fractions': 'title: Brüche' })).issues.map((i) => i.code)).not.toContain('i18n.untranslated');
+  });
+  it('keeps English money, percent and spelling British', () => {
+    const style = (over: Record<string, string>) => run(en(over)).issues.filter((i) => i.code === 'i18n.style').map((i) => i.message);
+    expect(style({ 'Keep counting.': 'It costs 80 € and 45 % more.' })[0]).toContain('€80');
+    expect(style({ 'Keep counting.': 'Count the neighbors by color.' })[0]).toContain('British spelling');
+    expect(style({ 'Keep counting.': 'Count the neighbours by colour – `color` stays in code.' })).toEqual([]);
+  });
 });
