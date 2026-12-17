@@ -1,0 +1,298 @@
+id: chem.bonds.valley
+type: concept
+title: "Warum verbinden sich Atome?"
+summary: "Mit Lux den wahren Grund hinter jeder Bindung finden: ein Tal."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Zwei H-Atome schweben aufeinander zu. Niemand schiebt sie.
+  
+      Was passiert wohl, wenn sie sich treffen?
+    board:
+      widget: figure
+      params:
+        scene: molecule
+        atoms:
+          - el: H
+            x: -1.6
+            y: 0
+          - el: H
+            x: 1.6
+            y: 0
+        bonds: []
+      interactive: true
+    choices:
+      - label: Sie prallen ab wie Billardkugeln.
+        reply: Das kommt wirklich vor! Merk dir den Gedanken, wir brauchen ihn später.
+      - label: Sie kleben zusammen.
+        reply: Fast alles H auf der Erde lebt als Paar oder in Verbindungen. Aber woraus besteht der Klebstoff?
+
+  - kind: talk
+    id: c2
+    goal: Anziehungen und Abstoßungen zählen
+    say: |-
+      Jedes H hat einen Kern (+) und ein Elektron (−). Plus und Minus ziehen sich an, Gleiches stößt sich ab.
+  
+      Wie viele Paare ziehen sich hier an?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: +
+            sub: Kern A
+            x: 20
+            y: 25
+            tone: bad
+          - id: b
+            label: +
+            sub: Kern B
+            x: 80
+            y: 25
+            tone: bad
+          - id: c
+            label: −
+            sub: Elektron
+            x: 35
+            y: 80
+            tone: e
+          - id: d
+            label: −
+            sub: Elektron
+            x: 65
+            y: 80
+            tone: e
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Zähl alle Paare aus einem Plus und einem Minus.
+      answer:
+        value: 4
+      explanation: "Jedes der zwei Elektronen wird von beiden Kernen angezogen: 2 · 2 = 4."
+      hints:
+        - "Nimm ein Elektron: Welche Kerne ziehen daran?"
+        - Ein Elektron hat zwei solche Paare. Es gibt zwei Elektronen.
+    nudges:
+      - "Nimm ein Elektron: Welche Kerne ziehen daran?"
+      - Ein Elektron hat zwei solche Paare. Es gibt zwei Elektronen.
+    done: "Viermal Anziehung. Abstoßung gibt es nur zweimal: Kern gegen Kern und Elektron gegen Elektron. Das riecht nach Klebstoff!"
+
+  - kind: talk
+    id: c3
+    goal: Die Bindungslänge als Energietal entdecken
+    say: |-
+      Aber der **Abstand** entscheidet mit. Ich habe die Energie für jeden Abstand versteckt.
+  
+      Taste dich heran: Wo liegt der tiefste Punkt?
+    watch:
+      - when: tries >= 2 && !found
+        say: Achte auf die Steigung. Geht es nach rechts hinauf, liegt das Tal links.
+      - when: tries >= 5 && !found
+        say: Das Tal ist schmal. Geh in kleinen Schritten weiter.
+    task:
+      widget: hunt
+      prompt: Finde den Abstand mit der kleinsten Energie.
+      params:
+        mode: valley
+        min: 30
+        max: 300
+        unit: pm
+        tries: 8
+        tolerance: 8
+        expr: 436*((1-exp(-0.0195*(x-74)))**2-1)
+      explanation: Das Tal liegt bei 74 Pikometern. So weit sind die Kerne im H₂ voneinander entfernt.
+      hints:
+        - Geh immer bergab.
+        - Such zwischen 60 und 90 Pikometern.
+    nudges:
+      - Geh immer bergab.
+      - Such zwischen 60 und 90 Pikometern.
+    done: 74 Pikometer, milliardstel Millimeter. Die **Länge einer Bindung** ist also nichts anderes als ein Tal.
+
+  - kind: talk
+    id: c4
+    goal: Die Abstoßung auf kurzem Abstand erkennen
+    say: |-
+      Links vom Tal geht es steil bergauf. Die Atome lassen sich kaum enger drücken.
+  
+      Was wehrt sich da?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 30
+          - 300
+        y:
+          - -500
+          - 400
+        fns:
+          - expr: 436*((1-exp(-0.0195*(x-74)))**2-1)
+        points:
+          - x: 74
+            y: -436
+            label: Tal
+        xLabel: Abstand (pm)
+        yLabel: Energie
+        numbers: false
+      interactive: true
+    choices:
+      - label: Die Kerne stoßen sich ab.
+        correct: true
+        reply: Ja, zwei Pluspole dicht an dicht. Auch die Elektronen sträuben sich gegen so wenig Platz.
+      - label: Die Elektronen sind verschwunden.
+        reply: Die sind noch da. Welche zwei Teilchen kommen sich hier gefährlich nahe?
+      - label: Die Anziehung hört auf.
+        reply: Nein, sie wird sogar stärker. Aber etwas anderes wächst noch schneller.
+    nudges:
+      - Gleiche Ladungen mögen keine Nähe.
+
+  - kind: talk
+    id: c5
+    goal: Beim Verbinden wird Energie frei
+    say: |-
+      Im Tal haben die beiden Atome zusammen weniger Energie als vorher. Energie verschwindet aber nie.
+  
+      Wo ist sie geblieben?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Energie vorher
+            value: 10
+          - label: Energie im Tal
+            value: 4
+        values: false
+      interactive: true
+    ask:
+      keywords:
+        - - Wärme
+          - warm
+          - heiß
+          - frei
+          - abgegeben
+          - gibt ab
+          - abgeben
+          - Licht
+          - Umgebung
+          - nach außen
+          - Bewegung
+          - raus
+      sample: Sie wurde frei, meistens als Wärme.
+    nudges:
+      - Was spürst du an einer Flamme, in der sich Atome neu verbinden?
+      - "Etwas wird frei. Du kannst es spüren: Es wird wärmer."
+    done: Genau. Und wenn die Energie nicht wegkann, fliegen die Atome wieder auseinander. Das sind deine Billardkugeln vom Anfang.
+
+  - kind: talk
+    id: c6
+    goal: Trennen kostet, Verbinden gibt
+    say: |-
+      Hinein ins Tal wird Energie frei. Und wieder heraus?
+  
+      Entscheide bei jedem Beispiel: Kostet es Energie oder wird welche frei?
+    task:
+      widget: swipe
+      prompt: Kostet es Energie oder wird sie frei?
+      params:
+        cards:
+          - text: H₂ → H + H
+            right: false
+            why: Aus dem Tal heraus geht es bergauf.
+          - text: H + H → H₂
+            right: true
+            why: Hinein ins Tal.
+          - text: Na⁺ + Cl⁻ → NaCl
+            right: true
+            why: Auch Ionen rollen in ein Tal.
+          - text: N₂ → N + N
+            right: false
+            why: "Dreifachbindung: ein besonders tiefes Tal."
+          - text: Salz schmelzen
+            right: false
+            why: Dafür müssen die Ionen ihre Plätze verlassen.
+        left: Kostet
+        right: Wird frei
+      hints:
+        - Werden Teilchen getrennt oder verbunden?
+    nudges:
+      - Werden Teilchen getrennt oder verbunden?
+    done: "Merk dir: **Trennen kostet immer.** Ein Feuer ist heiß, weil die neuen Bindungen tiefere Täler haben als die alten."
+
+  - kind: talk
+    id: c7
+    goal: Ohne Tal keine Bindung
+    say: |-
+      Helium verbindet sich mit niemandem. Mach das Tal mit dem Regler so flach wie bei Helium, also fast auf 0.
+  
+      Was tun zwei Helium-Atome, die sich treffen?
+    board:
+      widget: slider
+      params:
+        expr: d*((1 - exp(2 - 2*x))^2 - 1)
+        x:
+          - 0
+          - 4
+        y:
+          - -9
+          - 9
+        showCoordinates: false
+        sliders:
+          - id: d
+            label: Tiefe des Tals
+            min: 0
+            max: 8
+            step: 1
+            initial: 5
+      interactive: true
+    watch:
+      - when: d > 6
+        say: So tief liegt die Dreifachbindung im Stickstoff. Kaum jemand kommt da heraus.
+      - when: d < 1
+        say: So sieht es bei Helium aus. Da bleibt nichts liegen.
+    choices:
+      - label: Sie fliegen aneinander vorbei.
+        correct: true
+        reply: Ja. Kein Tal, kein Halt. Darum ist Helium bis fast zum absoluten Nullpunkt ein Gas.
+      - label: Sie verbinden sich trotzdem.
+        reply: Stell dir eine Kugel auf einer ebenen Fläche vor. Was hält sie fest?
+    nudges:
+      - Zieh den Regler ganz nach links und stell dir eine rollende Kugel vor.
+
+  - kind: talk
+    id: c8
+    goal: "Die große Idee selbst sagen: Die Energie sinkt"
+    say: |-
+      Oft heißt es: »Atome **wollen** acht Elektronen.« Aber Atome wollen nichts.
+  
+      Was ist der wahre Grund, warum sie sich verbinden?
+    ask:
+      keywords:
+        - - Energie
+          - Tal
+        - - weniger
+          - sinkt
+          - sinken
+          - niedrig
+          - tief
+          - kleiner
+          - geringer
+          - frei
+          - rollen
+          - minimal
+      sample: Zusammen haben sie weniger Energie. Sie rollen in ein Energietal.
+    nudges:
+      - Denk an die Kugel und das Tal.
+      - Verbunden haben sie weniger …
+    done: Das gilt für jede Bindung, vom Salz bis zur DNA. Die Achter-Regel sagt nur oft richtig voraus, wo das Tal liegt.

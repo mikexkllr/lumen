@@ -1,0 +1,401 @@
+id: logic.foundations.programs
+type: concept
+title: "Beweise sind Programme"
+summary: "Sätze sind Typen, Beweise sind Programme: Curry–Howard, natürliches Schließen und Beweise, die der Computer prüft."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Rezepte für Wahrheiten
+    body: |-
+      Ein Rezept macht aus Mehl Brot. Ein Beweis macht aus **Wissen** neues Wissen.
+  
+      Das ist mehr als ein Vergleich: Beweise und Programme sind zwei Namen für dasselbe Ding.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: m
+            icon: 🌾
+            label: Mehl
+          - id: t
+            icon: 🥣
+            label: Teig
+          - id: b
+            icon: 🍞
+            label: Brot
+
+  - kind: problem
+    id: c1
+    widget: rewrite
+    prompt: Du hast Mehl und zwei Rezepte. ⇒ heißt »macht daraus«. Back ein Brot!
+    params:
+      start: Mehl ( Mehl ⇒ Teig ) ( Teig ⇒ Brot )
+      target: Brot
+      maxMoves: 4
+      rules:
+        - name: Rezept anwenden
+          from: ?x ( ?x ⇒ ?y )
+          to: ?y
+    hints:
+      - Welches Rezept passt zu Mehl?
+    explanation: "Zutat plus passendes Rezept ergibt das Ergebnis. In der Logik heißt das: Aus A und »wenn A, dann B« folgt B."
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "Logik: Aus A und A ⇒ B folgt [[B]]. Programm: Eine Funktion mit Eingaben vom Typ [[A]] und Ausgaben vom Typ B bekommt eine [[Eingabe]] und liefert etwas vom Typ B."
+      distractors:
+        - Ausgabe
+        - C
+    hints:
+      - "Ein **Typ** sagt, welche Art von Ding etwas ist: Zahl, Text, Liste …"
+    explanation: "Einen Schluss ziehen und eine Funktion aufrufen: Das ist derselbe Handgriff."
+
+  - kind: explain
+    id: c3
+    title: Curry–Howard
+    body: |-
+      Lies »A ⇒ B« als **Funktion**: Gib mir einen Beweis von A, und ich gebe dir einen Beweis von B.
+  
+      Haskell Curry und William Howard erkannten: Sätze sind **Typen**. Beweise sind **Programme** dieses Typs.
+
+  - kind: problem
+    id: c4
+    widget: match
+    prompt: Was ist ein Beweis von …?
+    params:
+      pairs:
+        - left: A und B
+          right: Ein Paar aus beiden Beweisen
+        - left: A oder B
+          right: Einer davon, mit Etikett
+        - left: A ⇒ B
+          right: Eine Funktion von A nach B
+        - left: Falsch
+          right: Den gibt es nicht
+        - left: Für alle x gilt E(x)
+          right: Macht aus jedem x einen Beweis
+      leftTitle: Satz
+      rightTitle: Beweis
+    hints:
+      - »A und B« beweist du, indem du beides ablieferst.
+    explanation: So las schon die Schule um Luitzen Brouwer und Arend Heyting die Logik, lange vor den ersten Programmiersprachen.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: Welches Programm beweist **A ⇒ A**, egal was A ist?
+    params:
+      options:
+        - label: "Gib zurück, was du bekommst: x ↦ x"
+          correct: true
+        - label: "Gib immer 0 zurück: x ↦ 0"
+          feedback: Und wenn A gar keine Zahlen enthält?
+        - label: "Zähl eins dazu: x ↦ x + 1"
+          feedback: Dafür müsste A aus Zahlen bestehen.
+    hints:
+      - Du weißt nichts über A. Was kannst du dann mit x machen?
+    explanation: "Weil A alles sein darf, bleibt nur eine Möglichkeit: x unverändert weitergeben."
+
+  - kind: problem
+    id: c6
+    widget: tiles
+    prompt: Bau ein Programm vom Typ **A ⇒ (B ⇒ A)**. Es nimmt erst a, dann b.
+    params:
+      tiles:
+        - b
+        - ↦
+        - a
+        - ↦
+        - a
+        - b
+    answer:
+      sequence:
+        - a
+        - ↦
+        - b
+        - ↦
+        - a
+    hints:
+      - Am Ende musst du etwas vom Typ A abliefern.
+      - b wird angenommen, aber nie benutzt.
+    explanation: "a ↦ b ↦ a. Als Satz gelesen: Gilt A, dann folgt A aus jedem beliebigen B."
+
+  - kind: problem
+    id: c7
+    widget: order
+    prompt: Beweise (A ∧ B) ⇒ (B ∧ A), Schritt für Schritt. So arbeitet das **natürliche Schließen**.
+    params:
+      items:
+        - label: "Nimm an: h ist ein Beweis von A ∧ B."
+        - label: Zerleg h in einen Beweis von A und einen von B.
+        - label: Setz beide vertauscht zum Paar für B ∧ A zusammen.
+        - label: "Lös die Annahme ein: Das Ganze ist eine Funktion von h."
+    hints:
+      - Für »wenn …, dann …« nimmst du den ersten Teil erst einmal an.
+    explanation: "Annehmen heißt: eine Eingabe bekommen. Die Annahme einlösen heißt: die Funktion fertig bauen."
+
+  - kind: problem
+    id: c8
+    widget: choice
+    prompt: Derselbe Beweis in **Lean**. Die Klammer ⟨ , ⟩ baut ein Paar. Was ist **h.2**?
+    visual:
+      widget: figure
+      params:
+        scene: code
+        lang: lean
+        code: |-
+          theorem swap {A B : Prop}
+              (h : A ∧ B) : B ∧ A :=
+            ⟨h.2, h.1⟩
+    params:
+      options:
+        - label: Ein Beweis von B
+          correct: true
+        - label: Ein Beweis von A
+          feedback: Das wäre der erste Teil von h.
+        - label: Die Zahl 2
+          feedback: Der Punkt holt einen Teil aus dem Paar h. Welchen?
+    hints:
+      - "h ist ein Paar: erst A, dann B."
+    explanation: "h.2 ist der zweite Teil, also der Beweis von B. Lean prüft nur: Hat das Programm den Typ B ∧ A? Dann stimmt der Beweis."
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Gibt es dafür **immer** ein Programm, egal was A und B sind?
+    body: "¬A heißt hier: A ⇒ Falsch."
+    params:
+      cards:
+        - text: (A ∧ B) ⇒ A
+          right: true
+        - text: A ⇒ ¬¬A
+          right: true
+          why: a ↦ f ↦ f(a)
+        - text: ¬¬A ⇒ A
+          right: false
+          why: Aus »nicht widerlegbar« lässt sich kein Beweis herauszaubern.
+        - text: A ∨ ¬A
+          right: false
+          why: Das Programm müsste jede Frage entscheiden.
+        - text: A ⇒ (A ∨ B)
+          right: true
+      left: nein
+      right: ja
+    hints:
+      - Für »oder« musst du sagen, **welcher** Teil stimmt.
+    explanation: "Diese Logik heißt **konstruktiv**: Jeder Beweis baut etwas. Die klassische Logik nimmt A ∨ ¬A als Axiom dazu."
+    difficulty: 2
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: match
+    prompt: Welches Programm hat welchen Typ?
+    params:
+      pairs:
+        - left: p ↦ p.1
+          right: (A ∧ B) ⇒ A
+        - left: a ↦ f ↦ f(a)
+          right: A ⇒ ((A ⇒ B) ⇒ B)
+        - left: f ↦ g ↦ a ↦ g(f(a))
+          right: (A ⇒ B) ⇒ ((B ⇒ C) ⇒ (A ⇒ C))
+        - left: f ↦ a ↦ f(a)(a)
+          right: (A ⇒ (A ⇒ B)) ⇒ (A ⇒ B)
+      leftTitle: Programm
+      rightTitle: Typ
+    hints:
+      - Wie viele Eingaben nimmt das Programm, und welche davon wird aufgerufen?
+    explanation: Das dritte Programm ist der Kettenschluss, also die Verkettung von Funktionen. Das vierte benutzt a zweimal.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Wie viele **verschiedene** Programme in gekürzter Form haben den Typ A ⇒ (A ⇒ A)?
+    answer:
+      value: 2
+    hints:
+      - Das Programm bekommt x, dann y, beide vom Typ A.
+      - Was kann es zurückgeben?
+    explanation: x ↦ y ↦ x und x ↦ y ↦ y. Ein Satz kann also mehrere echt verschiedene Beweise haben. So lassen sich sogar Wahr und Falsch codieren.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: "Zwei Bausteine genügen für alle Programme: S und K. Rechne aus, was **S K K a** ergibt."
+    params:
+      start: S K K a
+      target: a
+      maxMoves: 5
+      rules:
+        - name: S
+          from: ^ S ?x ?y ?z
+          to: ?x ?z ( ?y ?z )
+        - name: K
+          from: ^ K ?x ?y
+          to: ?x
+    hints:
+      - S verteilt das letzte Zeichen an die beiden anderen.
+    explanation: S K K ist das Programm x ↦ x. S und K sind die Axiome (A ⇒ (B ⇒ C)) ⇒ ((A ⇒ B) ⇒ (A ⇒ C)) und A ⇒ (B ⇒ A).
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Kürzt man Umwege aus einem Beweis, wird das Programm [[ausgeführt]]. Ein Beweis ohne Umwege ist in [[Normalform]]. Für »Falsch« gibt es keinen solchen. Kommt jede Rechnung zum Ende, ist das System also [[widerspruchsfrei]].
+      distractors:
+        - gelöscht
+        - Primform
+        - unentscheidbar
+    explanation: "Gerhard Gentzen zeigte 1934/35 im Kalkül mit Sequenzen: Umwege lassen sich immer entfernen. Das ist sein **Hauptsatz**."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: "Du beweist **konstruktiv**: »Für jedes n gibt es eine Primzahl größer als n.« Was bekommst du gratis dazu?"
+    params:
+      options:
+        - label: Ein Programm, das zu jedem n eine solche Primzahl liefert
+          correct: true
+        - label: Eine Liste aller Primzahlen
+          feedback: Der Beweis liefert zu jedem n **eine**, nicht alle.
+        - label: Nur die Gewissheit, dass es sie gibt
+          feedback: "Das wäre ein klassischer Beweis. Konstruktiv heißt: Du gibst sie an."
+    hints:
+      - Ein Beweis von »für jedes n« ist eine Funktion von n.
+    explanation: Der Beweis **ist** das Programm. Man nennt das Programmextraktion. Wie schnell es läuft, steht auf einem anderen Blatt.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: match
+    prompt: Diese großen Beweise hat ein Computer Zeile für Zeile geprüft. Womit?
+    params:
+      pairs:
+        - left: Vierfarbensatz
+          right: Coq, 2005
+        - left: Satz von Feit und Thompson
+          right: Coq, 2012
+        - left: Keplersche Vermutung
+          right: HOL Light und Isabelle, 2014
+        - left: Satz von Clausen und Scholze
+          right: Lean, 2022
+      leftTitle: Satz
+      rightTitle: System, Jahr
+    hints:
+      - Das jüngste System in der Liste ist Lean.
+      - Beim Vierfarbensatz war es die früheste große Prüfung.
+    explanation: Peter Scholze bat selbst um die letzte Prüfung. Er wollte bei einem Kernstück seiner Theorie ganz sicher sein. Coq heißt seit 2025 **Rocq**.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: buckets
+    prompt: "Der Computer meldet: »Beweis korrekt.« Was muss dafür **stimmen**, was darf fehlerhaft sein?"
+    params:
+      buckets:
+        - id: b1
+          label: muss stimmen
+        - id: b2
+          label: darf irren
+      items:
+        - label: der kleine Prüfkern
+          bucket: b1
+        - label: die KI, die den Beweis vorschlug
+          bucket: b2
+        - label: die Definitionen im Satz
+          bucket: b1
+        - label: die automatische Beweissuche
+          bucket: b2
+        - label: die Axiome
+          bucket: b1
+    hints:
+      - Wer nur Vorschläge macht, wird vom Kern kontrolliert.
+    explanation: Alles läuft durch einen kleinen Kern. Ob der Satz aber sagt, was du **meintest**, kann nur ein Mensch beurteilen.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: Prüfen ist leicht. Aber lässt sich ein **kurzer** Beweis auch immer schnell **finden**, wenn es ihn gibt?
+    params:
+      options:
+        - label: Ja, der Computer probiert einfach alle durch.
+          feedback: Bei n Zeichen wächst die Zahl der Versuche exponentiell.
+        - label: Nein, das ist bewiesen.
+          feedback: Viele glauben das. Bewiesen hat es niemand.
+        - label: "Das ist offen: Es ist die Frage P = NP."
+          correct: true
+    hints:
+      - Die Frage ist eine der sieben Millennium-Aufgaben.
+    explanation: Schon 1956 stellte Gödel diese Frage in einem Brief an John von Neumann. Wäre P = NP, ließe sich auch die Suche nach Beweisen automatisieren.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wieso ist ein Beweis von »Wenn A, dann B« eine Funktion?"
+    params:
+      keywords:
+        - - nimmt
+          - eingabe
+          - bekommt
+          - gibst
+          - gib mir
+          - steckst
+          - rein
+          - aus a
+          - aus einem beweis
+          - beweis von a
+          - input
+          - gets
+          - give
+          - put in
+          - from a
+          - proof of a
+        - - liefert
+          - ausgabe
+          - ergebnis
+          - macht daraus
+          - verwandelt
+          - raus
+          - zurück
+          - beweis von b
+          - output
+          - result
+          - turns
+          - out
+          - back
+          - proof of b
+      min: 2
+      sample: "Du gibst ihm einen Beweis von A, und er liefert einen Beweis von B. Genau das tut eine Funktion: Eingabe rein, Ergebnis raus."
+    hints:
+      - Was musst du hineinstecken, und was kommt heraus?
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c7", "d4", "x2"]

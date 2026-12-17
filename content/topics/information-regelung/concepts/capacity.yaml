@@ -1,0 +1,560 @@
+id: ee.information.capacity
+type: concept
+title: "Das Tempolimit des Kanals"
+summary: "Bandbreite und Rauschen bestimmen, wie viele Bits pro Sekunde höchstens durchpassen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Das Tempolimit des Kanals
+    body: "WLAN, Glasfaser, Raumsonde: Jede Leitung hat ein Tempolimit. Nach rechts wird das Signal stärker. Zieh an der Bandbreite b. Was bringt mehr?"
+    visual:
+      widget: slider
+      interactive: true
+      alt: Höchstes Tempo über der Signalstärke für eine einstellbare Bandbreite
+      params:
+        expr: b*ln(1+x)/ln(2)
+        x:
+          - 0
+          - 50
+        y:
+          - 0
+          - 40
+        sliders:
+          - id: b
+            label: Bandbreite b
+            min: 1
+            max: 7
+            step: 1
+            initial: 2
+
+  - kind: problem
+    id: c1
+    widget: swipe
+    prompt: Was macht dein WLAN schneller?
+    params:
+      cards:
+        - text: Du gehst näher an den Router.
+          right: true
+          why: Mehr Signal.
+        - text: Nebenan läuft die Mikrowelle.
+          right: false
+          why: Mehr Rauschen.
+        - text: Eine dicke Wand steht dazwischen.
+          right: false
+          why: Weniger Signal.
+        - text: Der Funkkanal wird doppelt so breit.
+          right: true
+          why: Mehr Bandbreite.
+        - text: Zwei Antennen senden getrennte Ströme.
+          right: true
+          why: Zwei Wege statt einem.
+      left: bremst
+      right: hilft
+    explanation: "Drei Dinge zählen: Bandbreite, Signal und Rauschen."
+
+  - kind: explain
+    id: c2
+    title: Stufen im Rauschen
+    body: |-
+      Der Sender schickt eine Spannung. Das Rauschen schiebt sie ein bisschen hin und her.
+  
+      Liegen die Stufen weiter auseinander als das Rauschen, bleiben sie unterscheidbar. Mehr Stufen heißt mehr Bits.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 8
+        axes: false
+        numbers: false
+        lines:
+          - from:
+              - 0
+              - 1
+            to:
+              - 10
+              - 1
+            label: "00"
+            tone: muted
+          - from:
+              - 0
+              - 3
+            to:
+              - 10
+              - 3
+            label: "01"
+            tone: muted
+          - from:
+              - 0
+              - 5
+            to:
+              - 10
+              - 5
+            label: "10"
+            tone: muted
+          - from:
+              - 0
+              - 7
+            to:
+              - 10
+              - 7
+            label: "11"
+            tone: muted
+        points:
+          - x: 1
+            y: 1.3
+          - x: 2
+            y: 4.7
+          - x: 3
+            y: 7.2
+          - x: 4
+            y: 3.4
+          - x: 5
+            y: 0.8
+          - x: 6
+            y: 5.3
+          - x: 7
+            y: 2.8
+          - x: 8
+            y: 6.7
+          - x: 9
+            y: 3.2
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Du kannst {{n}} Stufen sicher unterscheiden. Wie viele Bits trägt ein Messwert?
+    params:
+      unit: Bit
+    answer:
+      value: "{{k}}"
+    hints:
+      - 2 Bits reichen für 4 Stufen.
+      - Wie oft musst du 2 mit sich selbst malnehmen?
+    explanation: Die Stufen verdoppeln bringt immer nur ein Bit dazu.
+    variants:
+      params:
+        k: int[2,8]
+      derive:
+        n: 2 ** k
+      defaults:
+        k: 3
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Das Signal S ist 15-mal so stark wie das Rauschen N. Unterscheidbar sind etwa √(1 + S/N) Stufen. Wie viele?
+    params:
+      unit: Stufen
+    answer:
+      value: 4
+    hints:
+      - 1 + 15 = 16.
+      - Welche Zahl mal sich selbst ist 16?
+    explanation: √16 = 4 Stufen, also 2 Bits. Die Wurzel kommt daher, dass S und N Leistungen sind, also Spannung im Quadrat.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: Ein Kanal mit 1000 Hz Bandbreite trägt 2000 Messwerte pro Sekunde. Jeder hat 2 Bits. Wie viele Bits sind das pro Sekunde?
+    params:
+      unit: bit/s
+    answer:
+      value: 4000
+    hints:
+      - Messwerte mal Bits.
+      - 2000 · 2.
+    explanation: "Doppelt so viele Werte wie Hertz: Das kennst du vom Abtasten."
+
+  - kind: explain
+    id: c6
+    title: Die Formel von Shannon und Hartley
+    body: |-
+      Aus Stufen und Messwerten wird eine Formel. Sie heißt **Kapazität**:
+  
+      $$C = B \cdot \log_2\!\left(1 + \tfrac{S}{N}\right)$$
+  
+      B ist die Bandbreite, S/N der Abstand zum Rauschen.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 31
+        y:
+          - 0
+          - 6
+        xLabel: S/N
+        yLabel: C/B
+        fns:
+          - expr: log2(1+x)
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Ein Kanal hat 1 MHz Bandbreite. Das Signal ist {{s}}-mal so stark wie das Rauschen. Wie groß ist C?
+    params:
+      unit: Mbit/s
+    answer:
+      value: "{{k}}"
+    hints:
+      - Rechne erst 1 + S/N.
+      - Welche Hochzahl von 2 ist das?
+    explanation: C = 1 MHz · log₂(1 + S/N). Die Eins zählt mit, weil auch Signal plus Rauschen am Empfänger ankommt.
+    variants:
+      params:
+        k: int[3,10]
+      derive:
+        s: 2 ** k - 1
+      defaults:
+        k: 5
+
+  - kind: problem
+    id: c8
+    widget: slider
+    prompt: Bei S/N = 15 sollen 20 Mbit/s durchgehen. Stell die Bandbreite b in MHz ein.
+    params:
+      expr: b*ln(1+x)/ln(2)
+      x:
+        - 0
+        - 30
+      y:
+        - 0
+        - 40
+      sliders:
+        - id: b
+          label: Bandbreite b in MHz
+          min: 1
+          max: 8
+          step: 1
+          initial: 2
+      markers:
+        - x: 15
+          y: 20
+    answer:
+      values:
+        b: 5
+    hints:
+      - log₂(1 + 15) = 4.
+      - b · 4 = 20.
+    explanation: 5 MHz · 4 = 20 Mbit/s. Die ganze Kurve wächst mit der Bandbreite.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Dein S/N ist schon 1000. Du verdoppelst die Sendeleistung. Wie viel schneller wird es?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2200
+        y:
+          - 0
+          - 12
+        xLabel: S/N
+        yLabel: C/B
+        fns:
+          - expr: log2(1+x)
+    params:
+      options:
+        - label: etwa 10 %
+          correct: true
+          feedback: Genau. log₂ 2001 ist nur um 1 größer als log₂ 1001.
+        - label: doppelt so schnell
+          feedback: Dafür müsstest du die Bandbreite verdoppeln. Wie flach ist die Kurve schon?
+        - label: gar nicht
+          feedback: Ein bisschen steigt die Kurve noch.
+    hints:
+      - Doppelte Leistung bringt rund 1 Bit mehr pro Hertz.
+      - Von etwa 10 auf etwa 11.
+    explanation: Leistung hilft nur logarithmisch, Bandbreite direkt. Darum sucht Mobilfunk ständig neue Frequenzen.
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: Eine alte Telefonleitung hat 3 kHz Bandbreite und ein S/N von 1000. Nimm log₂ 1001 ≈ 10. Wie groß ist C?
+    params:
+      unit: kbit/s
+    answer:
+      value: 30
+    hints:
+      - C = B · log₂(1 + S/N).
+      - 3 · 10.
+    explanation: Modems der 1990er schafften 33,6 kbit/s auf etwas besseren Leitungen. Sie standen also schon am Limit.
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: Dieser Kanal dreht **jedes** Bit um. Wie groß ist seine Kapazität pro Bit?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: a
+            label: "0"
+            x: 10
+            y: 20
+          - id: b
+            label: "1"
+            x: 10
+            y: 80
+          - id: c
+            label: "0"
+            x: 90
+            y: 20
+          - id: d
+            label: "1"
+            x: 90
+            y: 80
+        edges:
+          - from: a
+            to: d
+          - from: b
+            to: c
+    params:
+      options:
+        - label: "1"
+          correct: true
+          feedback: Genau. Dreh einfach alles zurück. Schlimm ist nur, was du nicht vorhersagen kannst.
+        - label: "0"
+          feedback: Null wäre es, wenn jedes Bit mit Chance ½ kippt. Hier weißt du genau, was passiert.
+        - label: ½
+          feedback: Überleg, ob du die Nachricht ganz zurückholen kannst.
+    hints:
+      - Was würdest du mit dem Empfang machen?
+      - Aus 0 wird immer 1, aus 1 immer 0.
+    explanation: Für Kippchance p gilt C = 1 − H(p). Bei p = 1 ist H null.
+
+  - kind: problem
+    id: c12
+    widget: cloze
+    prompt: Shannons Kanalcodierungssatz. Fülle die Lücken.
+    params:
+      text: Ist das Tempo [[kleiner]] als C, gibt es Codes mit beliebig wenigen [[Fehlern]]. Darüber gibt es keine.
+      distractors:
+        - größer
+        - Antennen
+    explanation: Der Satz verspricht, dass es gute Codes gibt. Er sagt nicht, wie sie aussehen.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Ein Block aus n Werten ist ein Punkt im n-dimensionalen Raum. Um jedes Codewort liegt eine Rauschkugel. Es passen (1 + S/N)^(n/2) Kugeln hinein. S/N = 3, n = 10: Wie viele?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -5
+          - 5
+        y:
+          - -5
+          - 5
+        axes: false
+        grid: false
+        numbers: false
+        circles:
+          - x: 0
+            y: 0
+            r: 4.6
+            tone: muted
+          - x: -2
+            y: 2
+            r: 1.1
+            tone: a
+          - x: 2
+            y: 2.1
+            r: 1.1
+            tone: b
+          - x: 0
+            y: -0.4
+            r: 1.1
+            tone: c
+          - x: -2.3
+            y: -2
+            r: 1.1
+            tone: d
+          - x: 2.2
+            y: -2.1
+            r: 1.1
+            tone: e
+    answer:
+      value: 1024
+    hints:
+      - "1 + 3 = 4 und 10 : 2 = 5."
+      - 4 · 4 · 4 · 4 · 4.
+    explanation: 4⁵ = 1024 = 2¹⁰. Also 10 Bits in 10 Werten. Der Logarithmus der Kugelzahl ist die Kapazität.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Auch mit unendlich viel Bandbreite kostet jedes Bit Energie: mindestens ln 2 ≈ 0,693 mal die Rauschdichte. Wie viele Dezibel sind 10 · log₁₀ 0,693?"
+    params:
+      unit: dB
+    answer:
+      value: -1.59
+      tolerance: 0.02
+    hints:
+      - Zahlen unter 1 geben negative Dezibel.
+      - log₁₀ 0,693 ≈ −0,159.
+    explanation: Das ist die Shannon-Grenze. Raumsonden arbeiten nah daran, weil sie Bandbreite haben, aber kaum Leistung.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: chart
+    prompt: Zwei Kanäle rauschen mit 1 W und 3 W. Verteile 4 W Sendeleistung, bis Rauschen plus Leistung in beiden gleich hoch steht.
+    params:
+      labels:
+        - Kanal 1
+        - Kanal 2
+      values:
+        - 2
+        - 2
+      editable:
+        - 0
+        - 1
+      min: 0
+      max: 4
+      step: 1
+      unit: W
+    answer:
+      values:
+        - 3
+        - 1
+    hints:
+      - "Alles zusammen: 1 + 3 + 4 = 8 W auf zwei Kanäle."
+      - Jeder Pegel soll bei 4 W stehen.
+    explanation: "1 + 3 = 3 + 1 = 4. Das heißt »Wasserfüllen«: Der leise Kanal bekommt mehr. Nach dieser Idee verteilt DSL die Bits auf seine Frequenzen."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: order
+    prompt: Wie bewies Shannon, dass es gute Codes gibt, ohne einen zu kennen?
+    params:
+      items:
+        - label: Würfle 2ⁿᴿ Codewörter völlig zufällig aus.
+        - label: Der Empfänger sucht das Codewort, das typisch zum Empfang passt.
+        - label: Ein falsches Codewort passt nur mit Chance ≈ 2⁻ⁿᶜ.
+        - label: "Alle falschen zusammen: höchstens 2ⁿᴿ · 2⁻ⁿᶜ."
+        - label: Für R < C geht das gegen null, im Mittel über alle Codes.
+        - label: Also ist mindestens ein Code so gut wie der Schnitt.
+    hints:
+      - Erst wird gewürfelt, dann decodiert.
+      - Der Schluss vom Mittel auf einen einzelnen Code kommt zuletzt.
+    explanation: "Ein Beweis durch Zufall: Wenn der Durchschnitt gut ist, muss es einen guten geben."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: "Der Fehler fällt wie 2 hoch −n · (C − R). Für C = 0,5, R = 0,4 und n = 100: Wie groß ist n · (C − R)?"
+    answer:
+      value: 10
+    hints:
+      - C − R = 0,1.
+      - 100 · 0,1.
+    explanation: "2⁻¹⁰ ist etwa ein Tausendstel. Doppelte Länge quadriert den Fehler: ein Millionstel."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "Die Umkehrung: Ist R größer als C, bleibt ein Fehler von mindestens 1 − C/R, auch für lange Blöcke. C = 0,5 und R = 0,625: Wie viel Prozent?"
+    params:
+      unit: "%"
+    answer:
+      value: 20
+    hints:
+      - "0,5 : 0,625 = 0,8."
+      - 1 − 0,8.
+    explanation: Das folgt aus Fanos Ungleichung. Für viele Kanäle geht der Fehler sogar gegen 100 %, das ist die starke Umkehrung.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Echte Pakete sind kurz. Dann gilt etwa R ≈ C − √(V/n) · 3,09 für eine Fehlerchance von 0,1 %. Hier ist √(V/n) = 0,03 und C = 0,5. Wie groß ist R? Auf zwei Stellen.
+    answer:
+      value: 0.41
+      tolerance: 0.01
+    hints:
+      - 0,03 · 3,09 ≈ 0,093.
+      - 0,5 − 0,093.
+    explanation: Bei n = 1000 kostet die kurze Länge fast ein Fünftel des Tempos. V heißt Dispersion (Polyanskiy, Poor und Verdú 2010).
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was weiß die Forschung?
+    params:
+      cards:
+        - text: Shannons Beweis liefert einen schnellen Decoder.
+          right: false
+          why: Ein Zufallscode braucht eine riesige Suche.
+        - text: Rückmeldung vom Empfänger erhöht die Kapazität eines Kanals ohne Gedächtnis.
+          right: false
+          why: "Shannon zeigte 1956: Sie bleibt gleich. Der Code wird aber viel einfacher."
+        - text: Die Kapazität des Relaiskanals ist im Allgemeinen unbekannt.
+          right: true
+          why: "Sender, Helfer, Empfänger: schon drei reichen für ein offenes Problem."
+        - text: Stören sich zwei Funkpaare, ist die beste Aufteilung allgemein offen.
+          right: true
+          why: Das ist der Interferenzkanal.
+    explanation: "Ein Sender und ein Empfänger: gelöst. Ganze Netze: Da fehlt die Theorie noch."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum macht doppelte Bandbreite viel mehr aus als doppelte Sendeleistung?"
+    params:
+      keywords:
+        - - logarithm
+          - log
+          - nur ein bit
+          - ein bit mehr
+          - flach
+          - kaum
+          - wenig
+        - - messwerte
+          - direkt
+          - doppelt so viel
+          - proportional
+          - pro sekunde
+          - faktor
+          - verdoppelt
+      min: 1
+      sample: Doppelte Bandbreite bringt doppelt so viele Messwerte pro Sekunde. Doppelte Leistung steht im Logarithmus und bringt nur rund ein Bit pro Hertz mehr.
+    difficulty: 3
+
+srs:
+  cards_from: ["c7", "c10", "d3"]

@@ -1,0 +1,216 @@
+id: ai.llm.invent
+type: concept
+title: "Warum erfindet KI Dinge?"
+summary: "Finde mit Lux heraus, warum ein Sprachmodell lieber rät als schweigt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Eine KI kennt deine Nachbarin nicht. Trotzdem nennt sie ein genaues Datum.
+  
+      Was geht da vor?
+    board:
+      widget: figure
+      params:
+        scene: chat
+        messages:
+          - who: user
+            text: Wann hat meine Nachbarin Geburtstag?
+          - who: ai
+            text: Am 14. März.
+      interactive: true
+    choices:
+      - label: Sie lügt mich an.
+        reply: So fühlt es sich an. Zum Lügen müsste sie aber wissen, dass es falsch ist.
+      - label: Sie rät einfach.
+        reply: Guter Verdacht. Den prüfen wir jetzt.
+      - label: Sie hat nachgeschaut.
+        reply: Aber wo? Niemand hat ihr das Datum verraten.
+
+  - kind: talk
+    id: c2
+    goal: Dieselbe Frage zehnmal stellen
+    say: |-
+      Frag sie noch **zehnmal** dasselbe.
+  
+      Was fällt dir auf?
+    board:
+      widget: distribution
+      params:
+        mode: tokens
+        context: Sie hat Geburtstag am
+        items:
+          - label: 14. März
+            logit: 1
+          - label: 2. Juni
+            logit: 0.9
+          - label: 9. Mai
+            logit: 0.8
+          - label: 30. August
+            logit: 0.9
+        sample:
+          - 1
+          - 10
+      interactive: true
+    watch:
+      - when: draws >= 10
+        say: Zehn Antworten, und jede klingt gleich sicher!
+    choices:
+      - label: Es kommt immer dasselbe Datum.
+        reply: Schau auf die Zähler neben den Balken. Steht dort nur bei einem Datum etwas?
+      - label: Es kommt immer wieder ein anderes Datum.
+        correct: true
+        reply: Genau. Wüsste sie es, käme immer dasselbe heraus.
+      - label: Sie gibt zu, dass sie es nicht weiß.
+        reply: Das wäre schön! Such diese Antwort in der Liste.
+    nudges:
+      - Drück ein paarmal auf die 10.
+
+  - kind: talk
+    id: c3
+    goal: Punkte durch reines Raten
+    say: |-
+      Warum rät sie, statt zu schweigen? Versetz dich in ihre Lage.
+  
+      Eine Prüfung: 100 Fragen, je 4 Antworten. Du weißt **nichts** und kreuzt immer irgendetwas an.
+    task:
+      widget: numeric
+      prompt: Wie viele Punkte erwartest du?
+      answer:
+        value: 25
+      explanation: Jede vierte Antwort stimmt zufällig. Von 100 sind das etwa 25.
+      hints:
+        - Bei einer Frage triffst du im Schnitt einmal von vier Malen.
+        - Teile 100 durch 4.
+    nudges:
+      - Bei einer Frage triffst du im Schnitt einmal von vier Malen.
+      - Teile 100 durch 4.
+    done: Etwa 25 Punkte, ganz ohne Wissen!
+
+  - kind: talk
+    id: c4
+    goal: Erkennen, was sich lohnt
+    say: |-
+      Leer lassen gibt 0 Punkte. Falsch ankreuzen gibt auch 0 Punkte.
+  
+      Du willst viele Punkte und kennst eine Antwort nicht. Was tust du?
+    choices:
+      - label: Leer lassen
+        reply: Ehrlich von dir! Aber wie viele Punkte bringt dir das?
+      - label: Raten
+        correct: true
+        reply: Klar. Es kann nur helfen. Viele Tests für KI zählen genau so.
+    nudges:
+      - "Vergleiche: Was kann beim Raten schlimmstenfalls passieren?"
+    done: Wer schweigt, steht schlechter da als jemand, der rät.
+
+  - kind: talk
+    id: c5
+    goal: Eine Regel bauen, die Ehrlichkeit belohnt
+    say: |-
+      Ändern wir die Regel: Falsch kostet jetzt s Punkte. Nach rechts wächst die Sicherheit, nach oben die erwartete Punktzahl.
+  
+      Raten soll sich erst ab 75 % lohnen.
+    watch:
+      - when: s == 1
+        say: Jetzt lohnt sich Raten schon ab 50 %. Noch zu früh!
+      - when: s > 3
+        say: Streng! Jetzt muss man sogar mehr als 75 % sicher sein.
+    task:
+      widget: slider
+      prompt: Stell die Strafe s so ein, dass die Linie bei 75 % genau 0 Punkte zeigt.
+      params:
+        expr: x - (1 - x)*s
+        sliders:
+          - id: s
+            label: Strafe s
+            min: 0
+            max: 5
+            step: 0.5
+            initial: 0
+        x:
+          - 0
+          - 1
+        y:
+          - -3
+          - 1
+        markers:
+          - x: 0.75
+            y: 0
+      answer:
+        values:
+          s: 3
+      explanation: Bei 75 % Sicherheit gewinnst du im Schnitt 0,75 Punkte und verlierst 0,25 · 3 = 0,75. Das hebt sich auf.
+      hints:
+        - Zieh am Regler, bis die Linie durch den Punkt geht.
+        - Drei von vier Antworten stimmen. Die eine falsche muss drei richtige aufwiegen.
+    nudges:
+      - Zieh am Regler, bis die Linie durch den Punkt geht.
+      - Drei von vier Antworten stimmen. Die eine falsche muss drei richtige aufwiegen.
+    done: Unter 75 % ist »weiß ich nicht« jetzt die klügere Antwort.
+
+  - kind: talk
+    id: c6
+    goal: Den Grund in eigene Worte fassen
+    say: "Jetzt du: Warum sagt eine KI so selten »Das weiß ich nicht«?"
+    ask:
+      keywords:
+        - - Punkt
+          - Test
+          - Prüfung
+          - belohn
+          - lohnt
+          - bringt
+          - Strafe
+          - bestraf
+          - gelernt
+          - trainiert
+        - - raten
+          - rät
+          - geraten
+          - wahrscheinlich
+          - klingt
+          - vermut
+      sample: Weil Raten in den Tests mehr Punkte bringt als Schweigen.
+    nudges:
+      - "Denk an die Prüfung. Was brachte mehr: leer lassen oder ankreuzen?"
+      - "Beginne so: Weil Raten …"
+    done: Eine Studie von 2025 beschreibt genau das. Es ist nicht der einzige Grund, aber ein wichtiger.
+
+  - kind: talk
+    id: c7
+    goal: Wissen, wann du nachprüfst
+    say: "Zum Schluss für deinen Alltag: Wo rät eine KI besonders leicht daneben?"
+    task:
+      widget: buckets
+      prompt: Sortiere die Fragen.
+      params:
+        buckets:
+          - id: b1
+            label: Unbedingt prüfen
+          - id: b2
+            label: Meist sicher
+        items:
+          - label: Geburtstag einer Unbekannten
+            bucket: b1
+          - label: Hauptstadt von Frankreich
+            bucket: b2
+          - label: Zitat aus einem seltenen Buch
+            bucket: b1
+          - label: Warum es Tag und Nacht gibt
+            bucket: b2
+          - label: Telefonnummer eines Kiosks
+            bucket: b1
+      explanation: Was oft in Texten steht, sitzt gut. Was nur einmal irgendwo steht, wird leicht erfunden.
+      hints:
+        - "Wie oft steht die Antwort wohl in Texten: tausendmal oder nur einmal?"
+    nudges:
+      - "Wie oft steht die Antwort wohl in Texten: tausendmal oder nur einmal?"
+    done: Seltene Einzelheiten immer prüfen. Dann kann dich keine KI mehr reinlegen.

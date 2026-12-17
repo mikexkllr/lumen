@@ -1,0 +1,157 @@
+id: stats.data.meet
+type: concept
+title: "Der beste Treffpunkt"
+summary: "Finde blind den Ort mit dem kürzesten Weg für alle – und triff dabei Median und Mittelwert."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Der beste Treffpunkt
+    body: |-
+      Drei Freunde wohnen an einer geraden Straße. Wo treffen sie sich, damit alle zusammen **am wenigsten laufen**?
+  
+      Miss an einer Stelle. Dann siehst du, wie lang der Weg ist und wo es bergab geht.
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 10
+        step: 1
+        marks:
+          - at: 2
+            label: Ada
+          - at: 3
+            label: Ben
+          - at: 8
+            label: Cem
+        caption: Hausnummern
+
+  - kind: problem
+    id: c2
+    widget: hunt
+    prompt: Ada wohnt bei 2, Ben bei 3, Cem bei 8. Wo ist der Weg für alle zusammen am kürzesten?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 10
+        step: 1
+        marks:
+          - at: 2
+            label: Ada
+          - at: 3
+            label: Ben
+          - at: 8
+            label: Cem
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 6
+      tolerance: 0.5
+      expr: abs(x - 2) + abs(x - 3) + abs(x - 8)
+    hints:
+      - Fällt die Linie nach rechts, such weiter rechts.
+      - Miss einmal direkt bei Bens Haus.
+    explanation: "Der beste Ort ist 3, das Haus in der **Mitte**: der Median. Zusammen laufen sie dort nur 1 + 0 + 5 = 6."
+
+  - kind: problem
+    id: c3
+    widget: hunt
+    prompt: Cem zieht weit weg, auf 18. Wandert der beste Treffpunkt mit?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 20
+        step: 2
+        ranges:
+          - from: 2
+            to: 3
+            label: Ada, Ben
+        marks:
+          - at: 18
+            label: Cem
+    params:
+      mode: valley
+      min: 0
+      max: 20
+      tries: 6
+      tolerance: 0.6
+      expr: abs(x - 2) + abs(x - 3) + abs(x - 18)
+    hints:
+      - Links von dir wohnen zwei, rechts von dir einer. Was passiert, wenn du nach rechts gehst?
+      - Wer wohnt in der Mitte?
+    explanation: Immer noch 3! Ein Ausreißer verschiebt den **Median** nicht. Wer nach rechts geht, spart einem Weg und nervt zwei.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: "Jetzt zählt jeder Weg **im Quadrat**: 4 Schritte kosten 4 · 4 = 16. Die Häuser sind 2, 3 und 10."
+    params:
+      mode: valley
+      min: 0
+      max: 12
+      tries: 5
+      tolerance: 0.4
+      expr: (x - 2)**2 + (x - 3)**2 + (x - 10)**2
+    hints:
+      - Lange Wege tun jetzt richtig weh. Das zieht den Ort nach rechts.
+      - Rechne den Mittelwert von 2, 3 und 10 aus.
+    explanation: "Jetzt gewinnt 5, der **Mittelwert**: (2 + 3 + 10) : 3 = 5. Er nimmt weite Wege ernst, darum ziehen Ausreißer ihn mit."
+
+  - kind: problem
+    id: c5
+    widget: stream
+    prompt: "Was ist größer: Mittelwert oder Median?"
+    params:
+      lanes:
+        - Mittelwert
+        - Median
+      misses: 2
+      seconds: 8
+      cards:
+        - text: 1, 2, 9
+          lane: 0
+        - text: 1, 8, 9
+          lane: 1
+        - text: 0, 9, 10
+          lane: 1
+        - text: 4, 5, 20
+          lane: 0
+        - text: 10, 11, 90
+          lane: 0
+        - text: 2, 30, 31
+          lane: 1
+        - text: 5, 6, 7, 50
+          lane: 0
+        - text: 1, 20, 21, 22
+          lane: 1
+    hints:
+      - Such den Ausreißer. Er zieht den Mittelwert zu sich.
+      - Bei 1, 2, 9 liegt die 9 weit oben. Der Mittelwert ist 4, der Median 2.
+    explanation: "Du musst gar nicht rechnen: Der Mittelwert liegt immer auf der Seite des **Ausreißers**."
+
+  - kind: problem
+    id: c6
+    widget: hunt
+    prompt: "Finale: Fünf Häuser, und niemand verrät, wo. Finde den kürzesten Weg für alle."
+    params:
+      mode: valley
+      min: 0
+      max: 20
+      tries: 7
+      tolerance: 0.5
+      expr: abs(x - 1) + abs(x - 4) + abs(x - 13) + abs(x - 15) + abs(x - 19)
+    hints:
+      - Fällt es nach rechts, wohnen rechts mehr Leute als links.
+      - Halbiere immer das Stück, das noch möglich ist.
+    explanation: "Die Steigung zählt Köpfe: Häuser links minus Häuser rechts. Bei 13 kippt sie. Dort liegt der Median."

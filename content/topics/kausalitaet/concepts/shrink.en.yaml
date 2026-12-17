@@ -1,0 +1,377 @@
+id: stats.causal.shrink
+type: concept
+title: "The tiny miracle hospital"
+summary: "Hierarchical models and the James–Stein theorem."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Too good to be true?
+    body: |-
+      A small hospital reports **zero** deaths in 10 operations. A large one has 18 in 400.
+  
+      Is the small one the best in the country? Or was it simply lucky? Today you will learn to compare fairly.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🏠
+            label: 0 of 10
+          - icon: 🏥
+            label: 18 of 400
+        sep: vs
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: "On a list of 1000 hospitals: who is usually **at the very top** and who **at the very bottom**?"
+    params:
+      options:
+        - label: Small hospitals both times
+          correct: true
+        - label: Small at the top, large at the bottom
+          feedback: Why should bad luck only hit the large ones?
+        - label: Large at the top, small at the bottom
+          feedback: Think of a hospital with 10 cases and no death.
+    hints:
+      - Whose rate jumps more if **one** more person dies?
+    explanation: Small numbers fluctuate wildly, in **both** directions. That is how miracles and scandals appear out of nowhere.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: "The fluctuation of a rate falls with the square root: s ÷ √n. How many times as much does a hospital with 4 cases fluctuate as one with 400?"
+    answer:
+      value: 10
+    hints:
+      - 400 is 100 times 4. What is the square root of 100?
+    explanation: √400 ÷ √4 = 20 ÷ 2 = 10. Forget this and you mostly reward and punish **chance**.
+
+  - kind: problem
+    id: c3
+    widget: slider
+    prompt: How much do you trust a hospital’s own data? More cases to the right, more trust upwards. Set k so that 40 cases give exactly **half** trust.
+    params:
+      expr: x/(x + k)
+      sliders:
+        - id: k
+          label: scepticism k
+          min: 10
+          max: 100
+          step: 10
+          initial: 100
+      x:
+        - 0
+        - 200
+      y:
+        - 0
+        - 1
+      markers:
+        - x: 40
+          y: 0.5
+    answer:
+      values:
+        k: 40
+    hints:
+      - The curve should pass through the point.
+      - "Insert x = 40: 40 ÷ (40 + k) = ½."
+    explanation: The weight is n ÷ (n + k). With few cases the overall average counts most, with many the hospital’s own figure.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "The small hospital: 0% in 10 cases, so weight 10 ÷ (10 + 40) = 0.2. Nationwide 5% die. What rate do you estimate for it?"
+    params:
+      unit: "%"
+    answer:
+      value: 4
+    hints:
+      - Own figure times 0.2 plus national average times 0.8.
+      - 0.2 · 0 + 0.8 · 5
+    explanation: "4%. A little better than average, but no miracle. This is called **shrinkage**: extreme values move towards the middle."
+
+  - kind: problem
+    id: c5
+    widget: chart
+    prompt: Three hospitals report 2%, 10% and 18%. The average is 10%, the weight ½ everywhere. Drag the bars to the **shrunken** values.
+    params:
+      labels:
+        - A
+        - B
+        - C
+      values:
+        - 2
+        - 10
+        - 18
+      editable:
+        - 0
+        - 1
+        - 2
+      min: 0
+      max: 20
+      step: 1
+      unit: "%"
+    answer:
+      values:
+        - 6
+        - 10
+        - 14
+    hints:
+      - Every value goes halfway to 10.
+    explanation: 6, 10 and 14%. Here the order stays the same. With hospitals of **different sizes** it can even flip.
+
+  - kind: explain
+    id: c6
+    body: |-
+      Behind this is a **hierarchical model**. Every hospital has its own true rate.
+  
+      But all the rates come from one common distribution. So every hospital also learns from all the others.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        directed: true
+        nodes:
+          - id: l
+            label: "country: μ, τ"
+            tone: accent
+          - id: a
+            label: hospital A
+            sub: θ₁
+          - id: b
+            label: hospital B
+            sub: θ₂
+          - id: c
+            label: hospital C
+            sub: θ₃
+        edges:
+          - from: l
+            to: a
+          - from: l
+            to: b
+          - from: l
+            to: c
+
+  - kind: problem
+    id: c7
+    widget: buckets
+    prompt: Three attitudes towards the data. What goes where?
+    params:
+      buckets:
+        - id: b1
+          label: All the same
+        - id: b2
+          label: Each on its own
+        - id: b3
+          label: Sharing
+      items:
+        - label: One rate for the whole country
+          bucket: b1
+        - label: Fully believe the miracle hospital
+          bucket: b2
+        - label: Shrink small hospitals more
+          bucket: b3
+        - label: Ignore differences
+          bucket: b1
+        - label: Learn from the average
+          bucket: b3
+    hints:
+      - "Hierarchical means: a middle course, depending on the amount of data."
+    explanation: "The technical terms: **complete pooling**, **no pooling** and **partial pooling**."
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Now more precisely. Measurement y = 10 with variance σ² = 12. The hospital rates scatter around μ = 2 with variance τ² = 4. What value do you estimate?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \hat\theta=\mu+\frac{\tau^2}{\tau^2+\sigma^2}\,(y-\mu)
+    answer:
+      value: 4
+    hints:
+      - The weight is 4 ÷ 16.
+      - 2 + ¼ · 8
+    explanation: 2 + ¼ · 8 = 4. The louder the noise σ², the closer you move to μ. With σ² = τ² it would be exactly 6.
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: The more cases a hospital has, the less it is shrunk.
+          right: true
+        - text: If all hospitals are very similar, you shrink a lot.
+          right: true
+          why: Then τ is small, and differences are mostly noise.
+        - text: Shrinking makes all hospitals equal.
+          right: false
+          why: Only in the limiting case τ = 0.
+        - text: You must know τ beforehand.
+          right: false
+          why: You estimate it from the spread of all hospitals.
+
+  - kind: explain
+    id: d1
+    depth: 2
+    body: |-
+      The **James–Stein theorem** (1961): you measure d values X, each varying around its true θ with variance 1.
+  
+      From **d = 3** on, the shrunken estimate makes a smaller total error than X on average. And this holds for every θ.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \hat\theta_{JS}=\left(1-\frac{d-2}{\lVert X\rVert^2}\right)X
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: You measure five values. The sum of their squares is ‖X‖² = 12. By what factor do you shrink them all?
+    answer:
+      value: 0.75
+    hints:
+      - d − 2 = 3
+      - 1 − 3 ÷ 12
+    explanation: 1 − 3/12 = 0.75. The factor depends on **all** measurements, even if they have nothing to do with each other.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: Prove the theorem. R is the expected total error, and Stein’s lemma does the work.
+    params:
+      items:
+        - label: $R=E\lVert X-\theta-\tfrac{d-2}{\lVert X\rVert^2}X\rVert^2$
+        - label: $=d-2(d-2)\,E\tfrac{(X-\theta)\cdot X}{\lVert X\rVert^2}+(d-2)^2E\tfrac{1}{\lVert X\rVert^2}$
+        - label: "Stein: $E\\tfrac{(X-\\theta)\\cdot X}{\\lVert X\\rVert^2}=(d-2)\\,E\\tfrac{1}{\\lVert X\\rVert^2}$"
+        - label: $R=d-(d-2)^2\,E\tfrac{1}{\lVert X\rVert^2}$
+        - label: $R<d$
+    hints:
+      - First expand the square.
+      - The lemma replaces the middle term.
+    explanation: "Stein’s lemma is **integration by parts** with the bell curve: E[(X − θ) · g(X)] = E[div g(X)]. For X/‖X‖² the divergence is (d − 2)/‖X‖²."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: All true values are 0, and d = 10. Then E[1/‖X‖²] = 1/(d − 2). How large is the total error R?
+    answer:
+      value: 2
+    hints:
+      - R = d − (d − 2)² · 1/(d − 2)
+      - 10 − 8
+    explanation: 2 instead of 10! Far away from the centre the gain shrinks, but it **never** quite disappears.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: For d = 2 the trick does **not** work. What happens to the formula there?
+    params:
+      options:
+        - label: The factor becomes 1, so nothing changes.
+          correct: true
+        - label: Everything shrinks to zero.
+          feedback: Insert d − 2 = 0 into the factor.
+        - label: It shrinks twice as much.
+          feedback: What is d − 2 when d = 2?
+    hints:
+      - What is d − 2?
+    explanation: In one and two dimensions there is provably **no** estimate that beats X everywhere. There X is **admissible**.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: Why d − 2 of all things? Let the true values be normally distributed with centre 0 and variance τ² = 3. Then (d − 2)/‖X‖² equals 1/(1 + τ²) on average. What is the mean shrinkage factor?
+    answer:
+      value: 0.75
+    hints:
+      - 1 − 1 ÷ (1 + 3)
+    explanation: "1 − ¼ = ¾ = τ²/(τ² + 1), exactly the Bayes weight from before. So James–Stein **estimates** the prior from the data: **empirical Bayes**."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: With ‖X‖² = 1 and d = 5 the factor becomes 1 − 3 = **−2**. What do you do?
+    params:
+      options:
+        - label: You set negative factors to 0.
+          correct: true
+        - label: You leave it, the theorem holds after all.
+          feedback: It does. But is it wise to flip every sign?
+        - label: You take the absolute value, 2.
+          feedback: Then you would enlarge the values.
+    hints:
+      - Flipping the sign of every value never makes sense.
+    explanation: This **positive-part version** beats James–Stein everywhere. And even it is provably not the best.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: "In 1971 L. D. Brown found a bridge: X is admissible exactly when a random walk **keeps returning** home. Where does it?"
+    params:
+      buckets:
+        - id: b1
+          label: Always returns
+        - id: b2
+          label: Can get lost
+      items:
+        - label: on a line
+          bucket: b1
+        - label: in the plane
+          bucket: b1
+        - label: in space
+          bucket: b2
+        - label: in 10 dimensions
+          bucket: b2
+    hints:
+      - From which dimension does James–Stein work?
+    explanation: "Pólya showed in 1921: from three dimensions on, a random walk can get lost forever. Shrinkage and random walk flip at **the same** point."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why do you rate the tiny miracle hospital lower than its figures suggest?"
+    params:
+      keywords:
+        - - few
+          - small
+          - 10 cases
+          - little data
+        - - luck
+          - chance
+          - fluctuat
+          - noise
+        - - average
+          - middle
+          - shr
+          - others
+          - common
+      sample: It has only a few cases, so luck plays a big role. That is why you pull its rate towards the national average. The more data, the less you shrink.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c8", "d2"]

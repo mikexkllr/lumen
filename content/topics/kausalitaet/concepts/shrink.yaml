@@ -1,0 +1,377 @@
+id: stats.causal.shrink
+type: concept
+title: "Die kleine Wunderklinik"
+summary: "Hierarchische Modelle und der Satz von James und Stein."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Zu schön, um wahr zu sein?
+    body: |-
+      Eine kleine Klinik meldet: **null** Todesfälle bei 10 Operationen. Eine große hat 18 bei 400.
+  
+      Ist die kleine die beste des Landes? Oder hatte sie einfach Glück? Heute lernst du, fair zu vergleichen.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🏠
+            label: 0 von 10
+          - icon: 🏥
+            label: 18 von 400
+        sep: vs
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: "Auf einer Liste von 1000 Kliniken: Wer steht meist **ganz oben** und wer **ganz unten**?"
+    params:
+      options:
+        - label: Beide Male kleine Kliniken
+          correct: true
+        - label: Oben kleine, unten große
+          feedback: Warum sollte Pech nur die Großen treffen?
+        - label: Oben große, unten kleine
+          feedback: Denk an eine Klinik mit 10 Fällen und keinem Todesfall.
+    hints:
+      - Wessen Quote springt stärker, wenn **ein** Mensch mehr stirbt?
+    explanation: Kleine Zahlen schwanken wild, in **beide** Richtungen. So entstehen Wunder und Skandale aus dem Nichts.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: "Die Schwankung einer Quote fällt mit der Wurzel: s : √n. Wievielmal so stark schwankt eine Klinik mit 4 Fällen wie eine mit 400?"
+    answer:
+      value: 10
+    hints:
+      - 400 ist 100-mal so viel wie 4. Was ist die Wurzel aus 100?
+    explanation: "√400 : √4 = 20 : 2 = 10. Wer das vergisst, belohnt und bestraft vor allem den **Zufall**."
+
+  - kind: problem
+    id: c3
+    widget: slider
+    prompt: Wie sehr glaubst du den eigenen Daten einer Klinik? Nach rechts mehr Fälle, nach oben mehr Vertrauen. Stell k so ein, dass 40 Fälle genau **halbes** Vertrauen geben.
+    params:
+      expr: x/(x + k)
+      sliders:
+        - id: k
+          label: Skepsis k
+          min: 10
+          max: 100
+          step: 10
+          initial: 100
+      x:
+        - 0
+        - 200
+      y:
+        - 0
+        - 1
+      markers:
+        - x: 40
+          y: 0.5
+    answer:
+      values:
+        k: 40
+    hints:
+      - Die Kurve soll durch den Punkt gehen.
+      - "Setz x = 40 ein: 40 : (40 + k) = ½."
+    explanation: "Das Gewicht ist n : (n + k). Bei wenigen Fällen zählt vor allem der Durchschnitt aller, bei vielen die eigene Zahl."
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "Die kleine Klinik: 0 % bei 10 Fällen, also Gewicht 10 : (10 + 40) = 0,2. Im Land sterben 5 %. Welche Quote schätzt du für sie?"
+    params:
+      unit: "%"
+    answer:
+      value: 4
+    hints:
+      - Eigene Zahl mal 0,2 plus Landesschnitt mal 0,8.
+      - 0,2 · 0 + 0,8 · 5
+    explanation: "4 %. Etwas besser als der Schnitt, aber kein Wunder. Das heißt **Schrumpfung**: Extreme Werte wandern zur Mitte."
+
+  - kind: problem
+    id: c5
+    widget: chart
+    prompt: Drei Kliniken melden 2 %, 10 % und 18 %. Der Schnitt ist 10 %, das Gewicht überall ½. Zieh die Balken auf die **geschrumpften** Werte.
+    params:
+      labels:
+        - A
+        - B
+        - C
+      values:
+        - 2
+        - 10
+        - 18
+      editable:
+        - 0
+        - 1
+        - 2
+      min: 0
+      max: 20
+      step: 1
+      unit: "%"
+    answer:
+      values:
+        - 6
+        - 10
+        - 14
+    hints:
+      - Jeder Wert geht den halben Weg zur 10.
+    explanation: 6, 10 und 14 %. Die Reihenfolge bleibt hier gleich. Bei **verschieden großen** Kliniken kann sie sich sogar drehen.
+
+  - kind: explain
+    id: c6
+    body: |-
+      Dahinter steckt ein **hierarchisches Modell**. Jede Klinik hat ihre eigene wahre Quote.
+  
+      Aber alle Quoten stammen aus einer gemeinsamen Verteilung. So lernt jede Klinik von allen anderen mit.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        directed: true
+        nodes:
+          - id: l
+            label: "Land: μ, τ"
+            tone: accent
+          - id: a
+            label: Klinik A
+            sub: θ₁
+          - id: b
+            label: Klinik B
+            sub: θ₂
+          - id: c
+            label: Klinik C
+            sub: θ₃
+        edges:
+          - from: l
+            to: a
+          - from: l
+            to: b
+          - from: l
+            to: c
+
+  - kind: problem
+    id: c7
+    widget: buckets
+    prompt: Drei Haltungen zu den Daten. Was passt wohin?
+    params:
+      buckets:
+        - id: b1
+          label: Alle gleich
+        - id: b2
+          label: Jede für sich
+        - id: b3
+          label: Teilen
+      items:
+        - label: Eine Quote für das ganze Land
+          bucket: b1
+        - label: Der Wunderklinik voll glauben
+          bucket: b2
+        - label: Kleine Kliniken stärker schrumpfen
+          bucket: b3
+        - label: Unterschiede ignorieren
+          bucket: b1
+        - label: Wo Daten fehlen, vom Schnitt lernen
+          bucket: b3
+    hints:
+      - "Hierarchisch heißt: Mittelweg, je nach Datenmenge."
+    explanation: "Die Fachwörter: **complete pooling**, **no pooling** und **partial pooling**."
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Jetzt genauer. Messung y = 10 mit Varianz σ² = 12. Die Klinikquoten streuen um μ = 2 mit Varianz τ² = 4. Welchen Wert schätzt du?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \hat\theta=\mu+\frac{\tau^2}{\tau^2+\sigma^2}\,(y-\mu)
+    answer:
+      value: 4
+    hints:
+      - "Das Gewicht ist 4 : 16."
+      - 2 + ¼ · 8
+    explanation: 2 + ¼ · 8 = 4. Je lauter das Rauschen σ², desto näher rückst du an μ. Mit σ² = τ² wären es genau 6.
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Je mehr Fälle eine Klinik hat, desto weniger wird sie geschrumpft.
+          right: true
+        - text: Sind sich alle Kliniken sehr ähnlich, schrumpft man stark.
+          right: true
+          why: Dann ist τ klein, und Unterschiede sind meist Rauschen.
+        - text: Schrumpfen macht alle Kliniken gleich.
+          right: false
+          why: Nur im Grenzfall τ = 0.
+        - text: Man muss τ vorher kennen.
+          right: false
+          why: Man schätzt es aus der Streuung aller Kliniken.
+
+  - kind: explain
+    id: d1
+    depth: 2
+    body: |-
+      Der **Satz von James und Stein** (1961): Du misst d Werte X, jeder schwankt mit Varianz 1 um sein wahres θ.
+  
+      Ab **d = 3** macht die geschrumpfte Schätzung im Schnitt weniger Gesamtfehler als X. Und zwar für jedes θ.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \hat\theta_{JS}=\left(1-\frac{d-2}{\lVert X\rVert^2}\right)X
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Du misst fünf Werte. Die Summe ihrer Quadrate ist ‖X‖² = 12. Mit welchem Faktor schrumpfst du alle?
+    answer:
+      value: 0.75
+    hints:
+      - d − 2 = 3
+      - "1 − 3 : 12"
+    explanation: 1 − 3/12 = 0,75. Der Faktor hängt von **allen** Messwerten ab, auch wenn sie gar nichts miteinander zu tun haben.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: Beweise den Satz. R ist der erwartete Gesamtfehler, und Steins Lemma macht die Arbeit.
+    params:
+      items:
+        - label: $R=E\lVert X-\theta-\tfrac{d-2}{\lVert X\rVert^2}X\rVert^2$
+        - label: $=d-2(d-2)\,E\tfrac{(X-\theta)\cdot X}{\lVert X\rVert^2}+(d-2)^2E\tfrac{1}{\lVert X\rVert^2}$
+        - label: "Stein: $E\\tfrac{(X-\\theta)\\cdot X}{\\lVert X\\rVert^2}=(d-2)\\,E\\tfrac{1}{\\lVert X\\rVert^2}$"
+        - label: $R=d-(d-2)^2\,E\tfrac{1}{\lVert X\rVert^2}$
+        - label: $R<d$
+    hints:
+      - Zuerst das Quadrat ausmultiplizieren.
+      - Das Lemma ersetzt das mittlere Glied.
+    explanation: "Steins Lemma ist **partielle Integration** mit der Glockenkurve: E[(X − θ) · g(X)] = E[div g(X)]. Für X/‖X‖² ist die Divergenz (d − 2)/‖X‖²."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Alle wahren Werte sind 0, und d = 10. Dann ist E[1/‖X‖²] = 1/(d − 2). Wie groß ist der Gesamtfehler R?
+    answer:
+      value: 2
+    hints:
+      - R = d − (d − 2)² · 1/(d − 2)
+      - 10 − 8
+    explanation: 2 statt 10! Weit weg von der Mitte wird der Gewinn kleiner, aber er verschwindet **nie** ganz.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Für d = 2 klappt der Trick **nicht**. Was passiert dort mit der Formel?
+    params:
+      options:
+        - label: Der Faktor wird 1, also ändert sich nichts.
+          correct: true
+        - label: Alles schrumpft auf null.
+          feedback: Setz d − 2 = 0 in den Faktor ein.
+        - label: Sie schrumpft doppelt so stark.
+          feedback: Wie groß ist d − 2, wenn d = 2 ist?
+    hints:
+      - Wie groß ist d − 2?
+    explanation: In ein und zwei Dimensionen gibt es beweisbar **keine** Schätzung, die X überall schlägt. X ist dort **zulässig**.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: Warum gerade d − 2? Die wahren Werte seien normalverteilt mit Mitte 0 und Varianz τ² = 3. Dann trifft (d − 2)/‖X‖² im Mittel genau 1/(1 + τ²). Wie groß ist der mittlere Schrumpffaktor?
+    answer:
+      value: 0.75
+    hints:
+      - "1 − 1 : (1 + 3)"
+    explanation: "1 − ¼ = ¾ = τ²/(τ² + 1), genau das Bayes-Gewicht von vorhin. James–Stein **schätzt** also den Prior aus den Daten: **empirischer Bayes**."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Bei ‖X‖² = 1 und d = 5 wird der Faktor 1 − 3 = **−2**. Was tut man?
+    params:
+      options:
+        - label: Man setzt negative Faktoren auf 0.
+          correct: true
+        - label: Man lässt es so, der Satz gilt ja.
+          feedback: Er gilt. Aber ist es klug, jedes Vorzeichen umzudrehen?
+        - label: Man nimmt den Betrag, also 2.
+          feedback: Dann würdest du die Werte vergrößern.
+    hints:
+      - Das Vorzeichen aller Werte umzudrehen ist nie sinnvoll.
+    explanation: Diese **Positiv-Teil-Version** schlägt James–Stein überall. Auch sie ist beweisbar noch nicht das Beste.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: "L. D. Brown fand 1971 eine Brücke: X ist genau dann zulässig, wenn ein zufälliger Irrweg **immer wieder** heimkehrt. Wo tut er das?"
+    params:
+      buckets:
+        - id: b1
+          label: Kehrt immer heim
+        - id: b2
+          label: Kann sich verlieren
+      items:
+        - label: auf einer Linie
+          bucket: b1
+        - label: in der Ebene
+          bucket: b1
+        - label: im Raum
+          bucket: b2
+        - label: in 10 Dimensionen
+          bucket: b2
+    hints:
+      - Ab welcher Dimension funktioniert James–Stein?
+    explanation: "Pólya zeigte 1921: Ab drei Dimensionen kann sich ein Irrweg für immer verlaufen. Schrumpfung und Irrweg kippen an **derselben** Stelle."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum schätzt man die kleine Wunderklinik schlechter ein, als ihre Zahlen sagen?"
+    params:
+      keywords:
+        - - wenig
+          - klein
+          - 10 fälle
+          - kaum daten
+        - - glück
+          - zufall
+          - schwank
+          - rauschen
+        - - schnitt
+          - mitte
+          - schrumpf
+          - anderen
+          - gemeinsam
+      sample: Sie hat nur wenige Fälle, da spielt Glück eine große Rolle. Darum zieht man ihre Quote zum Landesschnitt. Je mehr Daten, desto weniger wird geschrumpft.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c8", "d2"]

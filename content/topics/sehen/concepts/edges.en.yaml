@@ -1,0 +1,326 @@
+id: ai.vision.edges
+type: concept
+title: "Why does AI look at edges?"
+summary: "Discover with Lux what really matters in a picture."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Look through a machine’s eyes
+    say: |-
+      This is how a computer sees a picture: just numbers. 9 is bright, 1 is dark.
+  
+      Can you make anything out?
+    board:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - 9
+            - 9
+            - 9
+            - 8
+            - 9
+            - 9
+            - 9
+          - - 9
+            - 9
+            - 2
+            - 1
+            - 2
+            - 9
+            - 9
+          - - 9
+            - 2
+            - 1
+            - 2
+            - 1
+            - 2
+            - 9
+          - - 9
+            - 1
+            - 2
+            - 1
+            - 2
+            - 1
+            - 9
+          - - 9
+            - 2
+            - 1
+            - 2
+            - 1
+            - 2
+            - 9
+          - - 9
+            - 9
+            - 9
+            - 9
+            - 8
+            - 9
+            - 9
+      interactive: true
+    choices:
+      - label: Yes, there is a dark patch.
+        reply: Well spotted! But how does a machine find its border?
+      - label: No, just a jumble of numbers.
+        reply: The machine feels the same. Let us look for a trick together.
+
+  - kind: talk
+    id: c2
+    goal: Find the biggest jump
+    say: |-
+      Take just one row. Compare each number with its neighbour on the right.
+  
+      Where does something happen?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 9
+          - 9
+          - 9
+          - 2
+          - 2
+          - 2
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How big is the biggest difference between two neighbours?
+      answer:
+        value: 7
+      explanation: Almost everywhere the difference is 0. Only between 9 and 2 it is 7.
+      hints:
+        - 9 and 9 are equal. The difference is 0. Move on to the right.
+        - Take 2 away from 9.
+    nudges:
+      - 9 and 9 are equal. The difference is 0. Move on to the right.
+      - Take 2 away from 9.
+    done: A jump like that is called an **edge**. Everywhere else there is just 0.
+
+  - kind: talk
+    id: c3
+    goal: Uncover a hidden picture
+    say: |-
+      For a new picture I have worked out how strongly the brightness changes at each pixel.
+  
+      Colour in all the strong spots.
+    task:
+      widget: pixels
+      prompt: Tap every square greater than 5.
+      params:
+        cells:
+          - .......
+          - .......
+          - .......
+          - .......
+          - .......
+          - .......
+        labels:
+          - - 0
+            - 1
+            - 0
+            - 8
+            - 0
+            - 0
+            - 1
+          - - 0
+            - 0
+            - 7
+            - 1
+            - 7
+            - 0
+            - 0
+          - - 1
+            - 8
+            - 0
+            - 0
+            - 1
+            - 8
+            - 0
+          - - 0
+            - 7
+            - 1
+            - 0
+            - 0
+            - 7
+            - 0
+          - - 0
+            - 7
+            - 0
+            - 1
+            - 0
+            - 8
+            - 1
+          - - 0
+            - 8
+            - 7
+            - 7
+            - 8
+            - 7
+            - 0
+      answer:
+        pattern:
+          - ...#...
+          - ..#.#..
+          - .#...#.
+          - .#...#.
+          - .#...#.
+          - .#####.
+      explanation: Of 42 numbers only 14 are left, and they show a house.
+      hints:
+        - Go row by row. Every 7 and every 8 counts.
+        - In the bottom row there are five squares side by side.
+    nudges:
+      - Go row by row. Every 7 and every 8 counts.
+      - In the bottom row there are five squares side by side.
+    done: A house! Only the **outline** is left, and it is all you need.
+
+  - kind: talk
+    id: c4
+    goal: Find what the light does not change
+    say: |-
+      Now the sun comes up. Everything in the picture gets brighter.
+  
+      Move the slider. What stays the same?
+    board:
+      widget: slider
+      params:
+        expr: l + 3/(1 + exp(-6*(x - 4)))
+        sliders:
+          - id: l
+            label: light
+            min: 0.5
+            max: 4.5
+            step: 0.5
+            initial: 0.5
+        x:
+          - 0
+          - 8
+        y:
+          - 0
+          - 8
+      alt: Brightness along a row with a step in the middle
+      interactive: true
+    watch:
+      - when: l >= 2.5
+        say: All values have risen. And the step?
+    choices:
+      - label: The height of the step
+        correct: true
+        reply: Yes! The same amount of light is added on both sides.
+      - label: The brightness on the left
+        reply: Watch the left edge while you slide.
+      - label: Nothing at all
+        reply: Try measuring just the gap between bottom and top.
+    nudges:
+      - Compare the flat part on the left with the flat part on the right.
+
+  - kind: talk
+    id: c5
+    goal: Explain the advantage of edges
+    say: |-
+      Morning, noon, evening: the pixel values of your cup are always different.
+  
+      So why are edges more useful to the machine than brightness itself?
+    ask:
+      keywords:
+        - - light
+          - bright
+          - dark
+          - lit
+          - sun
+          - time of day
+        - - same
+          - stay
+          - not change
+          - do not change
+          - outline
+          - shape
+          - border
+          - step
+      sample: Light changes all the values, but the shape of the edges stays the same.
+    nudges:
+      - What did the slider change, and what did it not?
+      - "Start like this: even when the light changes, …"
+    done: Edges give away the **shape**, however bright it is.
+
+  - kind: talk
+    id: c6
+    goal: A surprise about learned filters
+    say: |-
+      The first layer of an image recogniser is full of little edge detectors.
+  
+      What do you think: who put them there?
+    board:
+      widget: figure
+      params:
+        scene: net
+        layers:
+          - 5
+          - 4
+          - 2
+        labels:
+          - pixels
+          - edges
+          - cat?
+        marked:
+          - - 1
+            - 0
+          - - 1
+            - 1
+          - - 1
+            - 2
+          - - 1
+            - 3
+      interactive: true
+    choices:
+      - label: A person programmed them.
+        reply: That is how it used to be. Today the network only gets photos and the right answer.
+      - label: Nobody. The network learned them.
+        correct: true
+        reply: Yes! They emerge almost by themselves while it practises on many photos.
+    nudges:
+      - During training the network changes its own weights.
+    done: Cats have brain cells that respond to edges too. Hubel and Wiesel found them in 1959.
+
+  - kind: talk
+    id: c7
+    goal: See the limits of edge detection
+    say: |-
+      Edges are powerful but not foolproof.
+  
+      Where do they help, and where do they mislead?
+    task:
+      widget: buckets
+      prompt: Sort the scenes.
+      params:
+        buckets:
+          - id: b1
+            label: Edges help
+          - id: b2
+            label: Edges mislead
+        items:
+          - label: Dark cup, bright wall
+            bucket: b1
+          - label: Sharp shadow on the road
+            bucket: b2
+          - label: White hare in the snow
+            bucket: b2
+          - label: Bird in a clear sky
+            bucket: b1
+          - label: Stripes on a shirt
+            bucket: b2
+      explanation: A shadow has an edge but no object. The hare in the snow is an object with almost no edge.
+      hints:
+        - Is there really an object at every edge?
+        - And does every object have a clear edge?
+    nudges:
+      - Is there really an object at every edge?
+      - And does every object have a clear edge?
+    done: That is why later layers turn edges into shapes first, and then into whole objects.

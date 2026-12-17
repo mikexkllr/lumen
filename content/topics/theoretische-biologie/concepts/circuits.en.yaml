@@ -1,0 +1,190 @@
+id: bio.theory.circuits
+type: concept
+title: "Circuits of the cell"
+summary: "Build a memory, find valleys in the dark and tune genes to the right curve."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Circuits of the cell
+    body: |-
+      Genes switch each other on and off. The cell builds **circuits** from this: memories, filters and decisions.
+  
+      Today you are the engineer inside. Tap switches, move sliders, search for valleys.
+
+  - kind: problem
+    id: c2
+    widget: gates
+    prompt: Two genes repress each other. Switch gene A on, then let go of the signal.
+    params:
+      inputs:
+        - id: S
+          label: signal for A
+        - id: R
+          label: signal for B
+          value: 1
+      gates:
+        - id: A
+          type: NOR
+          in:
+            - R
+            - B
+        - id: B
+          type: NOR
+          in:
+            - S
+            - A
+      outputs:
+        - id: QA
+          from: A
+          label: gene A
+        - id: QB
+          from: B
+          label: gene B
+    check:
+      predicate: QA == 1 && QB == 0 && inputs.S == 0 && inputs.R == 0
+    hints:
+      - First switch off the signal for B.
+      - Tap the signal for A on and straight off again.
+    explanation: The signal is gone, and gene A stays lit. A memory made of two genes!
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: "What does this loop do: does it reinforce or does it brake?"
+    params:
+      lanes:
+        - Reinforces
+        - Brakes
+      misses: 2
+      seconds: 10
+      cards:
+        - text: Insulin brings sugar back down
+          lane: 1
+        - text: Contractions trigger stronger ones
+          lane: 0
+        - text: Sweating cools the skin
+          lane: 1
+        - text: A inhibits B, B inhibits A
+          lane: 0
+          why: Two bans in a loop reinforce.
+        - text: Open sodium gates open more gates
+          lane: 0
+        - text: A protein switches its own gene off
+          lane: 1
+        - text: Clotting calls for more clotting
+          lane: 0
+        - text: A turns on B, B turns on C, C inhibits A
+          lane: 1
+          why: A single inhibition in the loop brakes.
+    hints:
+      - Does more lead to even more? Then it reinforces.
+      - Does it work against the change? Then it brakes.
+    explanation: Reinforcing loops decide. Braking loops keep a balance.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: The cell rolls like a ball into a valley. Find the lowest point blindly.
+    params:
+      mode: valley
+      expr: (x-2)**2/4
+      min: -5
+      max: 5
+      tries: 8
+    hints:
+      - The slope tells you which way is downhill.
+      - If the slope changes sign, the valley lies in between.
+    explanation: In 1957 Conrad Waddington pictured cells as balls in a landscape. Each valley is a cell type.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: This gene should stay silent first and then come on fast. Run the curve through the stars.
+    params:
+      expr: x^n/(k^n+x^n)
+      params:
+        - id: k
+          min: 1
+          max: 6
+          step: 1
+          initial: 5
+        - id: n
+          min: 1
+          max: 8
+          step: 1
+          initial: 1
+      x:
+        - 0
+        - 8
+      y:
+        - -0.1
+        - 1.2
+      stars:
+        - x: 1.5
+          y: 0.06
+        - x: 3
+          y: 0.5
+        - x: 5
+          y: 0.885
+      tolerance: 0.05
+    hints:
+      - Slider k shifts the middle of the curve.
+      - Slider n makes the rise steeper.
+    explanation: The n measures how strongly proteins cooperate. High values turn a dimmer almost into a switch.
+
+  - kind: problem
+    id: c6
+    widget: curve
+    prompt: "Now the switch itself: production minus breakdown. Build two rest points, at 0.5 and at 2."
+    params:
+      expr: a*x^2/(1+x^2)-d*x
+      params:
+        - id: a
+          min: 0.5
+          max: 4
+          step: 0.5
+          initial: 1
+        - id: d
+          min: 0.25
+          max: 2
+          step: 0.25
+          initial: 0.25
+      x:
+        - 0
+        - 3
+      y:
+        - -1
+        - 1
+      stars:
+        - x: 0.5
+          y: 0
+        - x: 1
+          y: 0.25
+        - x: 2
+          y: 0
+      tolerance: 0.04
+    hints:
+      - Slider a lifts the curve, slider d pulls it down.
+      - At the middle star, a/2 − d = 0.25.
+    explanation: At 2 there is the stable state, at 0.5 the tipping point. The cell also stays put at 0.
+
+  - kind: problem
+    id: c7
+    widget: hunt
+    prompt: "Final: two valleys, but only one is the lowest. Do not get trapped!"
+    params:
+      mode: valley
+      expr: (x*x-4)**2/8+0.6*x
+      min: -4
+      max: 4
+      tries: 9
+    hints:
+      - Look around at distant spots first.
+      - Even if the slope is zero, it may be the wrong valley.
+    explanation: A cell often stays stuck in one valley too. In 2006 Takahashi and Yamanaka managed to bring skin cells back with four factors.

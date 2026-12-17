@@ -1,0 +1,256 @@
+id: ee.control.howl
+type: concept
+title: "Why does the microphone howl?"
+summary: "The same feedback can calm everything down or tear it apart. Find the border."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Somebody taps the microphone. The speaker plays the tap, the microphone hears it again, and so on.
+  
+      When does this turn into a howl?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: m
+            label: microphone
+          - id: v
+            label: amplifier
+          - id: b
+            label: speaker
+          - id: l
+            label: air
+      interactive: false
+    choices:
+      - label: Always, as soon as there is a loop.
+        reply: Then every concert would howl. Something else must be needed.
+      - label: When a round comes back louder.
+        reply: That sounds sensible. Let us make it precise.
+      - label: When the microphone is cheap.
+        reply: Expensive ones howl too. It is down to the loop.
+
+  - kind: talk
+    id: c2
+    goal: Find the border k = 1
+    say: |-
+      Each round multiplies the tap by a number **k**. Rounds run to the right, loudness goes up.
+  
+      Drag k. Where is the border?
+    board:
+      widget: slider
+      params:
+        expr: k^x
+        x:
+          - 0
+          - 12
+        y:
+          - 0
+          - 4
+        sliders:
+          - id: k
+            label: factor per round k
+            min: 0.3
+            max: 1.3
+            step: 0.1
+            initial: 0.5
+      alt: Loudness of the echo over the number of rounds
+      interactive: true
+    watch:
+      - when: k > 1.05
+        say: Now every round is louder than the last. This is how the howl begins.
+      - when: k > 0.95 && k < 1.05
+        say: "Right on the edge: the sound neither dies nor grows."
+    choices:
+      - label: At k = 0.5.
+        reply: There the echo is gone after a few rounds. Keep turning.
+      - label: At k = 1.
+        correct: true
+        reply: Yes. Below it every echo dies, above it the echo grows without end.
+      - label: There is none.
+        reply: Compare 0.9 with 1.1. What does the curve do?
+    nudges:
+      - Set k a little below 1, then a little above.
+
+  - kind: talk
+    id: c3
+    goal: Find the infinite sum
+    say: |-
+      Below the border all the echoes add up. At k = 0.5 you hear 1 + ½ + ¼ + ⅛ + …
+  
+      How loud is that altogether?
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 8
+                text: "1"
+              - size: 4
+                text: ½
+              - size: 2
+                text: ¼
+              - size: 1
+                text: ⅛
+              - size: 1
+                text: …
+                tone: muted
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "The whole sum is:"
+      answer:
+        value: 2
+      explanation: Every step halves the distance to 2. In general the sum is 1 ÷ (1 − k).
+      hints:
+        - 1 + ½ = 1.5. Then 1.75. Then 1.875 …
+        - The distance to which number halves every time?
+    nudges:
+      - 1 + ½ = 1.5. Then 1.75. Then 1.875 …
+      - The distance to which number halves every time?
+    done: "The rule behind it: 1 ÷ (1 − k). At k = 0.9 one already becomes ten. Just before the howl the whole hall echoes."
+
+  - kind: talk
+    id: c4
+    goal: Negative feedback squashes disturbances
+    say: |-
+      Now we flip the sign: the signal comes back and is **subtracted**. That is negative feedback.
+  
+      Then only 1 ÷ (1 + K) of a disturbance is left.
+    task:
+      widget: slider
+      prompt: Set K so that only a tenth of the disturbance is left.
+      params:
+        expr: 1/(1 + k)
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        sliders:
+          - id: k
+            label: gain K
+            min: 0
+            max: 20
+            step: 1
+            initial: 0
+        target:
+          expr: "0.1"
+          label: target
+      answer:
+        values:
+          k: 9
+      explanation: 1 ÷ (1 + 9) = 0.1.
+      hints:
+        - The bottom of the fraction has to be 10.
+        - 1 + K = 10.
+    nudges:
+      - The bottom of the fraction has to be 10.
+      - 1 + K = 10.
+    done: The stronger the negative feedback, the smaller the disturbance. So why not simply make K huge …
+
+  - kind: talk
+    id: c5
+    goal: Delay turns a minus into a plus
+    say: |-
+      But the counter-signal never arrives at once. Its round takes **time**.
+  
+      Delay it until it swings in step with the disturbance.
+    watch:
+      - when: d > 60 && d < 150
+        say: Do you notice? It already helps less than at the start.
+    task:
+      widget: slider
+      prompt: Slide the curve exactly onto the dashed disturbance.
+      params:
+        expr: -sin(x - d*pi/180)
+        x:
+          - 0
+          - 12.6
+        y:
+          - -2
+          - 2
+        sliders:
+          - id: d
+            label: delay in degrees
+            min: 0
+            max: 360
+            step: 15
+            initial: 0
+        target:
+          expr: sin(x)
+          label: disturbance
+      answer:
+        values:
+          d: 180
+      explanation: A delay of half a period, 180°, flips the sign.
+      hints:
+        - At the start crest and trough are exactly swapped.
+        - How far is it from a trough to the next crest?
+    nudges:
+      - At the start crest and trough are exactly swapped.
+      - How far is it from a trough to the next crest?
+    done: "There is the trap: too late means the wrong way round. Your helper is now pushing along."
+
+  - kind: talk
+    id: c6
+    goal: State the condition for oscillation yourself
+    say: |-
+      Now put the two parts together.
+  
+      When does even **negative** feedback howl?
+    ask:
+      keywords:
+        - - late
+          - delay
+          - lag
+          - half a period
+          - "180"
+          - time
+          - flipped
+          - in step
+        - - gain
+          - strong
+          - loud
+          - k = 1
+          - above 1
+          - more than 1
+          - at least 1
+          - large
+      min: 2
+      sample: When the signal comes back half a period too late and the gain per round is at least 1.
+    nudges:
+      - "Think of the border from before: k = 1."
+      - "Name both: the delay and the gain."
+    done: This is just what engineers check in every controller, from autopilots to boilers.
+
+  - kind: talk
+    id: c7
+    goal: Apply the knowledge
+    say: |-
+      Back on stage. It is howling!
+  
+      What does **not** help?
+    choices:
+      - label: Turning the microphone away from the speaker.
+        reply: "Yes, it does: less comes back per round."
+      - label: Turning the amplifier down.
+        reply: "Yes, it does: k drops below 1."
+      - label: Stepping closer to the speaker.
+        correct: true
+        reply: Right, that makes it worse. Every round comes back louder.
+      - label: Filtering out the howling note.
+        reply: "Yes, that is what professionals do: they lower k at just that one frequency."
+    nudges:
+      - Look for the answer that makes k larger.

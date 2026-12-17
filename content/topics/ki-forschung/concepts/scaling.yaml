@@ -1,0 +1,427 @@
+id: ai.research.scaling
+type: concept
+title: "Größer, aber wie?"
+summary: "Potenzgesetze, das Chinchilla-Rezept und der seltsame zweite Abstieg."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 14
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Der Preis der Größe
+    body: Größere Modelle machen weniger Fehler. Aber wie viel weniger? Schieb am Regler und sieh, wie schnell der Fehler mit der Rechenzeit fällt.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: 4*x^(-a)
+        sliders:
+          - id: a
+            label: Exponent a
+            min: 0.05
+            max: 1
+            step: 0.05
+            initial: 0.05
+        x:
+          - 1
+          - 20
+        y:
+          - 0
+          - 5
+      alt: Fehler über Rechenzeit, je nach Exponent flach oder steil fallend
+
+  - kind: problem
+    id: c1
+    widget: estimate
+    prompt: "Schätz mal: Ein Sprachmodell bekommt **zehnmal** so viel Rechenzeit. Um wie viel Prozent sinkt sein Fehler etwa?"
+    params:
+      min: 0
+      max: 100
+      unit: "%"
+    answer:
+      value: 11
+      tolerance: 9
+    hints:
+      - Es ist viel weniger, als die meisten denken.
+    explanation: Nach Messungen von 2020 sind es rund 11 %. Für große Fortschritte braucht es also riesige Sprünge.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Ein Modell hat Fehler 3. Jede Verzehnfachung der Rechenzeit nimmt ihn mal 0,9. Wie groß ist er nach **zwei** Verzehnfachungen?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: "3"
+            sub: 1 ×
+          - id: b
+            label: "?"
+            sub: 10 ×
+          - id: c
+            label: "?"
+            sub: 100 ×
+        edges:
+          - from: a
+            to: b
+            label: × 0,9
+          - from: b
+            to: c
+            label: × 0,9
+    answer:
+      value: 2.43
+      tolerance: 0.005
+    hints:
+      - Nach der ersten sind es 2,7.
+    explanation: 3 · 0,9 · 0,9 = 2,43. Für 100-mal so viel Rechenzeit gibt es 19 % weniger Fehler.
+
+  - kind: explain
+    id: c3
+    title: Aus der Kurve wird eine Gerade
+    body: "Gleicher Faktor bei jeder Verzehnfachung: So etwas heißt **Potenzgesetz**. Zählt man auf beiden Achsen in Zehnerschritten, wird daraus eine Gerade."
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 6
+        y:
+          - 0
+          - 3
+        xLabel: Rechenzeit (Zehnerschritte)
+        yLabel: Fehler
+        numbers: false
+        fns:
+          - expr: 2.6 - 0.3*x
+        points:
+          - x: 1
+            y: 2.28
+          - x: 2
+            y: 2.02
+          - x: 3
+            y: 1.69
+          - x: 4
+            y: 1.41
+          - x: 5
+            y: 1.09
+
+  - kind: problem
+    id: c4
+    widget: graph
+    prompt: Die Steigung dieser Geraden ist der Exponent. Zieh den Punkt B so, dass die Steigung genau **−0,5** ist.
+    params:
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 5
+      points:
+        - id: a
+          x: 0
+          y: 4
+          label: A
+          draggable: false
+        - id: b
+          x: 6
+          y: 4
+          label: B
+      segments:
+        - - a
+          - b
+    check:
+      predicate: state.points.b.x > 0 && 2*(4 - state.points.b.y) == state.points.b.x
+    hints:
+      - Für jeden Schritt nach unten gehst du zwei nach rechts.
+    explanation: "Steigung −0,5 heißt: 100-mal so viel Einsatz, ein Zehntel des Fehlers. Sprachmodelle haben nur etwa −0,05."
+
+  - kind: problem
+    id: c5
+    widget: hunt
+    prompt: "Dein Budget ist fest: links ein kleines Modell mit viel Text, rechts ein riesiges mit wenig Text. Finde den kleinsten Fehler."
+    params:
+      mode: valley
+      min: 0.5
+      max: 10
+      tries: 7
+      tolerance: 0.4
+      expr: 6/x + 0.5*x + 1
+    hints:
+      - Beide Enden sind schlecht.
+      - Folge dem Gefälle, bis es flach wird.
+    explanation: Zu klein lernt zu wenig, zu groß hat zu wenig gelesen. So ein Tal haben Forscher 2022 vermessen, die Zahlen hier sind vereinfacht.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Ihre Faustregel nach dem Modell **Chinchilla**: 20 Tokens je Gewicht. Wie viele Billionen Tokens braucht ein Modell mit 70 Milliarden Gewichten?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧠
+            label: 70 Milliarden
+            sub: Gewichte
+          - icon: 📚
+            label: × 20
+            sub: Tokens je Gewicht
+        sep: ·
+    answer:
+      value: 1.4
+      tolerance: 0.001
+    hints:
+      - 20 · 70 Milliarden = 1400 Milliarden.
+      - 1000 Milliarden sind eine Billion.
+    explanation: 1400 Milliarden sind 1,4 Billionen. Genau so viel Text bekam Chinchilla.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: GPT-3 hatte 175 Milliarden Gewichte und las 300 Milliarden Tokens. Wie viele Tokens waren das **je Gewicht**? Auf eine Stelle.
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Gewichte
+            value: 175
+          - label: Tokens
+            value: 300
+        unit: Mrd.
+    answer:
+      value: 1.7
+      tolerance: 0.05
+    hints:
+      - Teile 300 durch 175.
+    explanation: Nur etwa 1,7 statt 20. Das Modell war für so wenig Text viel zu groß.
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: Was folgt daraus?
+    params:
+      cards:
+        - text: Ein kleineres Modell kann ein größeres schlagen
+          right: true
+          why: Chinchilla (70 Milliarden) war besser als Gopher (280 Milliarden).
+        - text: Wird ein Modell sehr oft benutzt, lohnt sich ein kleines mit mehr Text
+          right: true
+          why: Das Training zahlt man einmal, das Antworten jedes Mal.
+        - text: Die 20 ist ein Naturgesetz
+          right: false
+          why: Sie hängt von Daten, Modell und Ziel ab.
+        - text: Mehr Text allein genügt immer
+          right: false
+          why: Irgendwann ist das Modell zu klein, um ihn zu nutzen.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Seltsam: Auch der Fehler auf **neuen** Daten hat einen Gipfel. Er liegt dort, wo ein einfaches Modell so viele Gewichte wie Beispiele hat. Es gibt 20 Beispiele. Bei wie vielen Gewichten ist der Gipfel?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 60
+        y:
+          - 0
+          - 6
+        numbers: false
+        xLabel: Gewichte
+        yLabel: Fehler
+        fns:
+          - expr: 1 + 3.8/(1 + ((x - 20)/5)**2) + 1.2*exp(0 - x/6)
+    answer:
+      value: 20
+    hints:
+      - So viele Gewichte wie Beispiele.
+    explanation: "Bei 20 passt gerade noch eine einzige, sehr zackige Lösung. Danach fällt der Fehler wieder: **Double Descent**."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: graph
+    prompt: "Warum fällt er wieder? Eine Gleichung, zwei Unbekannte: x + y = 4. Alle Punkte der Geraden passen. Zieh P auf die Lösung, die **am nächsten bei 0** liegt."
+    params:
+      x:
+        - -1
+        - 6
+      y:
+        - -1
+        - 6
+      points:
+        - id: p
+          x: 4
+          y: 0
+          label: P
+      functions:
+        - expr: 4 - x
+          label: x + y = 4
+    answer:
+      points:
+        p:
+          x: 2
+          y: 2
+    hints:
+      - Der kürzeste Weg von 0 trifft die Gerade im rechten Winkel.
+    explanation: Das ist (2, 2). Gradientenabstieg, der bei 0 startet, landet genau dort. Mehr Gewichte machen die kleinste Lösung noch kleiner und glatter.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Für lineare Modelle kennt man den Fehler durch Rauschen genau: p : (n − p − 1). Wie groß ist er bei n = 100 Beispielen und p = 90 Gewichten?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 100
+        y:
+          - 0
+          - 20
+        xLabel: p
+        yLabel: Fehler
+        fns:
+          - expr: x/(99 - x)
+        points:
+          - x: 50
+            y: 1.02
+            label: p = 50
+    answer:
+      value: 10
+    hints:
+      - 100 − 90 − 1 = 9.
+    explanation: "90 : 9 = 10. Mit 50 Gewichten war es nur etwa 1. Kurz vor dem Gipfel explodiert der Fehler."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: Wie wachsen Modell N und Text D am besten mit? Leite es aus dem Chinchilla-Rezept her.
+    params:
+      items:
+        - label: "Rechenaufwand: $C = 6 \\cdot N \\cdot D$"
+        - label: "Rezept einsetzen: $D = 20 \\cdot N$"
+        - label: Das ergibt $C = 120 \cdot N^2$
+        - label: "Auflösen: $N = \\sqrt{C/120}$"
+    hints:
+      - Erst einsetzen, dann auflösen.
+    explanation: "Modell und Text wachsen beide mit der Wurzel. Viermal so viel Rechenzeit heißt: beide verdoppeln."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Du hast $1{,}2 \cdot 10^{22}$ Rechenschritte. Es gilt $N = \sqrt{C/120}$. Wie viele **Milliarden** Gewichte soll dein Modell haben?
+    answer:
+      value: 10
+    hints:
+      - Teile zuerst durch 120. Das ergibt eine glatte Zehnerpotenz.
+      - $\sqrt{10^{20}} = 10^{10}$
+    explanation: C durch 120 ist $10^{20}$, die Wurzel daraus $10^{10}$. Das sind 10 Milliarden Gewichte und 200 Milliarden Tokens.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "Hinter dem Gipfel (p > n + 1) ist der Rauschanteil n : (p − n − 1). Wie groß ist er bei n = 100 und p = 201?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: "|\\beta|^2\\left(1-\\tfrac{n}{p}\\right) + \\sigma^2\\,\\frac{n}{p-n-1}"
+        note: Links fehlt Signal, rechts stört Rauschen (hier σ² = 1)
+    answer:
+      value: 1
+    hints:
+      - 201 − 100 − 1 = 100.
+    explanation: "100 : 100 = 1. Der Satz gilt für unabhängige, normalverteilte Eingaben und die kleinste passende Lösung (Belkin, Hsu und Xu 2020)."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: "|\\beta|^2\\left(1-\\tfrac{n}{p}\\right) + \\sigma^2\\,\\frac{n}{p-n-1}"
+    params:
+      text: Rechts vom Gipfel wird der Rauschanteil [[kleiner]]. Der fehlende Signalanteil wird dagegen [[größer]]. Ob sich mehr Gewichte lohnen, hängt also vom [[Rauschen]] ab.
+      distractors:
+        - Datum
+        - gleich
+    hints:
+      - Lass p in der Formel immer größer werden.
+    explanation: Für p gegen unendlich geht der rechte Teil gegen 0, der linke gegen $|\beta|^2$. Der zweite Abstieg ist also kein Freifahrtschein.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Gesichert oder umstritten?
+    params:
+      cards:
+        - text: Große Modelle bekommen Fähigkeiten ganz plötzlich
+          right: false
+          why: "Eine Studie von 2023 zeigt: Oft liegt der Sprung nur an der Art zu messen."
+        - text: Double Descent gibt es schon bei linearer Regression
+          right: true
+          why: Dort lässt es sich sogar beweisen.
+        - text: Die Potenzgesetze sind gemessen, nicht allgemein bewiesen
+          right: true
+          why: Herleitungen gibt es bisher nur für einfache Modelle.
+        - text: Die Gesetze gelten auch für tausendmal größere Modelle
+          right: false
+          why: Das weiß niemand. Man verlängert eine Gerade ins Unbekannte.
+      left: umstritten
+      right: gesichert
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär Lux: Warum ist das größte Modell nicht automatisch das beste für dein Budget?"
+    params:
+      keywords:
+        - - Budget
+          - Rechenzeit
+          - Kosten
+          - teuer
+          - Geld
+        - - Text
+          - Daten
+          - Token
+          - gelesen
+        - - Gleichgewicht
+          - beides
+          - kleiner
+          - zu wenig
+          - weniger
+          - mehr
+      min: 2
+      sample: Ein riesiges Modell frisst das Budget auf und bekommt zu wenig Text. Ein kleineres, das mehr Daten liest, macht oft weniger Fehler.
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c6", "d2"]

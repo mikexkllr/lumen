@@ -1,0 +1,306 @@
+id: ee.information.noise
+type: concept
+title: "Fehlerfrei durch Rauschen?"
+summary: "Ein Kanal kippt jedes zehnte Bit. Mit Lux entdeckst du, was trotzdem möglich ist."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Dieser Funkkanal ist mies: Im Schnitt kippt er jedes zehnte Bit.
+  
+      Kann man darüber trotzdem fast ohne Fehler senden?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: "0"
+            x: 10
+            y: 20
+          - id: b
+            label: "1"
+            x: 10
+            y: 80
+          - id: c
+            label: "0"
+            x: 90
+            y: 20
+          - id: d
+            label: "1"
+            x: 90
+            y: 80
+        directed: true
+        edges:
+          - from: a
+            to: c
+            label: 90 %
+          - from: b
+            to: d
+            label: 90 %
+          - from: a
+            to: d
+            dashed: true
+            tone: bad
+          - from: b
+            to: c
+            dashed: true
+            tone: bad
+      interactive: false
+    choices:
+      - label: Nein, kaputt ist kaputt.
+        reply: So dachten viele, bis 1948. Schauen wir, ob sich etwas retten lässt.
+      - label: Ja, aber nur unendlich langsam.
+        reply: Auch das klingt vernünftig. Merk es dir für später.
+      - label: Ja, mit einem guten Trick.
+        reply: Dann suchen wir den Trick. Los geht’s.
+
+  - kind: talk
+    id: c2
+    goal: Den Wiederholungscode selbst decodieren
+    say: |-
+      Erster Versuch: Ich sende jedes Bit **dreimal**. Die Mehrheit gewinnt.
+  
+      Über den Kanal kamen vier Dreiergruppen. Was wollte ich sagen?
+    task:
+      widget: bits
+      prompt: Stell unter jeder Gruppe das Bit ein, das die Mehrheit hat.
+      params:
+        bits: 4
+        initial: "1001"
+        placeValues: false
+        showValue: false
+        labels:
+          - "010"
+          - "111"
+          - "101"
+          - "001"
+      check:
+        predicate: bitstr == '0110'
+      explanation: 010 → 0, 111 → 1, 101 → 1, 001 → 0.
+      hints:
+        - "Zähl in jeder Gruppe: mehr Nullen oder mehr Einsen?"
+        - In 010 gewinnt die 0.
+    nudges:
+      - "Zähl in jeder Gruppe: mehr Nullen oder mehr Einsen?"
+      - In 010 gewinnt die 0.
+    done: Drei Gruppen hatten einen Fehler. Du hast alle repariert.
+
+  - kind: talk
+    id: c3
+    goal: "Den Gewinn ausrechnen: 10 % → 2,8 %"
+    say: |-
+      Falsch wird es nur, wenn mindestens zwei von drei Bits kippen.
+  
+      Drei Arten für genau zwei: 3 · 0,1 · 0,1 · 0,9. Dazu alle drei: 0,1 · 0,1 · 0,1.
+    task:
+      widget: numeric
+      prompt: Wie viel Prozent der Gruppen sind noch falsch?
+      params:
+        unit: "%"
+      answer:
+        value: 2.8
+        tolerance: 0.05
+      explanation: 0,027 + 0,001 = 0,028.
+      hints:
+        - 3 · 0,1 · 0,1 · 0,9 = 0,027.
+        - 0,027 + 0,001 in Prozent.
+    nudges:
+      - 3 · 0,1 · 0,1 · 0,9 = 0,027.
+      - 0,027 + 0,001 in Prozent.
+    done: Von 10 auf 2,8 Prozent. Aber wir senden jetzt dreimal so lange.
+
+  - kind: talk
+    id: c4
+    goal: Wiederholen kostet am Ende das ganze Tempo
+    say: |-
+      Also noch öfter wiederholen? Hier sind die Zahlen.
+  
+      Was passiert, wenn der Fehler wirklich gegen null gehen soll?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - Wiederholt
+          - Fehler
+          - Tempo
+        rows:
+          - - 1×
+            - 10 %
+            - "1"
+          - - 3×
+            - 2,8 %
+            - ⅓
+          - - 5×
+            - 0,86 %
+            - ⅕
+          - - 7×
+            - 0,27 %
+            - ⅐
+      interactive: false
+    choices:
+      - label: Das Tempo geht auch gegen null.
+        correct: true
+        reply: Leider ja. Bis 1948 hielten fast alle das für ein Naturgesetz.
+      - label: Das Tempo bleibt bei ⅓.
+        reply: Schau in die rechte Spalte. Was macht sie von Zeile zu Zeile?
+      - label: Der Fehler wächst wieder.
+        reply: Die mittlere Spalte sinkt immer weiter. Der Preis steht rechts.
+    nudges:
+      - Lies die rechte Spalte von oben nach unten.
+
+  - kind: talk
+    id: c5
+    goal: Viel Rauschen ist als Ganzes vorhersehbar
+    say: |-
+      Jetzt schau dir das Rauschen selbst an. Sende 10 Bits, dann 1000.
+  
+      Was fällt dir am Anteil der gekippten auf?
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: heil
+            weight: 9
+          - label: gekippt
+            weight: 1
+        sample:
+          - 10
+          - 1000
+      interactive: true
+    watch:
+      - when: draws >= 1000
+        say: Schau auf den Anteil. Drück ruhig noch ein paarmal.
+    choices:
+      - label: Er springt immer gleich wild.
+        reply: Vergleiche die 10er-Runde mit der 1000er-Runde. Wo wackelt es mehr?
+      - label: Bei vielen Bits ist er fast genau 10 %.
+        correct: true
+        reply: Ja. Einzeln ist das Rauschen Chaos, in Massen ist es berechenbar.
+      - label: Er sinkt auf null.
+        reply: Die Fehler verschwinden nicht. Aber ihr Anteil wird sehr …
+    nudges:
+      - Drück erst mehrmals auf 10, dann mehrmals auf 1000.
+
+  - kind: talk
+    id: c6
+    goal: Die Idee hinter Shannons Satz selbst sagen
+    say: |-
+      Das ist der Hebel! Man schützt nicht jedes Bit einzeln, sondern einen langen Block als Ganzes.
+  
+      Warum hilft die **Länge** gegen das Rauschen?
+    ask:
+      keywords:
+        - - lang
+          - viele
+          - block
+          - masse
+          - menge
+          - große
+          - tausend
+        - - vorherseh
+          - berechen
+          - genau
+          - anteil
+          - durchschnitt
+          - mittel
+          - "10"
+          - typisch
+          - weiß
+          - planbar
+          - gleich
+          - zahl der fehler
+      min: 2
+      sample: In einem langen Block kippen fast genau 10 % der Bits. Damit kann man fest rechnen.
+    nudges:
+      - Was war bei 1000 Bits anders als bei 10?
+      - "Nenne zwei Dinge: viele Bits und was man über die Fehler weiß."
+    done: Genau. Der Code muss nur mit den Fehlern klarkommen, die wirklich vorkommen.
+
+  - kind: talk
+    id: c7
+    goal: Die Kapazität durch Abzählen finden
+    say: |-
+      Nehmen wir 1000 Bits. Das Rauschen hat etwa 2⁴⁶⁹ typische Muster, so viele wie die gezinkte Münze.
+  
+      Jede Nachricht braucht darum eine eigene Blase mit 2⁴⁶⁹ Wörtern.
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 8
+        axes: false
+        grid: false
+        numbers: false
+        caption: alle 2¹⁰⁰⁰ Wörter
+        circles:
+          - x: 1.8
+            y: 5.8
+            r: 1.3
+            tone: a
+          - x: 5
+            y: 6
+            r: 1.3
+            tone: b
+          - x: 8.2
+            y: 5.7
+            r: 1.3
+            tone: c
+          - x: 2.2
+            y: 2.2
+            r: 1.3
+            tone: d
+          - x: 5.2
+            y: 2.4
+            r: 1.3
+            tone: e
+          - x: 8.3
+            y: 2.1
+            r: 1.3
+            tone: accent
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "Es passen 2¹⁰⁰⁰ : 2⁴⁶⁹ = 2ˣ Blasen hinein. Wie groß ist x?"
+      answer:
+        value: 531
+      explanation: 1000 − 469 = 531. Also 531 Nutzbits in 1000 gesendeten.
+      hints:
+        - Beim Teilen zieht man die Hochzahlen ab.
+        - 1000 − 469.
+    nudges:
+      - Beim Teilen zieht man die Hochzahlen ab.
+      - 1000 − 469.
+    done: "531 von 1000: Das Tempo ist 0,53. Kein Drittel, kein Siebtel, und der Fehler geht trotzdem gegen null."
+
+  - kind: talk
+    id: c8
+    goal: Den Satz richtig deuten
+    say: |-
+      Diese 0,53 heißt **Kapazität** des Kanals. Claude Shannon hat 1948 bewiesen, dass sie eine scharfe Grenze ist.
+  
+      Was sagt sie uns?
+    choices:
+      - label: Mit 53 % Tempo gibt es immer ein paar Fehler.
+        reply: "Das Überraschende war gerade: Darunter wird der Fehler so klein, wie du willst."
+      - label: Darunter geht es beliebig fehlerarm, darüber nicht.
+        correct: true
+        reply: So ist es. Wie man den Code baut, sagte Shannon nicht. Die Suche dauerte rund 50 Jahre.
+      - label: Mehr Wiederholen macht den Kanal besser.
+        reply: Der Kanal bleibt, wie er ist. Was kann nur der Code ändern?
+    nudges:
+      - "Unterscheide: Was gilt unter der Grenze, was darüber?"

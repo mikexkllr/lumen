@@ -1,0 +1,448 @@
+id: cs.theory.lambda
+type: concept
+title: "Lambda calculus: computing is substituting"
+summary: "A language with nothing but functions – which can still do everything."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Functions and nothing else
+    body: |-
+      A function is like a vending machine: something goes in at the front, something comes out at the back.
+  
+      In the 1930s Alonzo Church asked: what if there were **only** such machines? No numbers, no if, no loop.
+    visual:
+      widget: flip
+      params:
+        layout: flow
+        cards:
+          - icon: 🪙
+            front: In
+            back: A value, for example 4.
+          - icon: ⚙️
+            front: The rule
+            back: Put the value wherever x stands.
+          - icon: 🎁
+            front: Out
+            back: The result. It may itself be a function.
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: "$\\lambda x.\\ x + 3$ means: take $x$, return $x + 3$. What does $(\\lambda x.\\ x + 3)\\ 4$ give?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: "4"
+          - id: b
+            label: λx. x + 3
+            tone: accent
+          - id: c
+            label: "?"
+    answer:
+      value: 7
+    hints:
+      - Put 4 in place of x.
+    explanation: "The λ only says: the x that follows is the slot for the input."
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: Substituting is called **β-reduction**. $(\lambda x.\ x \cdot x)\ 5$ becomes [[5 · 5]]. $(\lambda x.\ 2)\ 5$ becomes [[2]].
+      distractors:
+        - x · 5
+        - "5"
+    hints:
+      - Replace every x after the dot. Is there no x there?
+    explanation: If x does not appear at all, the input simply disappears.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: "Two small building blocks: K keeps the first, I returns everything unchanged. Work out K I a b."
+    params:
+      start: K I a b
+      target: b
+      rules:
+        - name: K
+          from: K ?x ?y
+          to: ?x
+        - name: I
+          from: I ?x
+          to: ?x
+      maxMoves: 4
+    hints:
+      - "Read from the left: K takes the next two, so I and a."
+      - Only the I remains of them. What does it do with b?
+    explanation: So K I keeps the **second**. “Take the first” has turned into “take the second”.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: True and false are to become functions. True picks the first, false picks the second. Then what is “p a b”?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - T a b
+            - a
+          - - F a b
+            - b
+          - - p a b
+            - "?"
+    params:
+      options:
+        - label: If p then a, else b
+          correct: true
+          feedback: Yes! The “if” now sits inside the truth value itself.
+        - label: a and b together
+          feedback: Only one of the two ever remains.
+        - label: Always a
+          feedback: Only if p is true. What happens for false?
+    hints:
+      - First put T in place of p, then F.
+    explanation: True is $\lambda a.\ \lambda b.\ a$, false is $\lambda a.\ \lambda b.\ b$. An if needs nothing more.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: NOT swaps the choice. Work out “not not true”.
+    params:
+      start: NOT ( NOT T )
+      target: T
+      rules:
+        - name: NOT
+          from: NOT ?x
+          to: ?x F T
+        - name: T
+          from: T ?x ?y
+          to: ?x
+        - name: F
+          from: F ?x ?y
+          to: ?y
+        - name: brackets
+          from: ( ?x )
+          to: ?x
+      maxMoves: 8
+    hints:
+      - NOT T becomes T F T. And T picks the first.
+      - You may drop brackets around a single symbol.
+    explanation: NOT T = T F T = F. And NOT F = F F T = T. Logic is pure substitution here.
+    difficulty: 2
+
+  - kind: explain
+    id: c6
+    title: Numbers as repetition
+    body: |-
+      And numbers? A number says **how often** something happens.
+  
+      Two means: apply f to x twice. Such a number is called a **Church numeral**.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - 0 f x
+            - x
+          - - 1 f x
+            - f x
+          - - 2 f x
+            - f ( f x )
+          - - 3 f x
+            - f ( f ( f x ) )
+
+  - kind: problem
+    id: c7
+    widget: match
+    prompt: What belongs together?
+    params:
+      pairs:
+        - left: "0"
+          right: λf. λx. x
+        - left: "1"
+          right: λf. λx. f x
+        - left: "2"
+          right: λf. λx. f (f x)
+        - left: "True"
+          right: λa. λb. a
+        - left: I
+          right: λx. x
+    hints:
+      - Count how often the f stands in front of the x.
+    explanation: "Do you notice something? 0 and false are the same function: both return the second one."
+
+  - kind: problem
+    id: c8
+    widget: rewrite
+    prompt: Work out 2 + 1 by substitution only.
+    params:
+      start: PLUS 2 1 f x
+      target: f ( f ( f x ) )
+      rules:
+        - name: PLUS
+          from: PLUS ?m ?n f x
+          to: ?m f ( ?n f x )
+        - name: two
+          from: 2 f ?x
+          to: f ( f ?x )
+        - name: one
+          from: 1 f ?x
+          to: f ?x
+      maxMoves: 5
+    hints:
+      - "PLUS means: first f n times, then m more times."
+      - Start with the PLUS rule.
+    explanation: Three f remain in the end. That is three, and nobody has added a single digit.
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Multiplying means repeating the repetition: TIMES m n f means “m times (n times f)”. How many f are in TIMES 4 3 f x?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        stretch: true
+        rows:
+          - label: 4 3
+            parts:
+              - size: 3
+                n: 4
+                text: f f f
+                tone: a
+    answer:
+      value: 12
+    hints:
+      - Four packets of three f each.
+    explanation: 4 · 3 = 12. Multiplication, too, is nothing but substitution.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: In 1936 Church had the λ-calculus and Turing had his machines. What did the comparison show?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: "?"
+        items:
+          - icon: λ
+            label: substituting
+          - icon: 📼
+            label: tape and head
+    params:
+      options:
+        - label: Turing’s machines can do more.
+          feedback: Every machine can be rebuilt in the λ-calculus.
+        - label: Both can do exactly the same.
+          correct: true
+          feedback: Yes. Turing proved it himself, in 1936 and 1937.
+        - label: The λ-calculus can do more.
+          feedback: A machine can imitate the substitution step by step.
+    hints:
+      - Can one side imitate the other? And the other way round?
+    explanation: "Two completely different ideas hit the same limit. This supports the **Church–Turing thesis**: no method of computing can do more."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: rewrite
+    prompt: Careful, a trap! Y f grows forever. Still turn K a ( Y f ) into an a.
+    params:
+      start: K a ( Y f )
+      target: a
+      rules:
+        - name: Y
+          from: Y ?f
+          to: ?f ( Y ?f )
+        - name: K
+          from: K ?x ?y
+          to: ?x
+      maxMoves: 4
+    hints:
+      - Do you need the result of Y f at all?
+    explanation: K throws the second one away unread. If you want to work out Y f first, you will never finish.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "If you always work on the **leftmost outermost** part first, you find the result [[if there is one]]. The Church–Rosser theorem also says: all paths that end give [[the same]] result."
+      distractors:
+        - in every case
+        - a different
+    hints:
+      - Think of the trap with Y f. Does Y f alone have a result?
+    explanation: The path may differ, the destination may not. This is called **confluence**. The result is the same up to the names of the variables.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: With S and K alone you can build everything. Show that S K K does the same as I.
+    params:
+      start: S K K a
+      target: a
+      rules:
+        - name: S
+          from: S ?x ?y ?z
+          to: ?x ?z ( ?y ?z )
+        - name: K
+          from: K ?x ?y
+          to: ?x
+      maxMoves: 4
+    hints:
+      - "S takes the next three: K, K and a."
+    explanation: S K K a = K a ( K a ) = a. So I is not a separate building block at all.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "What happens if you apply a number to a number? 3 2 means: three times “double the repetition”. How many f are in 3 2 f x?"
+    answer:
+      value: 8
+    hints:
+      - 3 2 f = 2 ( 2 ( 2 f ) ).
+      - 2 f is two f. Double it twice more.
+    explanation: "$m\\ n$ gives $n^m$: here it is $2^3 = 8$. So powers come for free."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Substitute $y$ in $(\lambda x.\ \lambda y.\ x)\ y$. What is correct?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: y
+          - id: b
+            label: λx. λy. x
+            tone: accent
+          - id: c
+            label: "?"
+    params:
+      options:
+        - label: $\lambda y.\ y$
+          feedback: That would be the function I. The free y has been **captured** by the λy.
+        - label: $\lambda z.\ y$
+          correct: true
+          feedback: Exactly. First rename the inner y, then substitute.
+        - label: $y$
+          feedback: One input is still missing. The inner λ stays.
+    hints:
+      - Two things are called y here, but they do not mean the same.
+    explanation: This renaming is called **α-conversion**. Every compiler has to avoid the same trap.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Recursion without names: let W = λx. f (x x) and Y f = W W. Show Y f = f (Y f)."
+    params:
+      items:
+        - label: Y f
+        - label: W W
+        - label: (λx. f (x x)) W
+        - label: f (W W)
+        - label: f (Y f)
+      startLabel: start
+      endLabel: end
+    hints:
+      - Replace the first W with its meaning.
+      - Then put W in place of x.
+    explanation: Y gives a **fixed point** for **every** f. This is how a function calls itself although it has no name.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: match
+    prompt: "Proofs are programs: the **Curry–Howard correspondence**."
+    params:
+      pairs:
+        - left: Proposition
+          right: Type
+        - left: Proof
+          right: Program of that type
+        - left: A implies B
+          right: Function from A to B
+        - left: A and B
+          right: Pair of both
+        - left: Simplify a proof
+          right: Run the program
+      leftTitle: Logic
+      rightTitle: Program
+    hints:
+      - If you can turn an A into a B, you have shown “A implies B”.
+    explanation: "Proof assistants such as Coq (now Rocq) and Lean build on this: the type checker checks the proof."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: In the **simply typed** λ-calculus every computation ends. This is proven. What follows?
+    params:
+      options:
+        - label: It solves the halting problem.
+          feedback: Only for its own programs, and there the answer is always yes.
+        - label: Some computable function is missing from it.
+          correct: true
+          feedback: Yes. Otherwise the diagonal would build a new function that always halts.
+        - label: It is as strong as a Turing machine.
+          feedback: A Turing machine can also run forever. So what is it missing?
+    hints:
+      - Can Y still be written there?
+    explanation: If you guarantee that everything halts, you lose expressive power. The term $x\ x$ has no type there.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux how to count to three using nothing but functions.
+    params:
+      keywords:
+        - - how often
+          - three times
+          - repeat
+          - times
+          - in a row
+          - again
+        - - appl
+          - function
+          - f to
+          - substitut
+          - run
+      min: 2
+      sample: "Three is a function that applies f to x three times in a row: f ( f ( f x ) )."
+    hints:
+      - What does the Church numeral 3 do with f and x?
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c4", "c7", "d1", "d5", "x1"]

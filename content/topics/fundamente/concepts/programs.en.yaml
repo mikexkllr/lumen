@@ -1,0 +1,401 @@
+id: logic.foundations.programs
+type: concept
+title: "Proofs are programs"
+summary: "Statements are types, proofs are programs: Curry–Howard, natural deduction and proofs checked by a computer."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Recipes for truths
+    body: |-
+      A recipe turns flour into bread. A proof turns **knowledge** into new knowledge.
+  
+      This is more than a comparison: proofs and programs are two names for the same thing.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: m
+            icon: 🌾
+            label: flour
+          - id: t
+            icon: 🥣
+            label: dough
+          - id: b
+            icon: 🍞
+            label: bread
+
+  - kind: problem
+    id: c1
+    widget: rewrite
+    prompt: You have flour and two recipes. ⇒ means “turns into”. Bake some bread!
+    params:
+      start: flour ( flour ⇒ dough ) ( dough ⇒ bread )
+      target: bread
+      maxMoves: 4
+      rules:
+        - name: Use a recipe
+          from: ?x ( ?x ⇒ ?y )
+          to: ?y
+    hints:
+      - Which recipe fits flour?
+    explanation: "Ingredient plus matching recipe gives the result. In logic: from A and “if A, then B”, B follows."
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "Logic: from A and A ⇒ B follows [[B]]. Program: a function with inputs of type [[A]] and outputs of type B gets an [[input]] and returns something of type B."
+      distractors:
+        - output
+        - C
+    hints:
+      - "A **type** says what kind of thing something is: number, text, list …"
+    explanation: "Drawing a conclusion and calling a function: it is the same move."
+
+  - kind: explain
+    id: c3
+    title: Curry–Howard
+    body: |-
+      Read “A ⇒ B” as a **function**: give me a proof of A, and I will give you a proof of B.
+  
+      Haskell Curry and William Howard realised: statements are **types**. Proofs are **programs** of that type.
+
+  - kind: problem
+    id: c4
+    widget: match
+    prompt: What is a proof of …?
+    params:
+      pairs:
+        - left: A and B
+          right: A pair of both proofs
+        - left: A or B
+          right: One of them, with a label
+        - left: A ⇒ B
+          right: A function from A to B
+        - left: "False"
+          right: There is none
+        - left: "For all x: E(x)"
+          right: Turns every x into a proof
+      leftTitle: Statement
+      rightTitle: Proof
+    hints:
+      - You prove “A and B” by handing in both.
+    explanation: The school of Luitzen Brouwer and Arend Heyting already read logic this way, long before the first programming languages.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: Which program proves **A ⇒ A**, whatever A is?
+    params:
+      options:
+        - label: "Return what you get: x ↦ x"
+          correct: true
+        - label: "Always return 0: x ↦ 0"
+          feedback: And what if A contains no numbers at all?
+        - label: "Add one: x ↦ x + 1"
+          feedback: For that, A would have to consist of numbers.
+    hints:
+      - You know nothing about A. So what can you do with x?
+    explanation: "Because A may be anything, only one option is left: pass x on unchanged."
+
+  - kind: problem
+    id: c6
+    widget: tiles
+    prompt: Build a program of type **A ⇒ (B ⇒ A)**. It takes a first, then b.
+    params:
+      tiles:
+        - b
+        - ↦
+        - a
+        - ↦
+        - a
+        - b
+    answer:
+      sequence:
+        - a
+        - ↦
+        - b
+        - ↦
+        - a
+    hints:
+      - In the end you have to hand in something of type A.
+      - b is accepted but never used.
+    explanation: "a ↦ b ↦ a. Read as a statement: if A holds, then A follows from any B whatsoever."
+
+  - kind: problem
+    id: c7
+    widget: order
+    prompt: Prove (A ∧ B) ⇒ (B ∧ A), step by step. This is how **natural deduction** works.
+    params:
+      items:
+        - label: "Assume: h is a proof of A ∧ B."
+        - label: Split h into a proof of A and one of B.
+        - label: Put them together, swapped, as a pair for B ∧ A.
+        - label: "Discharge the assumption: the whole thing is a function of h."
+    hints:
+      - For “if …, then …” you first assume the first part.
+    explanation: Assuming means receiving an input. Discharging the assumption means finishing the function.
+
+  - kind: problem
+    id: c8
+    widget: choice
+    prompt: The same proof in **Lean**. The bracket ⟨ , ⟩ builds a pair. What is **h.2**?
+    visual:
+      widget: figure
+      params:
+        scene: code
+        lang: lean
+        code: |-
+          theorem swap {A B : Prop}
+              (h : A ∧ B) : B ∧ A :=
+            ⟨h.2, h.1⟩
+    params:
+      options:
+        - label: A proof of B
+          correct: true
+        - label: A proof of A
+          feedback: That would be the first part of h.
+        - label: The number 2
+          feedback: The dot takes a part out of the pair h. Which one?
+    hints:
+      - "h is a pair: A first, then B."
+    explanation: "h.2 is the second part, the proof of B. Lean only checks: does the program have type B ∧ A? Then the proof is correct."
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Is there **always** a program for it, whatever A and B are?
+    body: "Here ¬A means: A ⇒ False."
+    params:
+      cards:
+        - text: (A ∧ B) ⇒ A
+          right: true
+        - text: A ⇒ ¬¬A
+          right: true
+          why: a ↦ f ↦ f(a)
+        - text: ¬¬A ⇒ A
+          right: false
+          why: You cannot conjure up a proof from “cannot be refuted”.
+        - text: A ∨ ¬A
+          right: false
+          why: The program would have to decide every question.
+        - text: A ⇒ (A ∨ B)
+          right: true
+      left: no
+      right: yes
+    hints:
+      - For “or” you must say **which** part holds.
+    explanation: "This logic is called **constructive**: every proof builds something. Classical logic adds A ∨ ¬A as an axiom."
+    difficulty: 2
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: match
+    prompt: Which program has which type?
+    params:
+      pairs:
+        - left: p ↦ p.1
+          right: (A ∧ B) ⇒ A
+        - left: a ↦ f ↦ f(a)
+          right: A ⇒ ((A ⇒ B) ⇒ B)
+        - left: f ↦ g ↦ a ↦ g(f(a))
+          right: (A ⇒ B) ⇒ ((B ⇒ C) ⇒ (A ⇒ C))
+        - left: f ↦ a ↦ f(a)(a)
+          right: (A ⇒ (A ⇒ B)) ⇒ (A ⇒ B)
+      leftTitle: Program
+      rightTitle: Type
+    hints:
+      - How many inputs does the program take, and which of them is called?
+    explanation: The third program is the chain rule of logic, that is, composing functions. The fourth uses a twice.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: How many **different** programs in simplest form have the type A ⇒ (A ⇒ A)?
+    answer:
+      value: 2
+    hints:
+      - The program gets x, then y, both of type A.
+      - What can it return?
+    explanation: x ↦ y ↦ x and x ↦ y ↦ y. So a statement can have several genuinely different proofs. This even encodes the values true and false.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: "Two building blocks are enough for all programs: S and K. Work out what **S K K a** gives."
+    params:
+      start: S K K a
+      target: a
+      maxMoves: 5
+      rules:
+        - name: S
+          from: ^ S ?x ?y ?z
+          to: ?x ?z ( ?y ?z )
+        - name: K
+          from: ^ K ?x ?y
+          to: ?x
+    hints:
+      - S hands the last symbol to the two others.
+    explanation: S K K is the program x ↦ x. S and K are the axioms (A ⇒ (B ⇒ C)) ⇒ ((A ⇒ B) ⇒ (A ⇒ C)) and A ⇒ (B ⇒ A).
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: Cutting detours out of a proof means [[running]] the program. A proof without detours is in [[normal form]]. There is none for “False”. So if every computation ends, the system is [[consistent]].
+      distractors:
+        - deleting
+        - prime form
+        - undecidable
+    explanation: "In 1934/35 Gerhard Gentzen showed for his sequent calculus: detours can always be removed. This is his **Hauptsatz**."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: "You prove **constructively**: “For every n there is a prime greater than n.” What do you get for free?"
+    params:
+      options:
+        - label: A program that returns such a prime for every n
+          correct: true
+        - label: A list of all primes
+          feedback: For every n the proof gives **one**, not all.
+        - label: Only the certainty that it exists
+          feedback: "That would be a classical proof. Constructive means: you exhibit it."
+    hints:
+      - A proof of “for every n” is a function of n.
+    explanation: The proof **is** the program. This is called program extraction. How fast it runs is another matter.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: match
+    prompt: A computer has checked these great proofs line by line. With which system?
+    params:
+      pairs:
+        - left: Four colour theorem
+          right: Coq, 2005
+        - left: Feit–Thompson theorem
+          right: Coq, 2012
+        - left: Kepler conjecture
+          right: HOL Light and Isabelle, 2014
+        - left: Clausen–Scholze theorem
+          right: Lean, 2022
+      leftTitle: Theorem
+      rightTitle: System, year
+    hints:
+      - The youngest system on the list is Lean.
+      - The four colour theorem was the earliest big check.
+    explanation: Peter Scholze himself asked for the last one. He wanted to be completely sure about a key part of his theory. Since 2025 Coq has been called **Rocq**.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: buckets
+    prompt: "The computer reports: “Proof correct.” What has to be **right** for that, and what may be faulty?"
+    params:
+      buckets:
+        - id: b1
+          label: must be right
+        - id: b2
+          label: may be wrong
+      items:
+        - label: the small checking kernel
+          bucket: b1
+        - label: the AI that suggested the proof
+          bucket: b2
+        - label: the definitions in the theorem
+          bucket: b1
+        - label: the automatic proof search
+          bucket: b2
+        - label: the axioms
+          bucket: b1
+    hints:
+      - Anyone who only makes suggestions is checked by the kernel.
+    explanation: Everything goes through a small kernel. But only a human can judge whether the theorem says what you **meant**.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: Checking is easy. But can a **short** proof always be **found** quickly if there is one?
+    params:
+      options:
+        - label: Yes, the computer just tries them all.
+          feedback: With n symbols the number of attempts grows exponentially.
+        - label: No, that has been proved.
+          feedback: Many believe it. Nobody has proved it.
+        - label: "It is open: this is the question P = NP."
+          correct: true
+    hints:
+      - The question is one of the seven Millennium Problems.
+    explanation: Gödel asked this in a letter to John von Neumann as early as 1956. If P = NP, the search for proofs could be automated too.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why is a proof of “if A, then B” a function?"
+    params:
+      keywords:
+        - - nimmt
+          - eingabe
+          - bekommt
+          - gibst
+          - gib mir
+          - steckst
+          - rein
+          - aus a
+          - aus einem beweis
+          - takes
+          - input
+          - gets
+          - give
+          - put in
+          - from a
+          - proof of a
+        - - liefert
+          - ausgabe
+          - ergebnis
+          - macht daraus
+          - verwandelt
+          - raus
+          - zurück
+          - returns
+          - output
+          - result
+          - turns
+          - out
+          - back
+          - proof of b
+      min: 2
+      sample: "You give it a proof of A and it returns a proof of B. That is exactly what a function does: input in, result out."
+    hints:
+      - What do you have to put in, and what comes out?
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c7", "d4", "x2"]

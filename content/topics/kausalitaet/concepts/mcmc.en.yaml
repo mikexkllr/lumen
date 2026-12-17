@@ -1,0 +1,515 @@
+id: stats.causal.mcmc
+type: concept
+title: "The island cook"
+summary: "MCMC: drawing from a distribution that cannot be computed."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: A journey without a map
+    body: |-
+      A cook travels by boat from island to island. She wants to visit each island as often **as people live there**.
+  
+      She has no map and only knows the neighbouring island. With a die it works all the same.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🏝️
+            label: "1000"
+          - icon: 🏝️
+            label: "4000"
+          - icon: 🏝️
+            label: "2000"
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: "First attempt: she **only** goes to larger islands. What happens?"
+    params:
+      options:
+        - label: She gets stuck on the largest island.
+          correct: true
+        - label: She visits all of them fairly.
+          feedback: How would she ever get back to a small island?
+        - label: She goes round in circles forever.
+          feedback: In a circle she would have to go to a smaller island at some point.
+    hints:
+      - What does she do on the largest island?
+    explanation: "She also has to go to smaller islands **sometimes**. The only question is: how often?"
+
+  - kind: problem
+    id: c2
+    widget: stream
+    prompt: "The rule: to a larger island she **always** goes. To a smaller one only **sometimes**."
+    params:
+      lanes:
+        - Always
+        - Sometimes
+      misses: 1
+      seconds: 8
+      cards:
+        - text: 1000 → 3000
+          lane: 0
+        - text: 4000 → 1000
+          lane: 1
+        - text: 2000 → 1900
+          lane: 1
+        - text: 500 → 600
+          lane: 0
+        - text: 300 → 9000
+          lane: 0
+        - text: 800 → 80
+          lane: 1
+    hints:
+      - Just compare the two numbers.
+    explanation: She never needs the total number of people. A look at **two** islands is enough.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: How often is “sometimes”? As large as the ratio. She is on the island with 4000 people, the next one has 1000. With what chance does she go?
+    answer:
+      value: 1/4
+    hints:
+      - Divide the new number by the old one.
+    explanation: "1000 ÷ 4000 = ¼. In short: acceptance = min(1, new ÷ old). This is the **Metropolis rule** from 1953."
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: "All population figures were wrong: in truth they are **twice** as large. What changes about the journey?"
+    params:
+      options:
+        - label: Nothing, the ratios stay the same.
+          correct: true
+        - label: She travels twice as often.
+          feedback: "Work it out: 2000 ÷ 8000 = ?"
+        - label: She has to start again.
+          feedback: Does she ever use the size itself, or only the comparison?
+    hints:
+      - What is 2000 divided by 8000?
+    explanation: That is the whole magic. In Bayes’ formula the denominator is often **impossible** to compute. Here it simply cancels.
+
+  - kind: problem
+    id: c5
+    widget: chart
+    prompt: Three islands with 1000, 2000 and 1000 people. What percentage of the time should she be on each? Set it.
+    params:
+      labels:
+        - "A: 1000"
+        - "B: 2000"
+        - "C: 1000"
+      values:
+        - 0
+        - 0
+        - 0
+      editable:
+        - 0
+        - 1
+        - 2
+      min: 0
+      max: 100
+      step: 5
+      unit: "%"
+    answer:
+      values:
+        - 25
+        - 50
+        - 25
+    hints:
+      - 4000 people live there altogether.
+      - The bars have to add up to 100.
+    explanation: 25, 50 and 25%. This split is called the **target distribution** π. In the long run the journey should follow it.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Two islands: A with 1000, B with 4000 people. She is on A 20% of the time, and every second round B is proposed. In what percentage of all rounds does she go from A to B?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: a
+            label: A
+            sub: 20%
+          - id: b
+            label: B
+            sub: 80%
+            tone: accent
+        edges:
+          - from: a
+            to: b
+            label: ½
+    params:
+      unit: "%"
+    answer:
+      value: 10
+    hints:
+      - B is larger. So she says yes to every proposal.
+      - 20% · ½
+    explanation: 20% · ½ = 10%. And back again? You will work that out now.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: She is on B 80% of the time. Every second round A is proposed, and she goes with chance ¼. What percentage of all rounds is that?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: b
+            label: B
+            sub: 80%
+            tone: accent
+          - id: a
+            label: A
+            sub: 20%
+        edges:
+          - from: b
+            to: a
+            label: ½ · ¼
+    params:
+      unit: "%"
+    answer:
+      value: 10
+    hints:
+      - 80% · ½ · ¼
+    explanation: 10% again! The same amount flows there and back. That is why the split stays **stable**.
+
+  - kind: explain
+    id: c8
+    body: |-
+      This is **detailed balance**. Between any two places the same amount flows in both directions.
+  
+      If you meet this condition, you have won: the distribution π is preserved forever.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \pi(a)\,P(a\to b)=\pi(b)\,P(b\to a)
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: Put the whole algorithm together.
+    params:
+      items:
+        - label: Start anywhere.
+        - label: Propose a neighbouring place.
+        - label: Compute the ratio new ÷ old.
+        - label: "Roll the die: go or stay."
+        - label: Write down the current place.
+      endLabel: repeat
+    hints:
+      - First propose, then check.
+    explanation: Even if she stays, the place is written down **once more**. This is exactly how large islands collect their visits.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: The chain starts far out. Which values do you throw away?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 12
+        y:
+          - 0
+          - 10
+        numbers: false
+        xLabel: step
+        lines:
+          - from:
+              - 0
+              - 9.5
+            to:
+              - 1
+              - 8.4
+          - from:
+              - 1
+              - 8.4
+            to:
+              - 2
+              - 6.6
+          - from:
+              - 2
+              - 6.6
+            to:
+              - 3
+              - 4.3
+          - from:
+              - 3
+              - 4.3
+            to:
+              - 4
+              - 2.6
+          - from:
+              - 4
+              - 2.6
+            to:
+              - 5
+              - 3.2
+          - from:
+              - 5
+              - 3.2
+            to:
+              - 6
+              - 2.1
+          - from:
+              - 6
+              - 2.1
+            to:
+              - 7
+              - 3.4
+          - from:
+              - 7
+              - 3.4
+            to:
+              - 8
+              - 2.4
+          - from:
+              - 8
+              - 2.4
+            to:
+              - 9
+              - 3.1
+          - from:
+              - 9
+              - 3.1
+            to:
+              - 10
+              - 1.9
+          - from:
+              - 10
+              - 1.9
+            to:
+              - 11
+              - 2.9
+          - from:
+              - 11
+              - 2.9
+            to:
+              - 12
+              - 2.3
+    params:
+      options:
+        - label: The first ones, until it has settled down
+          correct: true
+        - label: The last ones
+          feedback: By the end it is already moving in the right area.
+        - label: All large values
+          feedback: Rare large values belong to the distribution too.
+    hints:
+      - Where does the curve still depend on the start?
+    explanation: This settling-in phase is called **burn-in** or warm-up.
+
+  - kind: problem
+    id: c11
+    widget: buckets
+    prompt: The step size decides. What happens when?
+    params:
+      buckets:
+        - id: b1
+          label: Steps too small
+        - id: b2
+          label: Steps too large
+      items:
+        - label: Almost every proposal is accepted
+          bucket: b1
+        - label: The chain sits in one place for ages
+          bucket: b2
+        - label: It creeps through the space
+          bucket: b1
+        - label: Proposals land in the middle of nowhere
+          bucket: b2
+    hints:
+      - A tiny step hardly changes the ratio.
+    explanation: Both are bad. In many dimensions it is often best if about **23%** of the proposals get through.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "Prove: detailed balance keeps π **stable**. The start is the inflow to b."
+    params:
+      items:
+        - label: $\sum_a \pi(a)\,P(a\to b)$
+        - label: $=\sum_a \pi(b)\,P(b\to a)$
+        - label: $=\pi(b)\sum_a P(b\to a)$
+        - label: $=\pi(b)\cdot 1=\pi(b)$
+    hints:
+      - First flip every term using the balance.
+      - From b she certainly goes **somewhere**.
+    explanation: Once the chain is in π it stays in π. That it **finds** its way there from any start needs two more conditions.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: match
+    prompt: The conditions of the convergence theorem and their picture.
+    params:
+      pairs:
+        - left: irreducible
+          right: Every island can be reached.
+        - left: aperiodic
+          right: No rigid rhythm
+        - left: stationary
+          right: The split stays the same.
+    hints:
+      - "Periodic would mean: there, back, there, back in a fixed rhythm."
+    explanation: "On finitely many islands: irreducible + aperiodic + π stationary ⇒ the chain approaches π from **anywhere**."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "Lopsided proposals: from a to b with 0.5, back with only 0.1. Target: π(a) = 0.2 and π(b) = 0.4. What is the acceptance from a to b?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \min\left(1,\;\frac{\pi(b)\,q(b\to a)}{\pi(a)\,q(a\to b)}\right)
+    answer:
+      value: 0.4
+      tolerance: 0.001
+    hints:
+      - "Top: 0.4 · 0.1. Bottom: 0.2 · 0.5."
+    explanation: 0.04 ÷ 0.1 = 0.4. Although b is larger, the rule slows down because b is proposed too often. This is the **Hastings** correction (1970).
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "10,000 draws, but neighbours resemble each other with correlation ρ = 0.9. They are worth this many **independent** values: n · (1 − ρ) ÷ (1 + ρ). Round to a whole number."
+    answer:
+      value: 526
+      tolerance: 1
+    hints:
+      - 10,000 · 0.1 ÷ 1.9
+    explanation: Only about 526. This **effective sample size** belongs in every report. The formula holds if the similarity dies away like ρ, ρ², ρ³ …
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Four chains start in different places. When do you **not** trust them?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        xLabel: step
+        fns:
+          - expr: 8+0.5*sin(5*x)
+          - expr: 7.8+0.6*sin(7*x+1)
+            dashed: true
+          - expr: 2.2+0.5*sin(6*x)
+            tone: bad
+          - expr: 2+0.6*sin(4*x+2)
+            tone: bad
+            dashed: true
+    params:
+      options:
+        - label: When they stay in different regions
+          correct: true
+        - label: When they run wildly through each other
+          feedback: That is exactly how they should look, like hairy caterpillars.
+        - label: When each gives different numbers
+          feedback: Random numbers always differ. What matters is the range.
+    hints:
+      - Compare the spread **between** the chains with the spread **within** each.
+    explanation: This is what **R̂** by Gelman and Rubin (1992) measures. Today one usually demands R̂ < 1.01. It warns, but it proves nothing.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: In d dimensions random-walk Metropolis needs about d steps to decorrelate, **Hamiltonian Monte Carlo** about d^(1/4). How many is that for d = 10,000?
+    answer:
+      value: 10
+    hints:
+      - Take the square root twice in a row.
+      - √10,000 = 100
+    explanation: 10 instead of 10,000. HMC follows the slope like a rolling ball. The rates are proven for simple product distributions.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: What can the theory do, and what is still **open**?
+    params:
+      buckets:
+        - id: b1
+          label: Settled
+        - id: b2
+          label: Open
+      items:
+        - label: That the chain gets there in the end
+          bucket: b1
+        - label: How long it takes in a given case
+          bucket: b2
+        - label: Reliably finding every peak
+          bucket: b2
+        - label: Why “there and back” is enough
+          bucket: b1
+    hints:
+      - A theorem about “eventually” says nothing about “soon”.
+    explanation: If two peaks are far apart, the chain can stay on one for practically forever. Good **mixing time bounds** are current research.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: how can the cook visit every island fairly without knowing the total number of people?"
+    params:
+      keywords:
+        - - ratio
+          - compar
+          - divid
+          - two islands
+          - neighbour
+        - - larger
+          - always
+          - sometimes
+          - die
+          - chance
+          - random
+        - - cancel
+          - same amount
+          - balance
+          - there and back
+          - stable
+          - stays
+      sample: She only compares two neighbouring islands, so the total cancels. To a larger one she always goes, to a smaller one with chance new over old. So the same amount flows there and back.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c5", "d1"]

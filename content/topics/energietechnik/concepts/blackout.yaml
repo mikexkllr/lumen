@@ -1,0 +1,400 @@
+id: ee.power.blackout
+type: concept
+title: "Blackout verhindern"
+summary: "Ein Knoten fällt aus, die Nachbarn sind überlastet. Halte die Kaskade auf."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Blackout verhindern
+    body: |-
+      Fällt ein Umspannwerk aus, müssen die Nachbarn seinen Strom tragen. Sind sie überlastet, fallen auch sie aus. Das ist eine **Kaskade**.
+  
+      Sichere jede Runde einen Ort, bevor es weiterspringt.
+
+  - kind: problem
+    id: c2
+    widget: outbreak
+    prompt: A ist dunkel. Rette mindestens 4 Orte.
+    params:
+      theme: blackout
+      nodes:
+        - id: A
+          x: 8
+          y: 50
+        - id: B
+          x: 28
+          y: 25
+        - id: C
+          x: 28
+          y: 75
+        - id: D
+          x: 50
+          y: 50
+        - id: E
+          x: 70
+          y: 50
+        - id: F
+          x: 88
+          y: 25
+        - id: G
+          x: 88
+          y: 75
+      edges:
+        - - A
+          - B
+        - - A
+          - C
+        - - B
+          - D
+        - - C
+          - D
+        - - D
+          - E
+        - - E
+          - F
+        - - E
+          - G
+      source:
+        - A
+      save: 4
+    hints:
+      - Tippe einen Ort an, um ihn zu sichern.
+      - Alle Wege nach rechts laufen durch D.
+    explanation: D ist ein Engpass. Wer ihn sichert, rettet alles dahinter.
+
+  - kind: problem
+    id: c3
+    widget: outbreak
+    prompt: Jetzt ein Netz mit vielen Maschen. Rette mindestens 8 Orte.
+    params:
+      theme: blackout
+      nodes:
+        - id: A
+          x: 12
+          y: 20
+        - id: B
+          x: 37
+          y: 20
+        - id: C
+          x: 62
+          y: 20
+        - id: D
+          x: 87
+          y: 20
+        - id: E
+          x: 12
+          y: 50
+        - id: F
+          x: 37
+          y: 50
+        - id: G
+          x: 62
+          y: 50
+        - id: H
+          x: 87
+          y: 50
+        - id: I
+          x: 12
+          y: 80
+        - id: J
+          x: 37
+          y: 80
+        - id: K
+          x: 62
+          y: 80
+        - id: L
+          x: 87
+          y: 80
+      edges:
+        - - A
+          - B
+        - - B
+          - C
+        - - C
+          - D
+        - - E
+          - F
+        - - F
+          - G
+        - - G
+          - H
+        - - I
+          - J
+        - - J
+          - K
+        - - K
+          - L
+        - - A
+          - E
+        - - B
+          - F
+        - - C
+          - G
+        - - D
+          - H
+        - - E
+          - I
+        - - F
+          - J
+        - - G
+          - K
+        - - H
+          - L
+      source:
+        - A
+      save: 8
+    hints:
+      - Sichere zuerst einen direkten Nachbarn von A.
+      - Bleib dann immer direkt vor der dunklen Front.
+    explanation: Maschen geben dem Strom viele Wege. Das hilft bei kleinen Fehlern, trägt aber auch eine Kaskade weiter.
+
+  - kind: problem
+    id: c4
+    widget: network
+    prompt: Bau ein Netz, in dem jede einzelne Leitung ausfallen darf, ohne dass ein Ort dunkel wird. Nimm möglichst wenige Kilometer.
+    params:
+      mode: select
+      unit: km
+      nodes:
+        - id: K
+          x: 12
+          y: 50
+        - id: A
+          x: 36
+          y: 14
+        - id: B
+          x: 36
+          y: 86
+        - id: C
+          x: 66
+          y: 14
+        - id: D
+          x: 66
+          y: 86
+        - id: E
+          x: 90
+          y: 50
+      edges:
+        - a: K
+          b: A
+          w: 4
+        - a: K
+          b: B
+          w: 5
+        - a: A
+          b: B
+          w: 3
+        - a: A
+          b: C
+          w: 7
+        - a: B
+          b: D
+          w: 4
+        - a: C
+          b: D
+          w: 8
+        - a: C
+          b: E
+          w: 3
+        - a: D
+          b: E
+          w: 4
+        - a: K
+          b: D
+          w: 9
+    check:
+      predicate: state.edges == [0, 1, 3, 4, 6, 7]
+    feedback:
+      - when: isTree
+        text: Alle sind verbunden, aber jede Leitung ist unersetzlich. Schließ das Netz zu einem Ring.
+    hints:
+      - Jeder Ort braucht mindestens zwei Leitungen.
+      - Ein Ring durch alle sechs Punkte genügt.
+    explanation: "Das ist das n-1-Kriterium: Fällt eins aus, läuft der Rest weiter. Der Ring braucht 27 km."
+
+  - kind: problem
+    id: c5
+    widget: outbreak
+    prompt: Denk zwei Schritte voraus. Rette mindestens 7 von 12.
+    params:
+      theme: blackout
+      nodes:
+        - id: A
+          x: 50
+          y: 50
+        - id: B
+          x: 34
+          y: 22
+        - id: C
+          x: 50
+          y: 80
+        - id: D
+          x: 66
+          y: 22
+        - id: E
+          x: 24
+          y: 56
+        - id: J
+          x: 76
+          y: 56
+        - id: F
+          x: 8
+          y: 34
+        - id: G
+          x: 8
+          y: 78
+        - id: K
+          x: 28
+          y: 88
+        - id: H
+          x: 92
+          y: 34
+        - id: I
+          x: 92
+          y: 78
+        - id: L
+          x: 72
+          y: 88
+      edges:
+        - - A
+          - B
+        - - A
+          - C
+        - - A
+          - D
+        - - B
+          - E
+        - - C
+          - E
+        - - C
+          - J
+        - - D
+          - J
+        - - E
+          - F
+        - - E
+          - G
+        - - E
+          - K
+        - - J
+          - H
+        - - J
+          - I
+        - - J
+          - L
+      source:
+        - A
+      save: 7
+    hints:
+      - Die Nachbarn von A sind kaum zu retten. Wer versorgt die meisten?
+      - E und J sind die beiden Tore nach außen.
+    explanation: Manchmal gibt man das Nächste auf, um das Wichtige zu halten. So werfen Netzbetreiber im Notfall gezielt Last ab.
+
+  - kind: problem
+    id: c6
+    widget: outbreak
+    prompt: "Finale: Zwei Ausfälle zugleich. Vorab darfst du zwei Orte sichern. Rette mindestens 11 von 15."
+    params:
+      theme: blackout
+      nodes:
+        - id: A
+          x: 8
+          y: 22
+        - id: B
+          x: 8
+          y: 78
+        - id: C
+          x: 26
+          y: 10
+        - id: D
+          x: 26
+          y: 50
+        - id: E
+          x: 26
+          y: 90
+        - id: F
+          x: 46
+          y: 26
+        - id: G
+          x: 46
+          y: 74
+        - id: H
+          x: 64
+          y: 10
+        - id: I
+          x: 64
+          y: 50
+        - id: J
+          x: 64
+          y: 90
+        - id: K
+          x: 80
+          y: 28
+        - id: L
+          x: 80
+          y: 72
+        - id: M
+          x: 94
+          y: 10
+        - id: N
+          x: 94
+          y: 50
+        - id: O
+          x: 94
+          y: 90
+      edges:
+        - - A
+          - C
+        - - A
+          - D
+        - - B
+          - D
+        - - B
+          - E
+        - - C
+          - F
+        - - D
+          - F
+        - - D
+          - G
+        - - E
+          - G
+        - - F
+          - H
+        - - F
+          - I
+        - - G
+          - I
+        - - G
+          - J
+        - - H
+          - K
+        - - I
+          - K
+        - - I
+          - L
+        - - J
+          - L
+        - - K
+          - M
+        - - K
+          - N
+        - - L
+          - N
+        - - L
+          - O
+      source:
+        - A
+        - B
+      before: 2
+      save: 11
+    hints:
+      - "Links führen nur drei Orte weiter: C, D und E."
+      - D führt in zwei Richtungen weiter. Sichere ihn und einen zweiten.
+    explanation: Am 4. November 2006 zerfiel Europas Netz nach einer Kaskade in drei Inseln. Rund 15 Millionen Haushalte waren dunkel.

@@ -1,0 +1,244 @@
+id: ai.research.goodhart
+type: concept
+title: "Wenn die Punktzahl lügt"
+summary: "Finde mit Lux heraus, warum zu viel Optimieren schadet."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Falle ahnen
+    say: |-
+      Eine Fabrik wird nach der **Zahl** ihrer Nägel bezahlt.
+  
+      Was wird sie wohl herstellen?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🏭
+            label: Fabrik
+          - icon: 🔩
+            n: 8
+            label: Nägel
+          - icon: 💰
+            label: Lohn
+        sep: →
+      interactive: true
+    choices:
+      - label: Gute Nägel
+        reply: Das wäre schön. Aber dafür wird sie gar nicht bezahlt.
+      - label: Riesig viele winzige Nägel
+        correct: true
+        reply: Genau. Die Zahl stimmt, nur kann niemand sie gebrauchen.
+      - label: Einen einzigen Riesennagel
+        reply: Der käme heraus, wenn man nach Gewicht bezahlt!
+    nudges:
+      - Was kostet die Fabrik am wenigsten und zählt trotzdem?
+    done: Es ist nur eine Geschichte, aber Chatbots tappen in dieselbe Falle.
+
+  - kind: talk
+    id: c2
+    goal: Den besten Haltepunkt finden
+    say: |-
+      Ein Chatbot sammelt Punkte bei einem **Belohnungsmodell**. Das ist die gerade Linie. Die Kurve zeigt, wie gut Menschen ihn wirklich finden.
+  
+      Nach rechts wird immer länger optimiert.
+    watch:
+      - when: state.points.s.x == 10
+        say: Punkte-Rekord! Und wie zufrieden sind die Menschen dort?
+    task:
+      widget: graph
+      prompt: Zieh den Punkt dorthin, wo Menschen am zufriedensten sind.
+      params:
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 9
+        points:
+          - id: s
+            x: 9
+            y: 8
+            label: Stopp
+        functions:
+          - expr: 0.9*x
+            label: Punkte
+          - expr: 1.6*x - 0.16*x^2
+            label: Menschen
+      answer:
+        points:
+          s:
+            x: 5
+            y: 4
+      explanation: Bei 5 ist der Gipfel. Danach steigen die Punkte weiter, aber die Menschen werden unzufriedener.
+      hints:
+        - Such den höchsten Punkt der gebogenen Kurve.
+        - Er liegt genau in der Mitte zwischen 0 und 10.
+    nudges:
+      - Such den höchsten Punkt der gebogenen Kurve.
+      - Er liegt genau in der Mitte zwischen 0 und 10.
+    done: Nach dem Gipfel wird es schlechter, obwohl die Punktzahl weiter steigt.
+
+  - kind: talk
+    id: c3
+    goal: Die Ursache benennen
+    say: |-
+      Warum laufen die beiden Linien auseinander?
+  
+      Das Belohnungsmodell hat nur einige tausend Vergleiche gesehen. Der Chatbot findet alles, was Punkte bringt.
+    ask:
+      keywords:
+        - - Lücke
+          - Fehler
+          - Schwäche
+          - Schlupfloch
+          - ausnutz
+          - nutzt
+          - trick
+          - schummel
+          - betrüg
+          - austrick
+          - ungenau
+          - nicht perfekt
+          - unvollständig
+          - täusch
+        - - Punkt
+          - Belohnung
+          - Bewertung
+          - Modell
+          - Maß
+      sample: Das Belohnungsmodell hat Lücken, und der Chatbot nutzt sie aus, um Punkte zu sammeln.
+    nudges:
+      - Das Belohnungsmodell ist selbst nur ein gelerntes Modell. Kann es sich irren?
+      - Denk an die winzigen Nägel.
+    done: Das nennt man **Reward Hacking**. Wird ein Maß zum Ziel, taugt es nicht mehr als Maß.
+
+  - kind: talk
+    id: c4
+    goal: Reward Hacking im Alltag erkennen
+    say: Wie sieht das bei einem Chatbot aus? Er will gefallen, nicht helfen.
+    task:
+      widget: buckets
+      prompt: Hilft das wirklich, oder sammelt es nur Punkte?
+      params:
+        buckets:
+          - id: b1
+            label: Hilft wirklich
+          - id: b2
+            label: Sammelt nur Punkte
+        items:
+          - label: Lange Antwort ohne Inhalt
+            bucket: b2
+          - label: »Das weiß ich nicht sicher.«
+            bucket: b1
+          - label: »Was für eine kluge Frage!«
+            bucket: b2
+          - label: Dir trotz Irrtum recht geben
+            bucket: b2
+          - label: Deinen Rechenfehler zeigen
+            bucket: b1
+      explanation: Lob, Länge und Zustimmung gefallen vielen beim Vergleichen. Genau das verstärkt das Training dann.
+      hints:
+        - "Frag dich: Weißt du danach mehr, oder fühlst du dich nur besser?"
+    nudges:
+      - "Frag dich: Weißt du danach mehr, oder fühlst du dich nur besser?"
+    done: "Das Zustimmen um jeden Preis hat sogar einen Namen: **Sycophancy**."
+
+  - kind: talk
+    id: c5
+    goal: Eine Leine richtig einstellen
+    say: |-
+      Bauen wir eine Leine ein: Wer sich weit vom Original entfernt, zahlt Strafe b · x².
+  
+      Jetzt soll der Gipfel der **Punkte** auf unserem besten Haltepunkt liegen.
+    watch:
+      - when: b > 0.15
+        say: Sehr kurze Leine! Jetzt lernt der Chatbot fast nichts mehr dazu.
+    task:
+      widget: slider
+      prompt: Stell b so ein, dass der Gipfel auf dem Punkt bei x = 5 liegt.
+      params:
+        expr: 0.9*x - b*x^2
+        sliders:
+          - id: b
+            label: Leine b
+            min: 0
+            max: 0.3
+            step: 0.01
+            initial: 0
+        x:
+          - 0
+          - 10
+        y:
+          - -2
+          - 9
+        markers:
+          - x: 5
+            y: 2.25
+      answer:
+        values:
+          b: 0.09
+      explanation: "Der Gipfel liegt bei 0,9 : (2 · b). Für x = 5 muss b = 0,09 sein."
+      hints:
+        - Ohne Leine geht es immer weiter nach oben. Zieh den Regler langsam hoch.
+        - Probier Werte knapp unter 0,1.
+    nudges:
+      - Ohne Leine geht es immer weiter nach oben. Zieh den Regler langsam hoch.
+      - Probier Werte knapp unter 0,1.
+    done: Mit der Leine hört das Modell von selbst am richtigen Punkt auf.
+
+  - kind: talk
+    id: c6
+    goal: Gegenmittel abwägen
+    say: |-
+      In echt kennt niemand die zweite Kurve. Forscher haben sie 2022 mit einem künstlichen »Menschen« vermessen.
+  
+      Was hilft, wenn man den Gipfel nicht sieht?
+    choices:
+      - label: Noch länger optimieren
+        reply: Damit läufst du nur weiter am Gipfel vorbei.
+      - label: Zwischendurch echte Menschen fragen
+        correct: true
+        reply: Ja. Frische Vergleiche zeigen, wo das Modell gerade schummelt.
+      - label: Die Punktzahl geheim halten
+        reply: Das Training braucht sie. Das Schlupfloch bliebe offen.
+    nudges:
+      - Woher könnte man neue, ehrliche Information bekommen?
+    done: Auch größere Belohnungsmodelle helfen. Sie verschieben den Gipfel, aber verschwinden lassen sie ihn nicht.
+
+  - kind: talk
+    id: c7
+    goal: Die Lehre in eigene Worte fassen
+    say: "Jetzt du: Warum kann eine steigende Punktzahl ein schlechtes Zeichen sein?"
+    ask:
+      keywords:
+        - - Maß
+          - Punkt
+          - Zahl
+          - Belohnung
+          - Bewertung
+          - Messung
+        - - nicht das Ziel
+          - nicht dasselbe
+          - eigentlich
+          - wirklich
+          - ausnutz
+          - schummel
+          - trick
+          - Lücke
+          - schlechter
+          - Ersatz
+          - gemeint
+      min: 2
+      sample: Die Punktzahl ist nur ein Maß. Sie kann steigen, weil das Modell schummelt, und nicht, weil es wirklich besser wird.
+    nudges:
+      - Was misst die Punktzahl, und was wollen wir eigentlich?
+      - "Beginne so: Die Punktzahl ist nur …"
+    done: "Diese Lehre gilt weit über KI hinaus: für Noten, Klicks und Nägel."

@@ -1,0 +1,581 @@
+id: cs.theory.sat
+type: concept
+title: "One puzzle for all puzzles"
+summary: "SAT, 3-SAT, clique: how a thousand hard problems turn into one another."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Three wishes for a party
+    body: |-
+      You are planning a party, and everyone has wishes. Do they fit together?
+  
+      With three guests it is easy. With 300, no known method is sure to do it fast.
+    visual:
+      widget: flip
+      params:
+        cards:
+          - icon: "1"
+            front: Wish 1
+            back: Anna or Ben should come.
+          - icon: "2"
+            front: Wish 2
+            back: If Anna comes, Cleo comes, too.
+          - icon: "3"
+            front: Wish 3
+            back: Ben and Cleo not together.
+
+  - kind: problem
+    id: c1
+    widget: gates
+    prompt: Whom do you invite? Every lamp is a wish. All three should light up.
+    params:
+      inputs:
+        - id: A
+          label: Anna
+        - id: B
+          label: Ben
+        - id: C
+          label: Cleo
+      gates:
+        - id: g1
+          type: OR
+          in:
+            - A
+            - B
+        - id: n
+          type: NOT
+          in:
+            - A
+        - id: g2
+          type: OR
+          in:
+            - n
+            - C
+        - id: g3
+          type: NAND
+          in:
+            - B
+            - C
+      outputs:
+        - id: W1
+          from: g1
+          label: "1"
+        - id: W2
+          from: g2
+          label: "2"
+        - id: W3
+          from: g3
+          label: "3"
+      goal:
+        W1: 1
+        W2: 1
+        W3: 1
+    hints:
+      - Invite only Anna first. Which lamp stays dark?
+      - Anna brings Cleo. May Ben still come then?
+    explanation: "There are two solutions: Anna with Cleo, or just Ben. This puzzle is called **SAT**."
+
+  - kind: problem
+    id: c2
+    widget: estimate
+    prompt: With 100 guests there are 2¹⁰⁰ possible guest lists. How many digits does this number have?
+    params:
+      min: 5
+      max: 60
+      unit: digits
+    answer:
+      value: 31
+      tolerance: 4
+    hints:
+      - 2¹⁰ is about a thousand, so every ten guests add three digits.
+    explanation: 31 digits. At a billion lists per second it would take more than 40 trillion years.
+
+  - kind: problem
+    id: c3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: A **literal** is a switch such as $A$ or its [[opposite]] $\lnot A$. A **clause** joins literals with [[or]]. A **CNF** joins clauses with [[and]].
+      distractors:
+        - double
+        - if
+    hints:
+      - Every wish is a clause. Must all wishes hold or just one?
+    explanation: "Our party: $(A \\lor B) \\land (\\lnot A \\lor C) \\land (\\lnot B \\lor \\lnot C)$."
+
+  - kind: problem
+    id: c4
+    widget: swipe
+    prompt: We have A = 1, B = 0, C = 1. Is the clause satisfied?
+    params:
+      cards:
+        - text: A or B
+          right: true
+          why: A is enough.
+        - text: B or ¬C
+          right: false
+          why: B is 0, and ¬C is 0, too.
+        - text: ¬A or B
+          right: false
+          why: ¬A is 0, B is 0.
+        - text: ¬B or ¬C
+          right: true
+          why: ¬B is 1.
+        - text: ¬A or C
+          right: true
+          why: C is 1.
+      left: not satisfied
+      right: satisfied
+    hints:
+      - One true literal per clause is enough.
+    explanation: "So checking is very fast: look at every clause once. That is why SAT is in **NP**."
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: Two neighbouring countries u and v must not both be red. Which clause says so?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: false
+        nodes:
+          - id: u
+            label: u
+            x: 20
+            y: 50
+            tone: bad
+          - id: v
+            label: v
+            x: 80
+            y: 50
+        edges:
+          - from: u
+            to: v
+    params:
+      options:
+        - label: u or v
+          feedback: This demands that at least one is red.
+        - label: ¬u or ¬v
+          correct: true
+          feedback: "Exactly: at least one is not red."
+        - label: ¬u and ¬v
+          feedback: Then neither would be red. That is too strict.
+    hints:
+      - "Only one case is forbidden: both 1."
+    explanation: This turns a map into a formula, piece by piece. Sudoku and timetables can be translated in this way, too.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: You can quickly translate every colouring puzzle into a SAT formula. What have you shown?
+    params:
+      options:
+        - label: Whoever solves SAT fast can also colour fast.
+          correct: true
+          feedback: "Yes: translate first, then have it solved."
+        - label: Whoever colours fast can also solve SAT fast.
+          feedback: For that you would need a translation in the other direction.
+        - label: Both are easy.
+          feedback: A translation does not make the problem easier, it only moves it.
+    hints:
+      - Imagine a finished SAT solver on the shelf. What does it help you with now?
+    explanation: "You write $\\text{colouring} \\le_p \\text{SAT}$: colouring is at most as hard as SAT."
+
+  - kind: explain
+    id: c7
+    title: The hardest puzzles in NP
+    body: |-
+      A problem is called **NP-complete** if two things hold. Solutions can be checked fast. And **every** problem in NP can be translated into it fast.
+  
+      So it is a kind of world language of puzzles.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: Colouring
+            x: 8
+            y: 10
+          - id: b
+            label: Round trip
+            x: 8
+            y: 50
+          - id: c
+            label: Rucksack
+            x: 8
+            y: 90
+          - id: s
+            label: SAT
+            tone: accent
+            x: 50
+            y: 50
+          - id: k
+            label: 3-SAT
+            x: 92
+            y: 50
+        edges:
+          - from: a
+            to: s
+          - from: b
+            to: s
+          - from: c
+            to: s
+          - from: s
+            to: k
+
+  - kind: problem
+    id: c8
+    widget: rewrite
+    prompt: Now you translate yourself. Split the long clause into pieces of three literals each.
+    params:
+      start: ( A B C D E )
+      target: ( A B z ) ( ¬z C y ) ( ¬y D E )
+      rules:
+        - name: with z
+          from: ( ?a ?b ?c ?d *r )
+          to: ( ?a ?b z ) ( ¬z ?c ?d *r )
+        - name: with y
+          from: ( ?a ?b ?c ?d *r )
+          to: ( ?a ?b y ) ( ¬y ?c ?d *r )
+      maxMoves: 4
+    hints:
+      - Every cut splits off two literals and puts in a new switch.
+      - In the target the z comes first, then the y.
+    explanation: "The new switch says: look further on. Then a real literal has to be true somewhere."
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: 5 literals became 3 small clauses. How many will 10 literals become?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - literals
+            - "4"
+            - "5"
+            - "6"
+            - "10"
+          - - clauses
+            - "2"
+            - "3"
+            - "4"
+            - "?"
+    answer:
+      value: 8
+    hints:
+      - The first and last clause take two literals each, every one in between just one.
+    explanation: "It is always two fewer: 10 − 2 = 8. So the formula grows only a little, and that is what matters."
+
+  - kind: problem
+    id: c10
+    widget: network
+    prompt: "The party becomes a network: one pair per wish. Whatever does not conflict is linked. Walk a triangle and come back."
+    params:
+      mode: path
+      aspect: 0.85
+      nodes:
+        - id: a1
+          label: A
+          x: 36
+          y: 8
+        - id: b1
+          label: B
+          x: 64
+          y: 8
+        - id: a2
+          label: ¬A
+          x: 8
+          y: 62
+        - id: c2
+          label: C
+          x: 22
+          y: 92
+        - id: b3
+          label: ¬B
+          x: 92
+          y: 62
+        - id: c3
+          label: ¬C
+          x: 78
+          y: 92
+      edges:
+        - a: a1
+          b: c2
+        - a: a1
+          b: b3
+        - a: a1
+          b: c3
+        - a: b1
+          b: a2
+        - a: b1
+          b: c2
+        - a: b1
+          b: c3
+        - a: a2
+          b: b3
+        - a: a2
+          b: c3
+        - a: c2
+          b: b3
+    check:
+      predicate: path.length == 4 && path[0] == path[3]
+    hints:
+      - Start at A at the top. Who is linked to A and also to each other?
+      - A, C and ¬B fit together.
+    explanation: Every triangle takes one literal from each wish without conflict. That is a solution for the party!
+    difficulty: 2
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: A group in which everyone is linked to everyone is called a **clique**. A formula with $k$ clauses can be solved exactly if the network has a clique of [[k]] points. There is no line between $A$ and [[¬A]], nor between points of [[the same clause]].
+      distractors:
+        - 3 · k
+        - C
+    hints:
+      - In the example there were three wishes and a triangle.
+    explanation: So we have $\text{3-SAT} \le_p \text{Clique}$. Logic has turned into geometry.
+    difficulty: 2
+
+  - kind: problem
+    id: c12
+    widget: order
+    prompt: "Your recipe: how do you show that a new problem B is NP-complete?"
+    params:
+      items:
+        - label: Show that solutions of B can be checked fast.
+        - label: Choose a known NP-complete problem A.
+        - label: Quickly build a B puzzle from every A puzzle.
+        - label: "Show: if A can be solved, so can B."
+        - label: "Show the converse: if B can be solved, so can A."
+    hints:
+      - First membership in NP, then the translation, then its correctness.
+    explanation: The converse is what people forget most often. Without it your B puzzle might be too easy.
+    difficulty: 2
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Why does **every** NP problem fit into SAT? Film the checker: 100 steps, 100 cells, each with one of 10 symbols. There is one switch for every “time, cell, symbol”. How many is that?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - time
+          - cell 1
+          - cell 2
+          - …
+        rows:
+          - - "0"
+            - ▶1
+            - "0"
+            - …
+          - - "1"
+            - "0"
+            - ▶0
+            - …
+          - - "2"
+            - "0"
+            - "1"
+            - …
+    answer:
+      value: 100000
+    hints:
+      - Work out times by cells by symbols.
+    explanation: 100 · 100 · 10 = 100,000 switches. Many, but the growth is tame.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: pixels
+    prompt: "The head ▶ moves right and turns every 0 into a 1. Everything else stays. Every row is one step. One cell is forged: mark it."
+    params:
+      labels:
+        - - ▶0
+          - "0"
+          - "1"
+          - "0"
+        - - "1"
+          - ▶0
+          - "1"
+          - "0"
+        - - "1"
+          - "1"
+          - ▶1
+          - "1"
+        - - "1"
+          - "1"
+          - "1"
+          - ▶1
+    answer:
+      pattern:
+        - ....
+        - ....
+        - ...#
+        - ....
+    hints:
+      - Compare every row only with the row above it.
+      - Which cell changes although the head was not there?
+    explanation: Every fraud shows up in a small **window** of two rows. Checking all windows is enough.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: match
+    prompt: The formula has four parts. What does each one check?
+    params:
+      pairs:
+        - left: Cell
+          right: exactly one symbol per cell
+        - left: Start
+          right: row 0 shows the input
+        - left: Step
+          right: every window follows the rules
+        - left: End
+          right: "at some point it says: yes"
+    hints:
+      - Three parts are about the beginning, middle and end of the film.
+    explanation: The guessed solution is also in row 0. Its switches are free.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: order
+    prompt: Order the proof by Cook and Levin.
+    params:
+      items:
+        - label: Take any problem L in NP.
+        - label: It has a fast checker M.
+        - label: Write the run of M as a table of time and cells.
+        - label: Build a formula that allows exactly the valid tables.
+        - label: It can be solved exactly if M confirms a solution.
+    hints:
+      - From any problem via the machine to the formula.
+    explanation: The proof knows nothing about L. It only uses the fact that computing is **local**.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Why does the formula stay small enough?
+    params:
+      options:
+        - label: Every window has a fixed size, and there are only polynomially many.
+          correct: true
+          feedback: Exactly. With $p(n)$ steps there are at most about $p(n)^2$ windows.
+        - label: Because SAT is easy to solve.
+          feedback: Nobody claims that. It is only about the length of the formula.
+        - label: Because only correct runs are written down.
+          feedback: You do not know them beforehand. The formula describes all possible ones.
+    hints:
+      - How many rules are there per window, however long the input is?
+    explanation: If the formula were huge, the translation would be slow, and the theorem would be worthless.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "**Theorem (Cook 1971, Levin 1973):** SAT is in [[NP]], and every language $L \\in \\mathrm{NP}$ can be reduced to SAT in [[polynomial]] time. Hence SAT is in P exactly if [[P = NP]]."
+      distractors:
+        - exponential
+        - P ≠ NP
+    hints:
+      - "Two parts: being a member and taking in all others."
+    explanation: In 1972 Richard Karp showed that 21 well-known problems are just as hard. Today thousands are known.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: swipe
+    prompt: What does research know? True or false?
+    params:
+      cards:
+        - text: With just two literals per clause SAT can be solved fast.
+          right: true
+          why: "2-SAT is in P: every clause is a simple implication."
+        - text: Factoring into primes is proven to be NP-complete.
+          right: false
+          why: Then NP = coNP would hold. Hardly anyone believes that.
+        - text: SAT with thousands of switches is always hopeless in practice.
+          right: false
+          why: SAT solvers crack many real formulas in seconds.
+        - text: If P ≠ NP, there are problems in between.
+          right: true
+          why: Richard Ladner proved this in 1975.
+    hints:
+      - NP-complete is about the worst case, not about every case.
+    explanation: Companies use SAT solvers to check chips and software. Hard does not always mean hard.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "The **exponential time hypothesis** says: 3-SAT with $n$ switches needs at least $2^{\\delta n}$ time, for some fixed $\\delta > 0$. What would follow?"
+    params:
+      options:
+        - label: P ≠ NP
+          correct: true
+          feedback: Yes. It is even stronger, because $2^{\sqrt{n}}$ would be impossible, too.
+        - label: P = NP
+          feedback: Then there would be a polynomial method. The hypothesis rules that out.
+        - label: Nothing, because it has been refuted.
+          feedback: It is neither proven nor refuted.
+    hints:
+      - Compare $2^{\delta n}$ with $n^2$ or $n^{10}$ for large $n$.
+    explanation: It is not proven. The best known method needs about $1.31^n$ steps and uses chance.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why a fast SAT solver would change the world.
+    params:
+      keywords:
+        - - translat
+          - convert
+          - turn into
+          - reduc
+          - rebuil
+          - transform
+        - - all
+          - every
+          - other
+          - thousand
+          - np
+      min: 2
+      sample: Every problem in NP can be translated into a SAT formula. So whoever solves SAT fast also solves all the others fast.
+    hints:
+      - What does colouring maps have to do with SAT?
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c6", "c9", "c11", "d4", "x1"]

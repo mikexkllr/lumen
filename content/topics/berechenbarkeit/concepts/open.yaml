@@ -1,0 +1,544 @@
+id: cs.theory.open
+type: concept
+title: "Was noch niemand weiß"
+summary: "P gegen NP und seine Nachbarn: was bewiesen ist, was offen ist und warum es so schwer ist."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Die Millionenfrage
+    body: |-
+      Ist Finden wirklich schwerer als Prüfen? Seit dem Jahr 2000 liegt für die Antwort **eine Million Dollar** bereit.
+  
+      Dreh die Karten um und schau dir beide Welten an.
+    visual:
+      widget: flip
+      params:
+        cards:
+          - icon: =
+            front: "Welt 1: P = NP"
+            back: Jedes Rätsel, dessen Lösung man schnell prüfen kann, ist schnell lösbar.
+          - icon: ≠
+            front: "Welt 2: P ≠ NP"
+            back: Manche Lösungen erkennt man sofort, findet sie aber nie schnell.
+
+  - kind: problem
+    id: c1
+    widget: match
+    prompt: Vier berühmte Klassen. Was bedeuten sie?
+    params:
+      pairs:
+        - left: P
+          right: schnell lösbar
+        - left: NP
+          right: Lösung schnell prüfbar
+        - left: PSPACE
+          right: mit wenig Speicher lösbar
+        - left: EXPTIME
+          right: in Zeit 2 hoch Polynom lösbar
+    hints:
+      - SPACE heißt Platz, TIME heißt Zeit.
+    explanation: "»Schnell« und »wenig« heißen hier immer: polynomiell in der Länge der Eingabe."
+
+  - kind: problem
+    id: c2
+    widget: order
+    prompt: Jede Klasse steckt in der nächsten. Ordne von klein nach groß.
+    params:
+      items:
+        - label: P
+        - label: NP
+        - label: PSPACE
+        - label: EXPTIME
+      direction: horizontal
+      startLabel: klein
+      endLabel: groß
+    hints:
+      - Alle Lösungen nacheinander zu prüfen dauert lange, braucht aber wenig Speicher.
+    explanation: Mit wenig Speicher gibt es nur exponentiell viele Schnappschüsse. Darum steckt PSPACE in EXPTIME.
+
+  - kind: problem
+    id: c3
+    widget: nim
+    prompt: Ein Spiel zum Gefühl für PSPACE. Nimm 1 bis 3 Steine. Wer den letzten nimmt, gewinnt.
+    params:
+      piles:
+        - 10
+      maxTake: 3
+      first: player
+    hints:
+      - Lass dem Computer immer ein Vielfaches von 4 übrig.
+      - Nimm zuerst 2.
+    explanation: »Ich habe einen Zug, sodass es für jeden Gegenzug einen Zug gibt …« So klingt PSPACE. Für Nim gibt es eine Abkürzung, für Hex auf beliebig großen Brettern kennt man keine.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: "Hartmanis und Stearns zeigten 1965: Mit deutlich mehr Zeit kann man wirklich mehr lösen. Was ist also **bewiesen**?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: <
+        items:
+          - icon: ⏱️
+            label: n² Schritte
+          - icon: ⏳
+            label: 2ⁿ Schritte
+    params:
+      options:
+        - label: P ≠ NP
+          feedback: NP ist nicht als »mehr Zeit« definiert. Darum greift der Satz dort nicht.
+        - label: P ≠ EXPTIME
+          correct: true
+          feedback: Ja. Exponentielle Zeit schlägt polynomielle. Der Beweis nutzt wieder die Diagonale.
+        - label: P ≠ PSPACE
+          feedback: Das ist offen. Hier geht es um Speicher, nicht um Zeit.
+    hints:
+      - Welche der Klassen bekommt ausdrücklich mehr Zeit als P?
+    explanation: Das ist der **Zeithierarchiesatz**. Er ist einer der wenigen echten Trennsätze, die wir haben.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: "Wir wissen: P ⊆ NP ⊆ PSPACE ⊆ EXPTIME und P ≠ EXPTIME. Was folgt **sicher**?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: P
+          - id: b
+            label: NP
+          - id: c
+            label: PSPACE
+          - id: d
+            label: EXPTIME
+        edges:
+          - from: a
+            to: b
+            label: "?"
+          - from: b
+            to: c
+            label: "?"
+          - from: c
+            to: d
+            label: "?"
+    params:
+      options:
+        - label: Mindestens eine der drei Stufen ist echt.
+          correct: true
+          feedback: Genau. Wären alle drei gleich, dann wäre P = EXPTIME.
+        - label: Alle drei Stufen sind echt.
+          feedback: Das vermuten viele, aber es folgt nicht.
+        - label: P ≠ NP
+          feedback: Der Sprung könnte auch weiter oben liegen.
+    hints:
+      - Drei Türen, und hinter mindestens einer geht es hinauf.
+    explanation: Wir wissen, dass es einen Sprung gibt, aber nicht, wo.
+
+  - kind: problem
+    id: c6
+    widget: swipe
+    prompt: Angenommen, jemand beweist P = NP mit einem **praktisch** schnellen Verfahren. Was träte ein?
+    params:
+      cards:
+        - text: Heutige Verschlüsselung im Netz wäre gebrochen.
+          right: true
+          why: Den Schlüssel zu prüfen ist leicht, also wäre auch das Finden leicht.
+        - text: Das Halteproblem wäre gelöst.
+          right: false
+          why: Es liegt weit außerhalb von NP.
+        - text: Kurze Beweise ließen sich automatisch finden.
+          right: true
+          why: Einen Beweis zu prüfen ist leicht.
+        - text: Perfekte Stundenpläne wären leicht.
+          right: true
+          why: Ob ein Plan passt, sieht man schnell.
+      left: nein
+      right: ja
+    hints:
+      - Überall dort, wo man eine Lösung schnell prüfen kann.
+    explanation: Ein Verfahren mit $n^{100}$ Schritten änderte dagegen wenig. Auch das wäre polynomiell.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: Dass eine Formel lösbar ist, beweist du mit **einer** Lösung. Wie beweist du kurz, dass sie **un**lösbar ist?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - Beweis
+        rowHead: true
+        rows:
+          - - lösbar
+            - eine Lösung
+          - - unlösbar
+            - "?"
+    params:
+      options:
+        - label: Man zeigt eine falsche Lösung.
+          feedback: Eine andere könnte ja stimmen.
+        - label: Man probiert alle durch.
+          feedback: Das beweist es, aber der Beweis wäre riesig.
+        - label: Das weiß allgemein niemand.
+          correct: true
+          feedback: Genau. Ob es immer kurze Beweise gibt, ist die Frage NP = coNP.
+    hints:
+      - Reicht ein Beispiel für »es gibt keine«?
+    explanation: Wäre NP ≠ coNP, dann auch P ≠ NP. Denn in P sind Ja und Nein gleich leicht.
+
+  - kind: problem
+    id: c8
+    widget: choice
+    prompt: Beide Netze haben 6 Punkte und 6 Linien. Jeder Punkt hat 2 Nachbarn. Sind sie gleich gebaut?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: false
+        nodes:
+          - id: a
+            label: "1"
+            x: 5
+            y: 50
+          - id: b
+            label: "2"
+            x: 15
+            y: 10
+          - id: c
+            label: "3"
+            x: 32
+            y: 10
+          - id: d
+            label: "4"
+            x: 42
+            y: 50
+          - id: e
+            label: "5"
+            x: 32
+            y: 90
+          - id: f
+            label: "6"
+            x: 15
+            y: 90
+          - id: g
+            label: a
+            x: 62
+            y: 35
+          - id: h
+            label: b
+            x: 78
+            y: 5
+          - id: i
+            label: c
+            x: 94
+            y: 35
+          - id: j
+            label: d
+            x: 62
+            y: 65
+          - id: k
+            label: e
+            x: 78
+            y: 95
+          - id: l
+            label: f
+            x: 94
+            y: 65
+        edges:
+          - from: a
+            to: b
+          - from: b
+            to: c
+          - from: c
+            to: d
+          - from: d
+            to: e
+          - from: e
+            to: f
+          - from: f
+            to: a
+          - from: g
+            to: h
+          - from: h
+            to: i
+          - from: i
+            to: g
+          - from: j
+            to: k
+          - from: k
+            to: l
+          - from: l
+            to: j
+    params:
+      options:
+        - label: Ja, alle Zahlen stimmen ja überein.
+          feedback: Lauf links einmal im Kreis. Wie viele Punkte besuchst du?
+        - label: Nein.
+          correct: true
+          feedback: Richtig. Links ist es ein großer Ring, rechts sind es zwei getrennte Dreiecke.
+    hints:
+      - Kommst du rechts von a nach d?
+    explanation: Diese Frage heißt **Graphisomorphie**. László Babai zeigte 2015 ein fast polynomielles Verfahren. Ob sie in P liegt, ist offen.
+
+  - kind: problem
+    id: c9
+    widget: estimate
+    prompt: "Bill Gasarch befragte 2019 Fachleute: Gilt P ≠ NP? Wie viel Prozent sagten Ja?"
+    params:
+      min: 0
+      max: 100
+      unit: "%"
+    answer:
+      value: 88
+      tolerance: 8
+    hints:
+      - Es ist eine klare Mehrheit, aber nicht alle.
+    explanation: 88 %. Eine Umfrage ist kein Beweis, aber sie zeigt, worauf die Fachleute wetten.
+
+  - kind: problem
+    id: c10
+    widget: order
+    prompt: Ordne die Meilensteine nach der Zeit.
+    params:
+      items:
+        - label: "Turing: Das Halteproblem ist unlösbar."
+        - label: "Cook: SAT ist NP-vollständig."
+        - label: "Shor: Quantencomputer zerlegen Zahlen schnell."
+        - label: "Agrawal, Kayal, Saxena: Primzahltest in P."
+        - label: "Babai: Graphisomorphie fast polynomiell."
+      startLabel: früher
+      endLabel: später
+    hints:
+      - Der erste stammt aus der Zeit vor den Computern.
+      - Shor war vor dem Primzahltest dran.
+    explanation: 1936, 1971, 1994, 2002, 2015. Das Gebiet ist jung, und vieles ist noch zu holen.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: p
+            label: Programm
+            icon: 💻
+            x: 15
+            y: 50
+          - id: o
+            label: Orakel
+            icon: 🔮
+            tone: accent
+            x: 85
+            y: 50
+        edges:
+          - from: p
+            to: o
+            label: fragt
+    params:
+      text: "Gib allen Programmen eine Wunderkiste, ein **Orakel**. Baker, Gill und Solovay zeigten 1975: Mit mancher Kiste gilt P = NP, mit einer anderen [[P ≠ NP]]. Ein Beweis, der mit [[jeder]] Kiste funktioniert, kann die Frage also [[nie]] entscheiden."
+      distractors:
+        - P = PSPACE
+        - keiner
+        - immer
+    hints:
+      - Würde so ein Beweis P ≠ NP zeigen, was wäre dann mit der ersten Kiste?
+    explanation: "Man sagt: Solche Beweise **relativieren**. Die reine Diagonalisierung gehört dazu und reicht deshalb nicht."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: "Die zweite Hürde: **natürliche Beweise** (Razborov und Rudich, 1994). Sie suchen ein leicht prüfbares Merkmal, das viele schwere Funktionen haben. Warum ist das ein Problem?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: ≟
+        items:
+          - icon: 🎲
+            label: echter Zufall
+          - icon: 🔐
+            label: Scheinzufall
+    params:
+      options:
+        - label: Das Merkmal würde auch gute Verschlüsselung knacken.
+          correct: true
+          feedback: Ja. Es könnte Scheinzufall von echtem Zufall unterscheiden.
+        - label: Es gibt keine schweren Funktionen.
+          feedback: Doch, fast alle sind schwer. Das lässt sich durch Zählen zeigen.
+        - label: Solche Beweise sind zu lang.
+          feedback: Um die Länge geht es nicht.
+    hints:
+      - Leichte Funktionen können aussehen wie zufällige. Wer sie trotzdem erkennt, kann was?
+    explanation: Der Satz setzt voraus, dass es starken Scheinzufall gibt. Gerade die vermutete Schwierigkeit blockiert also ihren Beweis.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Fast jede Funktion braucht riesige Schaltkreise. Für eine **konkrete** Funktion in NP kann man aber nur rund $3{,}1 \cdot n$ Gatter als Minimum beweisen. Wie viele sind das bei $n = 1000$?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - n = 1000
+          - Gatter
+        rows:
+          - - fast alle
+            - über 2⁹⁰⁰
+          - - beweisbar
+            - "?"
+    answer:
+      value: 3100
+    hints:
+      - Rechne 3,1 mal 1000.
+    explanation: Rund 3100. Für P ≠ NP genügte es, mehr als jedes Polynom zu zeigen. So weit sind wir davon entfernt.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: match
+    prompt: Russell Impagliazzo beschrieb 1995 fünf mögliche Welten. Was gilt in welcher?
+    params:
+      pairs:
+        - left: Algorithmica
+          right: P = NP
+        - left: Heuristica
+          right: nur Einzelfälle sind schwer
+        - left: Pessiland
+          right: schwer, aber ohne Nutzen
+        - left: Minicrypt
+          right: nur geheime Schlüssel
+        - left: Cryptomania
+          right: auch öffentliche Schlüssel
+    hints:
+      - "Die Namen verraten viel: Krypto heißt geheim."
+      - Pessiland ist die schlechteste aller Welten.
+    explanation: In welcher Welt wir leben, ist offen. Dein Browser wettet jeden Tag auf Cryptomania.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: swipe
+    prompt: "Neue Ergebnisse: Stimmt das?"
+    params:
+      cards:
+        - text: P ≠ PSPACE ist seit 1965 bewiesen.
+          right: false
+          why: Das ist bis heute offen. Bewiesen ist P ≠ EXPTIME.
+        - text: Mit mancher Kiste löst BQP etwas, das die ganze Leiter über NP nicht schafft.
+          right: true
+          why: Ran Raz und Avishay Tal, 2018. Die Leiter heißt polynomielle Hierarchie.
+        - text: Was t Schritte dauert, geht mit rund √(t · log t) Speicher.
+          right: true
+          why: Ryan Williams, 2025, für Maschinen mit mehreren Bändern.
+        - text: Alle Aufgaben in NP sind in der Praxis unlösbar.
+          right: false
+          why: Auch P steckt in NP. Und viele schwere Fälle sind zahm.
+    hints:
+      - Zwei Aussagen stimmen. Was war mit 1965?
+    explanation: "Der Satz von Williams war eine Sensation: Seit den 1970ern kannte man nur etwa $t / \\log t$ Speicher."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "Ryan Williams zeigte 2011 **NEXP ⊄ ACC⁰**. Sein Weg: Ein SAT-Verfahren, das nur wenig [[schneller]] ist als stures Probieren, liefert eine [[untere]] Schranke für Schaltkreise. Aus einem guten Algorithmus wird so ein [[Unmöglichkeitsbeweis]]."
+      distractors:
+        - langsamer
+        - obere
+        - Computer
+    hints:
+      - Eine Schranke, die sagt »mindestens so viele Gatter«, liegt auf welcher Seite?
+    explanation: ACC⁰ sind flache Schaltkreise, die auch mit Rest zählen dürfen. Der Beweis umgeht die bekannten Hürden.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "Eine Kollegin ruft: »Ich habe P ≠ NP bewiesen, nur mit Diagonalisierung!« Was prüfst du zuerst?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 📦
+            label: Orakel
+          - icon: 🌿
+            label: natürlich
+          - icon: ❓
+            label: neu?
+    params:
+      options:
+        - label: Ob der Beweis lang genug ist.
+          feedback: Auch ein kurzer Beweis kann stimmen.
+        - label: Ob er auch mit jeder Orakel-Kiste gälte.
+          correct: true
+          feedback: Genau. Dann müsste er falsch sein, denn mit mancher Kiste gilt P = NP.
+        - label: Ob ein Computer ihn gefunden hat.
+          feedback: Wer ihn fand, ist egal.
+    hints:
+      - Denk an Baker, Gill und Solovay.
+    explanation: "So arbeiten Fachleute wirklich: Erst schauen, ob ein Beweis an einer der bekannten Hürden scheitern muss."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum P gegen NP so schwer zu beweisen ist.
+    params:
+      keywords:
+        - - alle
+          - jedes
+          - jeder
+          - kein
+          - keines
+          - unendlich
+          - nie
+        - - algorithm
+          - programm
+          - verfahren
+          - schaltkreis
+        - - orakel
+          - kiste
+          - hürde
+          - relativ
+          - natürlich
+          - diagonal
+          - verschlüssel
+          - scheinzufall
+      min: 2
+      sample: Man müsste zeigen, dass kein einziges Programm der Welt SAT schnell löst, auch keines, das noch niemand kennt. Und die üblichen Beweistricks scheitern, weil sie auch mit Orakeln gelten würden.
+    hints:
+      - Über wie viele Programme müsstest du etwas beweisen?
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c5", "c7", "d1", "d2", "x2"]

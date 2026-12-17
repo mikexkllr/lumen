@@ -1,0 +1,269 @@
+id: ai.research.superposition
+type: concept
+title: "Mehr Begriffe als Neuronen"
+summary: "Entdecke mit Lux, wie ein Netz viel zu viel auf engem Raum verstaut."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Ein winziges Netz hat nur **zwei** Neuronen. Es soll sich aber **drei** Begriffe merken: Hund, Auto, Pizza.
+  
+      Geht das?
+    board:
+      widget: figure
+      params:
+        scene: net
+        layers:
+          - 3
+          - 2
+        labels:
+          - Begriffe
+          - Neuronen
+      interactive: true
+    choices:
+      - label: Nein, ein Neuron pro Begriff.
+        reply: So dachte man lange. Lass uns sehen, ob es enger geht.
+      - label: Ja, mit einem Trick.
+        reply: Den suchen wir jetzt gemeinsam!
+
+  - kind: talk
+    id: c2
+    goal: Zwei Begriffe sauber trennen
+    say: |-
+      Zwei Neuronen sind zwei Achsen. Ein Begriff ist ein **Pfeil** darin.
+  
+      Zwei Begriffe stören sich nicht, wenn ihre Pfeile im rechten Winkel stehen.
+    task:
+      widget: graph
+      prompt: Stell den Pfeil »Auto« genau im rechten Winkel zu »Hund«.
+      params:
+        x:
+          - -4
+          - 4
+        y:
+          - -4
+          - 4
+        points:
+          - id: o
+            x: 0
+            y: 0
+            label: "0"
+            draggable: false
+          - id: hund
+            x: 2
+            y: 1
+            label: Hund
+            draggable: false
+          - id: auto
+            x: 3
+            y: 3
+            label: Auto
+        segments:
+          - - o
+            - hund
+          - - o
+            - auto
+      check:
+        predicate: 2*state.points.auto.x + state.points.auto.y == 0 && abs(state.points.auto.x) >= 1
+      explanation: "Zum Beispiel (−1 | 2): 2 · (−1) + 1 · 2 = 0."
+      hints:
+        - Vertausche die beiden Zahlen von »Hund« und dreh bei einer das Vorzeichen um.
+    nudges:
+      - Vertausche die beiden Zahlen von »Hund« und dreh bei einer das Vorzeichen um.
+    done: "Null Störung. Aber jetzt ist der Platz voll: Ein dritter rechter Winkel passt nicht hinein."
+
+  - kind: talk
+    id: c3
+    goal: Drei Pfeile auf zwei Achsen
+    say: |-
+      Die Pizza soll auch noch hinein.
+  
+      Dreh »Auto« und »Pizza« so, dass sich alle drei Pfeile **weit** aus dem Weg gehen.
+    task:
+      widget: graph
+      prompt: Jeder Winkel soll über 110° groß sein.
+      params:
+        x:
+          - -4
+          - 4
+        y:
+          - -4
+          - 4
+        points:
+          - id: o
+            x: 0
+            y: 0
+            label: "0"
+            draggable: false
+          - id: hund
+            x: 0
+            y: 3
+            label: Hund
+            draggable: false
+          - id: auto
+            x: 3
+            y: 1
+            label: Auto
+          - id: pizza
+            x: 1
+            y: -3
+            label: Pizza
+        segments:
+          - - o
+            - hund
+          - - o
+            - auto
+          - - o
+            - pizza
+      check:
+        predicate: abs(state.points.auto.x) + abs(state.points.auto.y) >= 2 && abs(state.points.pizza.x) + abs(state.points.pizza.y) >= 2 && state.points.auto.y < -0.342*sqrt(state.points.auto.x**2 + state.points.auto.y**2) && state.points.pizza.y < -0.342*sqrt(state.points.pizza.x**2 + state.points.pizza.y**2) && state.points.auto.x*state.points.pizza.x + state.points.auto.y*state.points.pizza.y < -0.342*sqrt(state.points.auto.x**2 + state.points.auto.y**2)*sqrt(state.points.pizza.x**2 + state.points.pizza.y**2)
+      explanation: Zum Beispiel Auto bei (3 | −2) und Pizza bei (−3 | −2). So entsteht ein Stern wie auf einer Autofelge.
+      hints:
+        - "Denk an einen Stern mit drei Zacken: drei gleiche Winkel."
+        - Auto nach rechts unten, Pizza nach links unten.
+    nudges:
+      - "Denk an einen Stern mit drei Zacken: drei gleiche Winkel."
+      - Auto nach rechts unten, Pizza nach links unten.
+    done: Drei Begriffe passen in zwei Neuronen! Das nennt man **Superposition**.
+
+  - kind: talk
+    id: c4
+    goal: Die Störung wegschneiden
+    say: |-
+      Es hat einen Preis. Bei 120° liest man »Hund« mit Stärke 1 und »Auto« mit −0,5, obwohl nur ein Hund da ist.
+  
+      Eine ReLU macht aus Negativem 0.
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Hund
+            value: 1
+          - label: Auto
+            value: -0.5
+          - label: Pizza
+            value: -0.5
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Wie stark bleibt »Auto« nach der ReLU?
+      answer:
+        value: 0
+      explanation: −0,5 ist negativ, also macht die ReLU 0 daraus. Der falsche Alarm ist weg.
+      hints:
+        - ReLU lässt nur Positives durch.
+    nudges:
+      - ReLU lässt nur Positives durch.
+    done: Ein einzelner Begriff kommt also ganz sauber wieder heraus.
+
+  - kind: talk
+    id: c5
+    goal: Die Bedingung finden
+    say: |-
+      Jetzt sind Hund **und** Auto gleichzeitig im Bild. Beide stören sich: 1 − 0,5 = 0,5.
+  
+      Wann klappt der Trick also gut?
+    ask:
+      keywords:
+        - - selten
+          - wenige
+          - nicht gleichzeitig
+          - einzeln
+          - allein
+          - nur einer
+          - nur ein
+          - kaum zusammen
+          - nacheinander
+          - nicht zusammen
+      sample: Wenn die Begriffe selten sind und kaum gleichzeitig auftreten.
+    nudges:
+      - "Wann gab es keine Störung: bei einem oder bei zwei Begriffen im Bild?"
+      - Wie oft siehst du Hund, Auto und Pizza auf einmal?
+    done: Genau. Die meisten Begriffe sind in einem Text gar nicht da. Das nennt man **dünn besetzt**.
+
+  - kind: talk
+    id: c6
+    goal: Den Platz in vielen Dimensionen ahnen
+    say: |-
+      Echte Modelle haben nicht 2, sondern Tausende Achsen.
+  
+      Schätz mal: Wie viele **fast** rechtwinklige Pfeile passen in 1000 Achsen?
+    choices:
+      - label: Genau 1000
+        reply: So viele passen bei **exakt** rechten Winkeln. Aber »fast« genügt ja.
+      - label: Etwa 2000
+        reply: Mutiger! In vielen Dimensionen ist aber noch viel mehr Platz.
+      - label: Weit über 20 000
+        correct: true
+        reply: Ja! Mit jeder neuen Achse wächst die Zahl um einen festen Faktor.
+    nudges:
+      - In zwei Dimensionen wurden aus 2 schon 3. Wie geht das wohl weiter?
+    done: Das lässt sich beweisen. In der nächsten Lektion machst du es selbst.
+
+  - kind: talk
+    id: c7
+    goal: Ein rätselhaftes Neuron deuten
+    say: |-
+      Forscher schauen sich ein einzelnes Neuron an. Es springt an bei: Katzengesichtern, Autofronten und Gedichten.
+  
+      Was ist hier los?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🐱
+            label: Katzen
+          - icon: 🚗
+            label: Autos
+          - icon: 📜
+            label: Gedichte
+        sep: +
+      interactive: true
+    choices:
+      - label: Das Neuron ist kaputt.
+        reply: Dann würde das Netz Fehler machen. Es arbeitet aber gut.
+      - label: Mehrere Begriffe teilen es sich.
+        correct: true
+        reply: Ja. Ihre Pfeile laufen alle ein Stück in diese Achse hinein.
+      - label: Die drei Dinge sind sich ähnlich.
+        reply: Für uns kaum. Denk an unsere drei Pfeile auf zwei Achsen.
+    nudges:
+      - Was zeigten unsere Pfeile auf der Achse eines einzelnen Neurons?
+    done: Darum versteht man ein Netz nicht, wenn man Neuron für Neuron anschaut.
+
+  - kind: talk
+    id: c8
+    goal: Superposition in eigenen Worten
+    say: "Zum Schluss erklär du es mir: Wie kann ein Netz mehr Begriffe speichern, als es Neuronen hat?"
+    ask:
+      keywords:
+        - - Richtung
+          - Pfeil
+          - Winkel
+          - Vektor
+          - überlager
+          - teilen
+          - mehrere Neuronen
+        - - selten
+          - gleichzeitig
+          - wenige
+          - fast recht
+          - kaum stör
+          - wenig stör
+          - fast senkrecht
+          - dünn
+          - stören
+      sample: Jeder Begriff ist eine Richtung, kein einzelnes Neuron. Die Richtungen stehen fast im rechten Winkel und stören kaum, weil selten viele Begriffe gleichzeitig da sind.
+    nudges:
+      - "Was war ein Begriff in unserem Bild: ein Punkt, ein Neuron oder ein Pfeil?"
+      - Und warum ist ein kleiner Fehler nicht schlimm?
+    done: Damit hast du eine der spannendsten Ideen der letzten Jahre verstanden.

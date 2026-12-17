@@ -1,0 +1,262 @@
+id: ee.transistors.valve
+type: concept
+title: "Where does the power come from?"
+summary: "Your voice is tiny, the speaker is loud. Who supplies the energy in between?"
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Your microphone delivers less than a millionth of a watt. 100 watts come out of the speaker.
+  
+      Where might all that energy come from?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: m
+            label: microphone
+          - id: v
+            label: amplifier
+            tone: accent
+          - id: b
+            label: speaker
+      interactive: false
+    choices:
+      - label: The transistor makes more of it.
+        reply: Then energy would come out of nothing. That cannot be. So who is helping?
+      - label: From the wall socket.
+        reply: A good hunch. But then what does the transistor do? Let us have a look.
+      - label: From my voice.
+        reply: Your voice is far too weak for that. Someone else must be helping.
+
+  - kind: talk
+    id: c2
+    goal: Separate controlling from supplying
+    say: |-
+      Think of a tap. You turn it with one finger and a thick jet shoots out.
+  
+      Who supplies the power of the water?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: w
+            label: waterworks
+          - id: h
+            label: tap
+            tone: accent
+          - id: s
+            label: jet
+      interactive: false
+    choices:
+      - label: My finger.
+        reply: Then you would have mighty fingers! What is already pushing in the pipe before you turn?
+      - label: The waterworks.
+        correct: true
+        reply: Exactly. Your finger only decides how much gets through. It controls.
+      - label: The tap.
+        reply: A tap without a pipe does not even drip. What is behind it?
+    nudges:
+      - The pressure is already in the pipe.
+
+  - kind: talk
+    id: c3
+    goal: Experience the transistor as a controllable resistor
+    say: |-
+      The transistor is such a tap: a resistor adjusted by a tiny current. Here it is R₂.
+  
+      Set it half open: the output should be exactly half the voltage.
+    watch:
+      - when: out > 6.5
+        say: "Closed too far: now most of the voltage stays at the transistor."
+    task:
+      widget: sim
+      prompt: Bring the output to 6 V.
+      params:
+        scene: divider
+        controls:
+          voltage:
+            value: 12
+            fixed: true
+          r1:
+            value: 10
+            fixed: true
+          r2:
+            value: 1
+      answer:
+        out: 6
+      explanation: If R₁ and R₂ are equal, they share the 12 V fairly.
+      hints:
+        - R₁ is 10 kΩ.
+        - For half, both must be the same size.
+    nudges:
+      - R₁ is 10 kΩ.
+      - For half, both must be the same size.
+    done: "Half open is the best resting point: from here it can go up and down."
+
+  - kind: talk
+    id: c4
+    goal: "Clipping: there is no more than the supply"
+    say: |-
+      Now your signal joins in. a amplifies it, c shifts the resting point. The supply ranges from −5 to +5 volts.
+  
+      Turn a all the way up. Why do the peaks go flat?
+    board:
+      widget: slider
+      params:
+        expr: (abs(a*sin(x) + c + 5) - abs(a*sin(x) + c - 5))/2
+        x:
+          - 0
+          - 12.6
+        y:
+          - -6
+          - 6
+        sliders:
+          - id: a
+            label: gain a
+            min: 1
+            max: 10
+            step: 0.5
+            initial: 2
+          - id: c
+            label: resting point c
+            min: -4
+            max: 4
+            step: 0.5
+            initial: 0
+      alt: Output voltage of an amplifier over time
+      interactive: true
+    watch:
+      - when: a > 5
+        say: Can you hear it? That is how a distorted electric guitar sounds.
+      - when: a <= 5 && (c >= 3.5 || c <= -3.5)
+        say: "That clips too: the resting point is too close to the edge."
+    choices:
+      - label: The transistor is broken.
+        reply: No, it is doing everything right. But what is there above +5 volts?
+      - label: There is no more than the supply.
+        correct: true
+        reply: Yes. The tap is fully open. The pipe has no more water.
+      - label: The signal is too quiet.
+        reply: "Quite the opposite: for small a the wave is round. When does it tip?"
+    nudges:
+      - At which voltage does it stop? Look at the flat parts.
+
+  - kind: talk
+    id: c5
+    goal: Energy from the supply, shape from the signal
+    say: |-
+      Now you know enough. Tell me in your own words:
+  
+      Where does the energy in the speaker come from, and what does the transistor do?
+    ask:
+      keywords:
+        - - socket
+          - power supply
+          - supply
+          - battery
+          - mains
+          - grid
+          - source
+        - - control
+          - regulat
+          - valve
+          - tap
+          - open
+          - lets through
+          - adjust
+          - switch
+      min: 2
+      sample: The energy comes from the power supply. The transistor only controls how much of it gets through.
+    nudges:
+      - Who is the waterworks here?
+      - "Name both: the source and the tap."
+    done: So an amplifier does not enlarge anything. It **copies** the shape of your signal using borrowed energy.
+
+  - kind: talk
+    id: c6
+    goal: The rest becomes heat
+    say: |-
+      A half-open tap gets hot. In electronics, at least.
+  
+      The power supply delivers 150 watts and 100 end up in the speaker.
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: supply
+            parts:
+              - size: 100
+                text: "speaker: 100 W"
+              - size: 50
+                text: "?"
+                tone: bad
+      interactive: false
+    task:
+      widget: numeric
+      prompt: How many watts turn into heat?
+      params:
+        unit: W
+      answer:
+        value: 50
+      explanation: 150 − 100 = 50 W. That is why amplifiers have thick cooling fins.
+      hints:
+        - Energy does not vanish.
+        - 150 − 100.
+    nudges:
+      - Energy does not vanish.
+      - 150 − 100.
+    done: Switching amplifiers only open fully or close fully. That saves almost all of the heat.
+
+  - kind: talk
+    id: c7
+    goal: Transfer the principle
+    say: |-
+      A small force controls a large one: you find that everywhere.
+  
+      Who only **controls** here, and who **supplies** the energy?
+    task:
+      widget: stream
+      prompt: Controls or supplies?
+      params:
+        lanes:
+          - Controls
+          - Supplies
+        misses: 2
+        seconds: 8
+        cards:
+          - text: accelerator pedal
+            lane: 0
+          - text: petrol tank
+            lane: 1
+          - text: solar cell
+            lane: 1
+          - text: light switch
+            lane: 0
+          - text: base current
+            lane: 0
+          - text: power supply
+            lane: 1
+          - text: relay coil
+            lane: 0
+          - text: rechargeable battery
+            lane: 1
+      explanation: Controlling costs little. That is why a tiny chip can move a train.
+      hints:
+        - "Ask yourself: is there a store of energy here?"
+        - A pedal does not move a car. It only opens a path.
+    nudges:
+      - "Ask yourself: is there a store of energy here?"
+      - A pedal does not move a car. It only opens a path.

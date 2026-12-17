@@ -1,0 +1,236 @@
+id: bio.nerves.fire
+type: concept
+title: "All or nothing"
+summary: "Nudge a nerve cell and find out when it fires."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Find the picture for “all or nothing”
+    say: |-
+      Picture a long row of dominoes. Once you tip the first one gently, once with full force.
+  
+      Does the last one fall harder the second time?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 👆
+            label: nudge
+          - icon: 🧱
+            n: 5
+            label: row
+          - icon: ❓
+            label: last one
+      interactive: true
+    choices:
+      - label: No, exactly the same
+        correct: true
+        reply: Yes. The last one only feels its neighbour. It knows nothing of your finger. Keep that picture in mind.
+      - label: Yes, much harder
+        reply: Think about who knocks over the last one. Your finger or its neighbour?
+    nudges:
+      - What touches the last one?
+
+  - kind: talk
+    id: c2
+    goal: Find the threshold yourself
+    say: |-
+      Here is a nerve cell. At rest its voltage is −70 mV. With a you give it a nudge.
+  
+      Turn it up slowly. From which voltage does it really take off?
+    board:
+      widget: slider
+      params:
+        expr: -70 + a*2*x*exp(1-2*x) + (100*exp(-((x-3)/0.6)^2) - 12*exp(-((x-5)/1)^2))/(1+exp(124-8*a))
+        sliders:
+          - id: a
+            label: "a: nudge in mV"
+            min: 0
+            max: 30
+            step: 1
+            initial: 4
+        x:
+          - 0
+          - 8
+        y:
+          - -90
+          - 50
+        markers: []
+        showCoordinates: false
+      interactive: true
+    watch:
+      - when: a >= 9
+        say: A little bump, then calm again. Dare to go on.
+      - when: a >= 16
+        say: There! The voltage shoots up to +30 mV. The cell **fires**.
+      - when: a >= 26
+        say: A much bigger nudge, but the spike stays the same. Like the dominoes.
+    choices:
+      - label: At −70 mV
+        reply: That is rest. Nothing happens there yet.
+      - label: At about −55 mV
+        correct: true
+        reply: "Right: −70 plus a good 15. This limit is called the **threshold**."
+      - label: At +30 mV
+        reply: Only the spike itself gets that high. How big was the nudge that set it off?
+    nudges:
+      - Find the smallest a that sets it off. Then work out −70 + a.
+
+  - kind: talk
+    id: c3
+    goal: Recognise positive feedback as the cause
+    say: |-
+      Why so sudden? There are gates for sodium in the membrane. If the voltage rises, gates open. Through open gates the voltage rises further.
+  
+      What in everyday life fuels itself like that?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: a
+            label: voltage rises
+          - id: b
+            label: gates open
+          - id: c
+            label: Na⁺ flows in
+      interactive: true
+    choices:
+      - label: A thermostat
+        reply: It does the opposite. When it gets warm, it switches off.
+      - label: A microphone by the speaker
+        correct: true
+        reply: Yes! Loud makes louder until it howls. This is called **positive feedback**.
+      - label: A rolling ball
+        reply: It slows down by itself. We are looking for something that grows by itself.
+    nudges:
+      - Look for something where more leads to even more.
+
+  - kind: talk
+    id: c4
+    goal: Derive a maximum rate from the break
+    say: And why does it stop again? The sodium gates close by themselves and then need a break.
+    task:
+      widget: numeric
+      prompt: One spike including its break takes 2 milliseconds here. How many times per second can the cell fire at most?
+      answer:
+        value: 500
+      explanation: One second has 1000 milliseconds. 1000 ÷ 2 = 500.
+      hints:
+        - One second has 1000 milliseconds.
+        - How many times does 2 go into 1000?
+    nudges:
+      - One second has 1000 milliseconds.
+      - How many times does 2 go into 1000?
+    done: 500 times per second. It cannot go any faster, however strong the stimulus.
+
+  - kind: talk
+    id: c5
+    goal: Strength is coded in the number of signals
+    say: |-
+      Now the riddle. All spikes are the same size.
+  
+      So how does your brain learn whether someone taps you or pinches you?
+    ask:
+      keywords:
+        - - more often
+          - often
+          - frequent
+          - frequency
+          - more signals
+          - more impulses
+          - more spikes
+          - several times
+          - many times
+          - number
+          - how many
+          - per second
+          - faster
+          - closer together
+          - rate
+          - more cells
+          - several cells
+          - more nerve
+          - other nerve
+          - other cells
+      sample: With a strong stimulus the cell fires more often, and more cells fire.
+    nudges:
+      - It cannot be the height. What else can change?
+      - In your mind, count the spikes in one second.
+    done: So your nerves count instead of shouting louder. A pinch also makes other cells and more cells fire.
+
+  - kind: talk
+    id: c6
+    goal: See the break as a one-way street
+    say: |-
+      The signal runs along the axon, piece by piece. Here you see it from above.
+  
+      Why does it never run backwards?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - rest
+          - break
+          - fires
+          - ready
+          - ready
+        marked:
+          - 2
+        dim:
+          - 1
+        pointers:
+          - at: 3
+            label: next
+      interactive: true
+    choices:
+      - label: Right behind it is a break.
+        correct: true
+        reply: Exactly. A piece that has just fired cannot fire again at once. So the only way is forward.
+      - label: The axon conducts in one direction only.
+        reply: Not quite. If you stimulate it in the middle in the lab, the signal runs both ways.
+      - label: The current behind it is used up.
+        reply: Hardly anything is used up there. Look at the cell to the left of the signal.
+    nudges:
+      - What does the cell right behind the signal say?
+
+  - kind: talk
+    id: c7
+    goal: The all-or-nothing principle in your own words
+    say: |-
+      Almost there. Explain the title of this lesson to me.
+  
+      What does “all or nothing” mean for a nerve cell?
+    ask:
+      keywords:
+        - - threshold
+          - limit
+          - "-55"
+          - −55
+          - strong enough
+          - enough
+          - above a
+        - - same
+          - full
+          - no matter how
+          - regardless
+          - not stronger
+          - not bigger
+          - not at all
+          - nothing
+          - no signal
+      sample: Below the threshold nothing happens. Above it the cell always fires with the same strength.
+    nudges:
+      - What happens below −55 mV, what above?
+      - How big is the spike with a huge nudge?
+    done: These are the zeros and ones of your body. From them your brain builds music, pain and this very thought.

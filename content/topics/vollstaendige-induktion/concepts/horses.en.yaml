@@ -1,0 +1,225 @@
+id: logic.induction.horses
+type: concept
+title: "All horses look alike"
+summary: "Lux proves something false. You find the wobbly domino."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Today I will prove something crazy to you: **all horses have the same colour.**
+  
+      The proof has exactly one mistake. Where do you think it hides?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🐎
+            n: 4
+      interactive: true
+    choices:
+      - label: Right at the start.
+        reply: We will keep an eye on the start.
+      - label: In the step from one number to the next.
+        reply: We will keep an eye on the step.
+
+  - kind: talk
+    id: c2
+    goal: Check the base case
+    say: |-
+      The start: a herd of **one** horse.
+  
+      Do all horses in this herd have the same colour?
+    choices:
+      - label: Yes
+        correct: true
+        reply: One horse has its own colour, done. The first domino falls.
+      - label: No
+        reply: For that you would need two horses of different colours. Are there any here?
+
+  - kind: talk
+    id: c3
+    goal: See the two overlapping groups
+    say: |-
+      Now the step. Suppose every herd of **three** horses has a single colour. We take four.
+  
+      Colour the first three horses in the top row, the last three in the bottom row.
+    watch:
+      - when: row(0) == [1, 1, 1, 0]
+        say: Group 1 is in place. By assumption it has a single colour.
+    task:
+      widget: pixels
+      prompt: Group 1 on top, group 2 below.
+      params:
+        labels:
+          - - "1"
+            - "2"
+            - "3"
+            - "4"
+          - - "1"
+            - "2"
+            - "3"
+            - "4"
+      answer:
+        pattern:
+          - "###."
+          - .###
+      explanation: Group 1 is 1, 2, 3. Group 2 is 2, 3, 4.
+      hints:
+        - The fourth horse is missing on top, the first one below.
+    nudges:
+      - The fourth horse is missing on top, the first one below.
+    done: Each group has three horses. By assumption each one has a single colour.
+
+  - kind: talk
+    id: c4
+    goal: Recognise the overlap as the glue
+    say: |-
+      And now I claim: then **all four** have the same colour!
+  
+      What links the two groups?
+    ask:
+      keywords:
+        - - überlapp
+          - gemeinsam
+          - beiden gruppen
+          - in beiden
+          - mitte
+          - mittler
+          - 2 und 3
+          - zwei und drei
+          - 2 & 3
+          - 2, 3
+          - teilen
+          - doppelt
+          - overlap
+          - common
+          - both groups
+          - in both
+          - middle
+          - 2 and 3
+          - two and three
+          - share
+          - twice
+          - intersection
+      sample: Horses 2 and 3 are in both groups. They carry the colour over.
+    nudges:
+      - Which horses are on top **and** below?
+      - Horse 2 has just one colour. But it belongs to two groups.
+    done: Right. The horses in the middle glue both groups together.
+
+  - kind: talk
+    id: c5
+    goal: Watch the overlap shrink
+    say: |-
+      So it works from 3 to 4. From 4 to 5 as well. Let us rather go **backwards**.
+  
+      With 4 horses, 2 in the middle act as glue. How many is it with **3** horses?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - herd
+          - group 1
+          - group 2
+        rows:
+          - - "4"
+            - 1, 2, 3
+            - 2, 3, 4
+          - - "3"
+            - 1, 2
+            - 2, 3
+        markedRows:
+          - 1
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How many horses are in both groups?
+      answer:
+        value: 1
+      explanation: Only horse 2 belongs to {1, 2} and to {2, 3}.
+      hints:
+        - Compare {1, 2} with {2, 3}.
+    nudges:
+      - Compare {1, 2} with {2, 3}.
+    done: One. That is just enough glue. And one size smaller?
+
+  - kind: talk
+    id: c6
+    goal: See the gap with your own eyes
+    say: |-
+      The smallest step: from **one** to **two** horses. Colour both groups again.
+  
+      On top all but the last, below all but the first.
+    task:
+      widget: pixels
+      prompt: Group 1 on top, group 2 below.
+      params:
+        labels:
+          - - "1"
+            - "2"
+          - - "1"
+            - "2"
+      answer:
+        pattern:
+          - "#."
+          - .#
+      explanation: Group 1 is just horse 1, group 2 just horse 2.
+      hints:
+        - Each group now has just a single horse.
+    nudges:
+      - Each group now has just a single horse.
+    done: Look at the middle. There is … nothing.
+
+  - kind: talk
+    id: c7
+    goal: Name the mistake precisely
+    say: Now you have got it! **Which** domino does not fall?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+          - …
+        pointers:
+          - at: 0
+            label: falls
+      interactive: true
+    choices:
+      - label: The second
+        correct: true
+        reply: Yes. The step from 1 to 2 has no glue. After that nothing gets pushed any more.
+      - label: The first
+        reply: One horse has the same colour as itself. The start was fine.
+      - label: The fourth
+        reply: From 3 to 4 there were two horses in the middle. That step holds.
+    nudges:
+      - Where was the middle empty?
+
+  - kind: talk
+    id: c8
+    goal: See that the step has to hold from the very start
+    say: |-
+      And what if we knew that any **two** horses always have the same colour?
+  
+      Would the proof be fine then?
+    choices:
+      - label: Yes, then every further step works.
+        correct: true
+        reply: Exactly. From two on there is always glue. Only, with real horses the start is false.
+      - label: No, the step stays broken.
+        reply: "Check it: from 2 to 3, horse 2 is in both groups."
+    done: "Remember: test every induction step on the **smallest** case. The mathematician George Pólya set a trap like this back in 1954."

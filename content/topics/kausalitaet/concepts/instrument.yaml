@@ -1,0 +1,389 @@
+id: stats.causal.instrument
+type: concept
+title: "Dem Los folgen"
+summary: "Instrumentvariablen: Wirkung messen, obwohl sich niemand an den Plan hält."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Ein Los, das niemand befolgt
+    body: |-
+      Eine Schule verlost Plätze im Förderkurs. Nicht alle Gewinner gehen hin. Und ein paar Verlierer schleichen sich hinein.
+  
+      Ist die Auslosung jetzt wertlos? Nein. Du folgst einfach **dem Los** statt den Menschen.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: z
+            label: Los
+            tone: accent
+            x: 10
+            y: 78
+          - id: t
+            label: Kurs
+            x: 48
+            y: 78
+          - id: y
+            label: Note
+            x: 90
+            y: 78
+          - id: u
+            label: Ehrgeiz
+            tone: muted
+            x: 70
+            y: 14
+        edges:
+          - from: z
+            to: t
+          - from: t
+            to: y
+          - from: u
+            to: t
+            dashed: true
+          - from: u
+            to: y
+            dashed: true
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: Warum vergleichst du nicht einfach alle, die im Kurs **waren**, mit allen anderen?
+    params:
+      options:
+        - label: Wer hingeht, ist oft auch ehrgeiziger.
+          correct: true
+        - label: Der Kurs ist zu klein.
+          feedback: Auch mit einer Million Kindern bliebe das Problem. Wer entscheidet, ob jemand hingeht?
+        - label: Noten kann man nicht vergleichen.
+          feedback: Doch, das geht. Aber was unterscheidet die Gruppen schon **vorher**?
+    hints:
+      - Schau auf den Ehrgeiz im Bild. Wohin zeigen seine Pfeile?
+    explanation: Der Ehrgeiz ist eine **Störgröße**, und niemand hat ihn gemessen. Nur das Los weiß nichts von ihm.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Im Test schaffen Gewinner im Schnitt 74 Punkte, Verlierer 70. Wie viel bringt es, das **Los** zu gewinnen?
+    answer:
+      value: 4
+    hints:
+      - 74 minus 70. Egal, wer wirklich im Kurs war.
+    explanation: 4 Punkte. Dieser Vergleich ist fair, denn das Los ist reiner Zufall. Er heißt **Intention-to-treat**.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Von den Gewinnern gingen 60 % in den Kurs, von den Verlierern 10 %. Um wie viele Punkte hebt das Los die Teilnahme?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        max: 100
+        items:
+          - label: Gewinner
+            value: 60
+            text: 60 %
+          - label: Verlierer
+            value: 10
+            text: 10 %
+            tone: muted
+    params:
+      unit: "%"
+    answer:
+      value: 50
+    hints:
+      - 60 minus 10.
+    explanation: Das Los bewegt also nur die **Hälfte** der Kinder. Trotzdem stiegen die Noten im Schnitt um 4.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Nur diese Hälfte kann die 4 Punkte verursacht haben. Wie viel bringt der Kurs **ihnen**?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \frac{74-70}{0{,}6-0{,}1}
+    answer:
+      value: 8
+    hints:
+      - Teile 4 durch 0,5.
+    explanation: "4 : 0,5 = 8. Wirkung des Loses, geteilt durch die Bewegung des Loses: Das ist der **Wald-Schätzer**."
+
+  - kind: explain
+    id: c5
+    body: |-
+      Ein **Instrument** ist ein Anstoß von außen. Es schubst Menschen in die Behandlung, hat aber sonst mit nichts zu tun.
+  
+      Du misst zwei Dinge: wie stark es schubst und was danach mit dem Ergebnis passiert.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: z
+            label: Anstoß Z
+            tone: accent
+          - id: t
+            label: Behandlung T
+          - id: y
+            label: Ergebnis Y
+
+  - kind: problem
+    id: c6
+    widget: match
+    prompt: Drei Bedingungen machen einen Anstoß zum Instrument. Was heißt was?
+    params:
+      pairs:
+        - left: Relevanz
+          right: Es schubst wirklich.
+        - left: Unabhängigkeit
+          right: Es ist wie ausgelost.
+        - left: Ausschluss
+          right: Es wirkt nur über T.
+    hints:
+      - Beim Ausschluss werden andere Wege **ausgeschlossen**.
+    explanation: Nur die Relevanz kann man in den Daten nachsehen. Die anderen beiden muss man gut **begründen**.
+
+  - kind: problem
+    id: c7
+    widget: buckets
+    prompt: Das Los trifft vier Sorten Menschen. Wer bewegt sich **wegen** des Loses?
+    params:
+      buckets:
+        - id: b1
+          label: Folgt dem Los
+        - id: b2
+          label: Egal
+        - id: b3
+          label: Trotzkopf
+      items:
+        - label: Geht nur mit Los hin
+          bucket: b1
+        - label: Geht immer hin
+          bucket: b2
+        - label: Geht nie hin
+          bucket: b2
+        - label: Geht nur ohne Los hin
+          bucket: b3
+    hints:
+      - Stell dir jede Person einmal mit und einmal ohne Los vor.
+    explanation: "Die Fachwörter: **Complier**, Always-Taker, Never-Taker und Defier. Meist nimmt man an, dass es keine Defier gibt."
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: 60 % der Gewinner und 10 % der Verlierer waren im Kurs. Trotzköpfe gibt es nicht. Wie viel Prozent gehen **nie** hin?
+    params:
+      unit: "%"
+    answer:
+      value: 40
+    hints:
+      - Schau auf die Gewinner, die trotzdem wegbleiben.
+    explanation: 40 % bleiben selbst mit Los weg. 10 % kommen immer. Es bleiben 50 % **Complier**, genau der Nenner von eben.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Für wen gelten die 8 Punkte?
+    params:
+      options:
+        - label: Für die, die dem Los folgen
+          correct: true
+        - label: Für alle Kinder der Schule
+          feedback: Über Kinder, die nie hingehen, verrät das Los nichts.
+        - label: Für alle im Kurs
+          feedback: Darunter sind auch die, die immer gehen. Bewegt das Los sie?
+    hints:
+      - Wer hat die Änderung verursacht?
+    explanation: "Darum heißt die Zahl **LATE**: lokaler mittlerer Effekt. Für andere Menschen kann die Wirkung anders sein."
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Taugt der Anstoß als Instrument?
+    params:
+      cards:
+        - text: Ein Losverfahren für den Wehrdienst – Wirkung des Dienstes auf den Lohn
+          right: true
+          why: So untersuchte Joshua Angrist 1990 den Vietnamkrieg.
+        - text: Der Wunsch, gesund zu leben – Wirkung von Sport
+          right: false
+          why: Der Wunsch ändert auch Essen, Schlaf und Rauchen.
+        - text: Die Haarfarbe – Wirkung eines Medikaments
+          right: false
+          why: Sie schubst niemanden. Es fehlt die Relevanz.
+        - text: Ein zufällig verschickter Gutschein – Wirkung eines Sprachkurses
+          right: true
+      left: nein
+      right: ja
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Beweise den **LATE-Satz** von Imbens und Angrist (1994). Z ist das Los, T(z) die Teilnahme bei Los z.
+    params:
+      items:
+        - label: Z ist zufällig und wirkt nur über T.
+        - label: Also ist der Zähler $E[Y(T(1))-Y(T(0))]$.
+        - label: Bei T(1) = T(0) steht in der Klammer null.
+        - label: Ohne Defier bleiben nur Complier übrig.
+        - label: Zähler $=P(C)\cdot E[Y(1)-Y(0)\mid C]$
+        - label: Der Nenner ist $P(C)$. Er kürzt sich weg.
+    hints:
+      - Beginne mit den Annahmen über das Los.
+      - Erst fallen die Unbewegten weg, dann die Defier.
+    explanation: "Alle vier Annahmen kommen vor: Zufall, Ausschluss, keine Defier und P(C) > 0. Dafür gab es 2021 einen **Nobelpreis**."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Was, wenn es doch Trotzköpfe gibt? 30 % Complier mit Effekt +2, 10 % Defier mit Effekt +6. Welche Wirkung hat das Los im Schnitt?
+    answer:
+      value: 0
+    hints:
+      - Defier gehen **wegen** des Loses nicht hin. Ihr Effekt zählt negativ.
+      - 0,3 · 2 − 0,1 · 6
+    explanation: Null, obwohl der Kurs **allen** hilft! Darum steht und fällt der Satz mit der Annahme »keine Defier« (Monotonie).
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: slider
+    prompt: "Das Los wirkt heimlich auch direkt: um b Punkte. x ist der Anteil der Complier. Stell b = 1 ein und sieh links nach, was passiert."
+    params:
+      expr: b/x
+      sliders:
+        - id: b
+          label: direkter Effekt
+          min: 0
+          max: 2
+          step: 0.25
+          initial: 0
+      x:
+        - 0.02
+        - 1
+      y:
+        - 0
+        - 20
+    answer:
+      values:
+        b: 1
+    hints:
+      - Schieb den Regler auf 1.
+    explanation: "Die Kurve ist der **Fehler** b : x. Schubst das Instrument kaum, wird aus einem winzigen Leck ein riesiger Irrtum."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Ein **schwaches Instrument** bewegt nur 5 % der Menschen. Es wirkt heimlich um 1 Punkt direkt. Wie viele Punkte liegt die Schätzung daneben?
+    answer:
+      value: 20
+    hints:
+      - Teile 1 durch 0,05.
+    explanation: "1 : 0,05 = 20. Vorsicht bei kleinen Nennern! Als Warnzeichen gilt eine F-Statistik unter 10, doch neuere Arbeiten verlangen viel mehr."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Wer im Januar Geburtstag hat, durfte in den USA früher die Schule verlassen. Die Studie von 1991 nutzte 329 000 Männer. Was störte die Kritiker?
+    params:
+      options:
+        - label: Das Quartal verschiebt die Schulzeit nur um ein Zehntel Jahr.
+          correct: true
+        - label: Die Stichprobe war zu klein.
+          feedback: 329 000 sind viele. Wie stark schubst das Instrument?
+        - label: Geburtstage kann man nicht messen.
+          feedback: Doch, sie stehen im Register.
+    hints:
+      - Wie groß ist hier der Nenner?
+    explanation: "Bound, Jaeger und Baker zeigten 1995: Mit **ausgewürfelten** Geburtsquartalen kamen fast dieselben Zahlen heraus. Große Daten retten kein schwaches Instrument."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Jedes zweite Kind gewinnt. 50 % sind Complier, 10 % gehen immer. Wie viel Prozent der Kinder **im Kurs** sind Complier? Auf eine Stelle.
+    params:
+      unit: "%"
+    answer:
+      value: 71.4
+      tolerance: 0.06
+    hints:
+      - Im Kurs sind alle, die immer gehen, und die Complier **mit** Los.
+      - 25 von 35
+    explanation: "25 : (25 + 10) ≈ 71,4 %. Niemand weiß, **wer** ein Complier ist. Aber ihr Anteil und ihr Durchschnitt lassen sich berechnen."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: Worüber streitet die Forschung noch, und was ist geklärt?
+    params:
+      buckets:
+        - id: b1
+          label: Geklärt
+        - id: b2
+          label: Umstritten
+      items:
+        - label: LATE gilt nur für Complier
+          bucket: b1
+        - label: Wann LATE einem Land hilft
+          bucket: b2
+        - label: Ausschluss ist nicht direkt testbar
+          bucket: b1
+        - label: Wie stark ein Instrument sein muss
+          bucket: b2
+    hints:
+      - Was folgt aus dem Beweis, und was ist eine Frage des Maßstabs?
+    explanation: "Angus Deaton kritisierte 2010: LATE beantworte oft eine Frage, die niemand gestellt hat. Guido Imbens antwortete: »Better LATE than nothing.«"
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wie misst man die Wirkung eines Kurses, wenn sich viele nicht an die Auslosung halten?"
+    params:
+      keywords:
+        - - los
+          - auslosung
+          - gewinner
+          - zufall
+          - instrument
+        - - teil
+          - geteilt
+          - verhältnis
+          - anteil
+          - hälfte
+        - - complier
+          - folgen
+          - bewegt
+          - wegen
+          - teilnahme
+      sample: Man vergleicht Gewinner und Verlierer der Auslosung. Den Unterschied teilt man durch den Anteil der Kinder, die wegen des Loses hingehen. Das ist der Effekt für die Complier.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c6", "d1"]

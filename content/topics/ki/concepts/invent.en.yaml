@@ -1,0 +1,216 @@
+id: ai.llm.invent
+type: concept
+title: "Why does AI make things up?"
+summary: "Find out with Lux why a language model would rather guess than stay silent."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      An AI does not know your neighbour. It still gives an exact date.
+  
+      What is going on?
+    board:
+      widget: figure
+      params:
+        scene: chat
+        messages:
+          - who: user
+            text: When is my neighbour’s birthday?
+          - who: ai
+            text: On 14 March.
+      interactive: true
+    choices:
+      - label: It is lying to me.
+        reply: It feels that way. But to lie, it would have to know it is wrong.
+      - label: It is just guessing.
+        reply: A good suspicion. Let us test it.
+      - label: It looked it up.
+        reply: But where? Nobody told it the date.
+
+  - kind: talk
+    id: c2
+    goal: Ask the same question ten times
+    say: |-
+      Ask it the same thing **ten more times**.
+  
+      What do you notice?
+    board:
+      widget: distribution
+      params:
+        mode: tokens
+        context: Her birthday is on
+        items:
+          - label: 14 March
+            logit: 1
+          - label: 2 June
+            logit: 0.9
+          - label: 9 May
+            logit: 0.8
+          - label: 30 August
+            logit: 0.9
+        sample:
+          - 1
+          - 10
+      interactive: true
+    watch:
+      - when: draws >= 10
+        say: Ten answers, and each one sounds just as sure!
+    choices:
+      - label: The same date comes up every time.
+        reply: Look at the counters next to the bars. Is there a number at only one date?
+      - label: A different date keeps coming up.
+        correct: true
+        reply: Exactly. If it knew, the same one would come out every time.
+      - label: It admits that it does not know.
+        reply: That would be nice! Look for that answer in the list.
+    nudges:
+      - Press the 10 a few times.
+
+  - kind: talk
+    id: c3
+    goal: Points from pure guessing
+    say: |-
+      Why does it guess instead of staying silent? Put yourself in its place.
+  
+      A test: 100 questions, 4 answers each. You know **nothing** and always tick something.
+    task:
+      widget: numeric
+      prompt: How many points do you expect?
+      answer:
+        value: 25
+      explanation: One answer in four is right by chance. Out of 100 that is about 25.
+      hints:
+        - On one question you hit the right answer about once in four tries.
+        - Divide 100 by 4.
+    nudges:
+      - On one question you hit the right answer about once in four tries.
+      - Divide 100 by 4.
+    done: About 25 points without knowing a thing!
+
+  - kind: talk
+    id: c4
+    goal: See what pays off
+    say: |-
+      Leaving a question blank gives 0 points. A wrong tick gives 0 points too.
+  
+      You want many points and do not know an answer. What do you do?
+    choices:
+      - label: Leave it blank
+        reply: Honest of you! But how many points does that get you?
+      - label: Guess
+        correct: true
+        reply: Of course. It can only help. Many tests for AI count in exactly this way.
+    nudges:
+      - "Compare: what is the worst that can happen if you guess?"
+    done: Anyone who stays silent looks worse than somebody who guesses.
+
+  - kind: talk
+    id: c5
+    goal: Build a rule that rewards honesty
+    say: |-
+      Let us change the rule: a wrong answer now costs s points. Certainty grows to the right, expected points go up.
+  
+      Guessing should only pay from 75% on.
+    watch:
+      - when: s == 1
+        say: Now guessing pays from 50% on. Still too early!
+      - when: s > 3
+        say: Strict! Now you have to be even more than 75% sure.
+    task:
+      widget: slider
+      prompt: Set the penalty s so that the line shows exactly 0 points at 75%.
+      params:
+        expr: x - (1 - x)*s
+        sliders:
+          - id: s
+            label: penalty s
+            min: 0
+            max: 5
+            step: 0.5
+            initial: 0
+        x:
+          - 0
+          - 1
+        y:
+          - -3
+          - 1
+        markers:
+          - x: 0.75
+            y: 0
+      answer:
+        values:
+          s: 3
+      explanation: At 75% certainty you gain 0.75 points on average and lose 0.25 · 3 = 0.75. That cancels out.
+      hints:
+        - Move the slider until the line runs through the point.
+        - Three out of four answers are right. The one wrong answer has to outweigh three right ones.
+    nudges:
+      - Move the slider until the line runs through the point.
+      - Three out of four answers are right. The one wrong answer has to outweigh three right ones.
+    done: Below 75%, “I do not know” is now the smarter answer.
+
+  - kind: talk
+    id: c6
+    goal: Put the reason into your own words
+    say: "Your turn: why does an AI so rarely say “I do not know”?"
+    ask:
+      keywords:
+        - - point
+          - test
+          - exam
+          - reward
+          - pays
+          - worth
+          - penal
+          - punish
+          - learn
+          - train
+        - - guess
+          - gamble
+          - making up
+          - likely
+          - sound
+          - probab
+      sample: Because guessing earns more points in the tests than staying silent.
+    nudges:
+      - "Think of the exam. What was worth more: a blank or a tick?"
+      - "Start like this: because guessing …"
+    done: A study from 2025 describes exactly this. It is not the only reason, but an important one.
+
+  - kind: talk
+    id: c7
+    goal: Know when to check
+    say: "Finally, for everyday life: where does an AI guess wrong most easily?"
+    task:
+      widget: buckets
+      prompt: Sort the questions.
+      params:
+        buckets:
+          - id: b1
+            label: Be sure to check
+          - id: b2
+            label: Usually safe
+        items:
+          - label: A stranger’s birthday
+            bucket: b1
+          - label: Capital of France
+            bucket: b2
+          - label: Quote from a rare book
+            bucket: b1
+          - label: Why there is day and night
+            bucket: b2
+          - label: Phone number of a kiosk
+            bucket: b1
+      explanation: What appears in many texts sits firmly. What appears only once somewhere is easily made up.
+      hints:
+        - "How often does the answer appear in texts: a thousand times or just once?"
+    nudges:
+      - "How often does the answer appear in texts: a thousand times or just once?"
+    done: Always check rare details. Then no AI can fool you.

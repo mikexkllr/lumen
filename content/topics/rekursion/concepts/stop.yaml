@@ -1,0 +1,267 @@
+id: cs.recursion.stop
+type: concept
+title: "Wann hört das auf?"
+summary: "Eine Funktion ruft sich selbst auf. Mit Lux herausfinden, warum das gut geht – oder eben nicht."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Diese Funktion tut etwas Verrücktes: Sie ruft **sich selbst** auf.
+  
+      Was passiert wohl, wenn du f(3) startest?
+    board:
+      widget: figure
+      params:
+        scene: code
+        code: |-
+          f(n):
+              gib n · f(n - 1) zurück
+        marked:
+          - 2
+      interactive: true
+    choices:
+      - label: Sie läuft ewig.
+        reply: Das prüfen wir. Spielen wir selbst Computer.
+      - label: Sie wird irgendwann fertig.
+        reply: Gut möglich. Dann müssen wir die Stelle finden, an der sie aufhört.
+      - label: Der Computer meckert sofort.
+        reply: Nein, das ist erlaubt. Er legt einfach los. Komm, wir auch.
+
+  - kind: talk
+    id: c2
+    goal: Die Regel einmal selbst anwenden
+    say: |-
+      Aus f(3) wird 3 · f(2).
+  
+      Und was wird aus f(2)?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: f(3)
+          - id: b
+            label: 3 · f(2)
+          - id: c
+            label: "?"
+      interactive: true
+    choices:
+      - label: 2 · f(1)
+        correct: true
+        reply: Genau. Dieselbe Regel, nur mit einer kleineren Zahl.
+      - label: "2"
+        reply: "Schön wär’s. Aber die Regel sagt: n mal f von n − 1. Was ist hier n?"
+      - label: 3 · f(2)
+        reply: Da standen wir gerade schon. Jetzt ist n gleich 2.
+    nudges:
+      - Setz in der Regel für n die 2 ein.
+
+  - kind: talk
+    id: c3
+    goal: Merken, dass nichts die Funktion stoppt
+    say: |-
+      Weiter geht es: f(1), f(0), f(−1) …
+  
+      An welcher Stelle hört dieses Programm auf?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - f(3)
+          - f(2)
+          - f(1)
+          - f(0)
+          - f(−1)
+          - …
+      interactive: true
+    choices:
+      - label: Bei f(0)
+        reply: Für dich klingt 0 nach Ende. Aber steht das auch im Programm?
+      - label: Bei f(1)
+        reply: Das wäre vernünftig. Nur sagt es dem Computer niemand.
+      - label: Nirgends
+        correct: true
+        reply: Stimmt. Kein Wort darin sagt »Schluss«. Echte Computer brechen irgendwann ab, weil der Speicher voll ist.
+    nudges:
+      - Lies das Programm noch einmal. Findest du ein »wenn«?
+
+  - kind: talk
+    id: c4
+    goal: Die Stoppregel selbst erfinden
+    say: |-
+      Der Computer tut genau, was dasteht. Nicht mehr.
+  
+      Was fehlt unserem Programm? Sag es in deinen Worten.
+    ask:
+      keywords:
+        - - stopp
+          - ende
+          - schluss
+          - abbruch
+          - abbrech
+          - basisfall
+          - aufhör
+          - bedingung
+          - wenn
+          - grenze
+          - regel
+          - fertig
+          - anhalt
+      sample: "Eine Regel, wann Schluss ist: Wenn n gleich 1 ist, gib 1 zurück."
+    nudges:
+      - Woher soll der Computer wissen, dass er fertig ist?
+      - Es fehlt ein Satz, der mit »Wenn n gleich 1 ist …« beginnt.
+    done: "Ja, eine **Stoppregel**: Ist n gleich 1, gib einfach 1 zurück. Bauen wir sie ein."
+
+  - kind: talk
+    id: c5
+    goal: "Erleben: erst hinunter, dann wieder hinauf"
+    say: |-
+      Jetzt mit Stoppregel. Rechne f(3) selbst aus.
+  
+      Erst klappst du alles auf, dann rechnest du von hinten zusammen.
+    watch:
+      - when: row == '3 · 2 · f(1)'
+        say: Jetzt greift die Stoppregel. Ab hier geht es rückwärts.
+    task:
+      widget: rewrite
+      prompt: Mach aus f(3) eine einzige Zahl.
+      params:
+        start: f(3)
+        target: "6"
+        rules:
+          - from: f(3)
+            to: 3 · f(2)
+          - from: f(2)
+            to: 2 · f(1)
+          - name: Stopp
+            from: f(1)
+            to: "1"
+          - from: 2 · 1
+            to: "2"
+          - from: 3 · 2
+            to: "6"
+        maxMoves: 7
+      explanation: f(3) = 3 · f(2) = 3 · 2 · f(1) = 3 · 2 · 1 = 6.
+      hints:
+        - Klapp auf, bis kein f mehr dasteht.
+        - Rechne erst 2 · 1, dann 3 · 2.
+    nudges:
+      - Klapp auf, bis kein f mehr dasteht.
+      - Rechne erst 2 · 1, dann 3 · 2.
+    done: Sechs! Hinunter bis zur Stoppregel, dann Stück für Stück wieder hinauf.
+
+  - kind: talk
+    id: c6
+    goal: "Entdecken: Man kann an der Stoppregel vorbeispringen"
+    say: |-
+      Reicht eine Stoppregel immer? Diese neue Funktion stoppt bei 0. Sie zieht aber jedes Mal **2** ab.
+  
+      Wann hört sie auf?
+    task:
+      widget: swipe
+      prompt: Hört sie auf oder läuft sie ewig?
+      params:
+        cards:
+          - text: Start bei 7
+            right: false
+            why: "7, 5, 3, 1, −1: an der 0 vorbei."
+          - text: Start bei 1
+            right: false
+            why: "1, −1, −3: Die 0 kommt nie."
+          - text: Start bei 4
+            right: true
+            why: "4, 2, 0: geschafft."
+          - text: Start bei 10
+            right: true
+            why: Jede gerade Zahl landet genau auf der 0.
+        left: läuft ewig
+        right: hört auf
+      hints:
+        - "Schreib die Zahlen auf: 7, 5, 3, 1 … und dann?"
+        - Nur gerade Zahlen treffen die 0.
+    nudges:
+      - "Schreib die Zahlen auf: 7, 5, 3, 1 … und dann?"
+      - Nur gerade Zahlen treffen die 0.
+    done: "Da ist der Haken: Wer ungerade startet, springt an der 0 **vorbei**."
+
+  - kind: talk
+    id: c7
+    goal: "Die zweite Zutat nennen: jedes Mal näher ans Ende"
+    say: |-
+      Eine Stoppregel allein genügt also nicht.
+  
+      Was muss bei jedem Aufruf passieren, damit die Funktion sicher endet?
+    ask:
+      keywords:
+        - - kleiner
+          - näher
+          - weniger
+          - schrumpf
+          - sink
+          - abnehm
+          - runter
+          - richtung
+          - nähert
+          - nähern
+        - - treff
+          - erreich
+          - stopp
+          - ende
+          - ankomm
+          - "null"
+          - genau
+          - landen
+          - vorbei
+      min: 1
+      sample: Die Zahl muss jedes Mal kleiner werden und die Stoppregel auch wirklich treffen.
+    nudges:
+      - Was war bei 4, 2, 0 anders als bei 7, 5, 3, 1, −1?
+      - Es muss dem Ende jedes Mal ein Stück …
+    done: Genau. Jeder Aufruf muss dem Ende **näher** kommen und es am Schluss auch treffen.
+
+  - kind: talk
+    id: c8
+    goal: Ein offenes Rätsel kennenlernen
+    say: |-
+      Zum Schluss etwas Verhextes: Ist n gerade, halbiere es. Ist n ungerade, rechne 3 · n + 1. Stopp bei 1.
+  
+      Starte bei 6. Wie viele Schritte sind es bis zur 1?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 6
+          - 3
+          - 10
+          - …
+          - 1
+        pointers:
+          - at: 0
+            label: Start
+          - at: 4
+            label: Stopp
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Wie viele Schritte sind es von 6 bis 1?
+      answer:
+        value: 8
+      explanation: "6, 3, 10, 5, 16, 8, 4, 2, 1: Das sind acht Schritte."
+      hints:
+        - Nach der 10 kommt die 5, dann 3 · 5 + 1 = 16.
+        - Ab 16 wird nur noch halbiert. Zähl die Pfeile, nicht die Zahlen.
+    nudges:
+      - Nach der 10 kommt die 5, dann 3 · 5 + 1 = 16.
+      - Ab 16 wird nur noch halbiert. Zähl die Pfeile, nicht die Zahlen.
+    done: Acht. Ob das bei **jeder** Startzahl endet, weiß bis heute niemand. Das Rätsel stammt von Lothar Collatz, um 1937.

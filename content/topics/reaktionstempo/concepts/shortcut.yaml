@@ -1,0 +1,267 @@
+id: chem.kinetics.shortcut
+type: concept
+title: "Der Trick mit der Kartoffel"
+summary: "Mit Lux herausfinden, was ein Katalysator wirklich tut."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Wasserstoffperoxid hält sich in der Flasche monatelang. Mit einem Stück **Kartoffel** darin schäumt es wild.
+  
+      Was macht die Kartoffel?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧴
+            label: Peroxid
+          - icon: 🥔
+            label: Kartoffel
+          - icon: 🫧
+            label: Schaum
+      interactive: true
+    choices:
+      - label: Sie heizt die Flüssigkeit auf.
+        reply: Sie ist genauso kühl wie der Raum. Und trotzdem schäumt es sofort.
+      - label: Sie wird verbraucht.
+        reply: Gut zu testen! Fisch sie heraus und wirf sie in ein neues Glas. Es schäumt wieder.
+      - label: Sie kennt eine Abkürzung.
+        reply: Schöner Verdacht. Dann suchen wir die Abkürzung.
+
+  - kind: talk
+    id: c2
+    goal: Das Gefühl für die Exponentialfunktion herausfordern
+    say: |-
+      Vor jeder Reaktion liegt ein Energieberg. Bei Peroxid ist er 75 kJ/mol hoch.
+  
+      Was schätzt du: Der Berg wird um gut ein Viertel niedriger. Wie viel schneller geht es dann?
+    choices:
+      - label: Etwa ein Viertel schneller.
+        reply: Das wäre naheliegend. Probieren wir es aus.
+      - label: Etwa zehnmal so schnell.
+        reply: Mutig. Probieren wir es aus.
+      - label: Über tausendmal so schnell.
+        reply: Sehr mutig! Probieren wir es aus.
+
+  - kind: talk
+    id: c3
+    goal: Selbst erleben, wie stark das Tempo auf die Höhe reagiert
+    say: |-
+      Hier ist dein Labor. Temperatur und Berg sind fest, nur der Katalysator lässt sich einstellen.
+  
+      Wie weit musst du senken, damit es **1000-mal** so schnell läuft?
+    watch:
+      - when: catalyst >= 5 && factor < 1000
+        say: Nur ein kleines Stück tiefer, und schon so viel schneller. Weiter!
+      - when: catalyst >= 40
+        say: Jetzt bist du in der Liga der Enzyme.
+    task:
+      widget: sim
+      prompt: Senke den Berg, bis es mindestens 1000-mal so schnell läuft.
+      params:
+        scene: arrhenius
+        controls:
+          temperature:
+            value: 25
+            fixed: true
+          ea:
+            value: 75
+            fixed: true
+          catalyst:
+            value: 0
+            fixed: false
+      answer:
+        factor:
+          - 1000
+          - 1000000000000
+      explanation: Schon 20 kJ/mol weniger machen die Reaktion mehr als 3000-mal so schnell.
+      hints:
+        - Zieh am Regler für den Katalysator.
+        - Probier 20 kJ/mol.
+    nudges:
+      - Zieh am Regler für den Katalysator.
+      - Probier 20 kJ/mol.
+    done: 20 von 75, gut ein Viertel. Und es läuft über 3000-mal so schnell!
+
+  - kind: talk
+    id: c4
+    goal: Der Anteil schneller Teilchen wächst riesig
+    say: |-
+      Das Bild zeigt, wie viel Energie die Teilchen haben. Nur wer rechts von einer Linie liegt, schafft diesen Berg.
+  
+      Warum macht ein etwas kleinerer Berg so viel aus?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 0.5
+        fns:
+          - expr: 1.13*sqrt(x)*exp(-x)
+        areas:
+          - expr: 1.13*sqrt(x)*exp(-x)
+            from: 3
+            to: 10
+            tone: ok
+        lines:
+          - from:
+              - 3
+              - 0
+            to:
+              - 3
+              - 0.4
+            label: kleiner Berg
+            tone: ok
+          - from:
+              - 6
+              - 0
+            to:
+              - 6
+              - 0.4
+            label: großer Berg
+            tone: bad
+        xLabel: Energie
+        yLabel: Teilchen
+        numbers: false
+      interactive: true
+    ask:
+      keywords:
+        - - mehr
+          - viele
+          - Anteil
+          - größer
+          - Menge
+          - fast keine
+          - wenige
+          - selten
+        - - Teilchen
+          - genug
+          - Energie
+          - schaffen
+          - drüber
+          - hinüber
+          - schnell
+          - rechts
+      sample: Über den kleinen Berg schaffen es viel mehr Teilchen, denn sehr schnelle sind selten.
+    nudges:
+      - Vergleiche die Fläche rechts von den beiden Linien.
+      - Sehr schnelle Teilchen sind extrem selten.
+    done: Genau. Ein Stück weniger Höhe, und statt einzelner Teilchen kommen ganze Massen hinüber.
+
+  - kind: talk
+    id: c5
+    goal: Der Katalysator macht mit und kommt zurück
+    say: |-
+      Aber wie senkt man einen Berg? Statt der Kartoffel nehmen wir ein Iodid-Ion, I⁻.
+  
+      Spiel die Reaktion durch und behalte das I⁻ im Auge.
+    task:
+      widget: rewrite
+      prompt: Mach aus zwei H₂O₂ Wasser und Sauerstoff.
+      params:
+        start: H2O2 I- H2O2
+        target: H2O I- O2 H2O
+        maxMoves: 4
+        show:
+          H2O2: H₂O₂
+          H2O: H₂O
+          O2: O₂
+          I-: I⁻
+          IO-: IO⁻
+        rules:
+          - name: Schritt A
+            from: H2O2 I-
+            to: H2O IO-
+          - name: Schritt B
+            from: IO- H2O2
+            to: I- O2 H2O
+      explanation: I⁻ wird zu IO⁻ und wieder zu I⁻. Zwei kleine Berge ersetzen einen großen.
+      hints:
+        - Nur eine Regel passt am Anfang.
+        - Erst A, dann B.
+    nudges:
+      - Nur eine Regel passt am Anfang.
+      - Erst A, dann B.
+    done: Hast du es gesehen? Das I⁻ macht mit, verwandelt sich und ist am Ende **wieder da**. So entstehen zwei kleine Berge statt einem großen.
+
+  - kind: talk
+    id: c6
+    goal: Tempo ja, Ausbeute nein
+    say: |-
+      Mach den Berg kleiner und größer. Achte auf Start und Ziel.
+  
+      Bringt ein Katalysator am Ende auch **mehr** Produkt?
+    board:
+      widget: slider
+      params:
+        expr: a*exp(0 - (x - 5)^2) - 3/(1 + exp(10 - 2*x))
+        x:
+          - 0
+          - 10
+        y:
+          - -5
+          - 9
+        showCoordinates: false
+        sliders:
+          - id: a
+            label: Höhe des Bergs
+            min: 2
+            max: 9
+            step: 1
+            initial: 8
+      interactive: true
+    watch:
+      - when: a < 5
+        say: Schau auf die beiden Enden der Kurve. Sie rühren sich nicht.
+    choices:
+      - label: Nein, nur das Tempo ändert sich.
+        correct: true
+        reply: Ja. Auch der Rückweg wird leichter, und zwar genauso stark. Das Gleichgewicht bleibt, wo es ist.
+      - label: Ja, es entsteht mehr.
+        reply: "Schau auf Start und Ziel: Liegen sie jetzt anders als vorher?"
+    nudges:
+      - Der Berg ist von beiden Seiten kleiner geworden.
+
+  - kind: talk
+    id: c7
+    goal: "Katalysator in eigenen Worten: anderer Weg, kommt zurück"
+    say: |-
+      Jetzt du. Stell dir vor, jemand hat noch nie davon gehört.
+  
+      Was tut ein Katalysator?
+    ask:
+      keywords:
+        - - Weg
+          - Abkürzung
+          - Berg
+          - Hürde
+          - senkt
+          - schneller
+          - beschleunig
+          - Aktivierungsenergie
+        - - nicht verbraucht
+          - übrig
+          - wieder
+          - zurück
+          - bleibt
+          - unverändert
+          - erhalten
+          - am Ende
+      min: 2
+      sample: Er öffnet einen Weg mit kleinerem Berg. Am Ende ist er wieder da.
+    nudges:
+      - Sag etwas über den Berg.
+      - Und was ist am Ende mit dem I⁻?
+    done: Perfekt. Die Kartoffel steckt voller Katalase, einem Enzym, das genau das kann. Dein Blut übrigens auch.

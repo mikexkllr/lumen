@@ -1,0 +1,581 @@
+id: cs.theory.sat
+type: concept
+title: "Ein Rätsel für alle Rätsel"
+summary: "SAT, 3-SAT, Clique: Wie sich tausend schwere Aufgaben ineinander verwandeln."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Drei Wünsche für eine Party
+    body: |-
+      Du planst eine Party, und alle haben Wünsche. Passen sie zusammen?
+  
+      Mit drei Gästen ist das leicht. Mit 300 schafft es kein bekanntes Verfahren sicher und schnell.
+    visual:
+      widget: flip
+      params:
+        cards:
+          - icon: "1"
+            front: Wunsch 1
+            back: Anna oder Ben soll kommen.
+          - icon: "2"
+            front: Wunsch 2
+            back: Kommt Anna, dann kommt auch Cleo.
+          - icon: "3"
+            front: Wunsch 3
+            back: Ben und Cleo nicht zusammen.
+
+  - kind: problem
+    id: c1
+    widget: gates
+    prompt: Wen lädst du ein? Jede Lampe ist ein Wunsch. Alle drei sollen leuchten.
+    params:
+      inputs:
+        - id: A
+          label: Anna
+        - id: B
+          label: Ben
+        - id: C
+          label: Cleo
+      gates:
+        - id: g1
+          type: OR
+          in:
+            - A
+            - B
+        - id: n
+          type: NOT
+          in:
+            - A
+        - id: g2
+          type: OR
+          in:
+            - n
+            - C
+        - id: g3
+          type: NAND
+          in:
+            - B
+            - C
+      outputs:
+        - id: W1
+          from: g1
+          label: "1"
+        - id: W2
+          from: g2
+          label: "2"
+        - id: W3
+          from: g3
+          label: "3"
+      goal:
+        W1: 1
+        W2: 1
+        W3: 1
+    hints:
+      - Lade erst nur Anna ein. Welche Lampe bleibt dunkel?
+      - Zu Anna gehört Cleo. Darf dann noch Ben kommen?
+    explanation: "Es gibt zwei Lösungen: Anna mit Cleo, oder nur Ben. Dieses Rätsel heißt **SAT**."
+
+  - kind: problem
+    id: c2
+    widget: estimate
+    prompt: Mit 100 Gästen gibt es 2¹⁰⁰ mögliche Einladungslisten. Wie viele Stellen hat diese Zahl?
+    params:
+      min: 5
+      max: 60
+      unit: Stellen
+    answer:
+      value: 31
+      tolerance: 4
+    hints:
+      - 2¹⁰ ist rund tausend, also kommen je zehn Gäste drei Stellen dazu.
+    explanation: 31 Stellen. Eine Milliarde Listen pro Sekunde bräuchte über 40 Billionen Jahre.
+
+  - kind: problem
+    id: c3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Ein **Literal** ist ein Schalter wie $A$ oder sein [[Gegenteil]] $\lnot A$. Eine **Klausel** verbindet Literale mit [[oder]]. Eine **KNF** verbindet Klauseln mit [[und]].
+      distractors:
+        - Doppeltes
+        - wenn
+    hints:
+      - Jeder Wunsch ist eine Klausel. Müssen alle Wünsche gelten oder nur einer?
+    explanation: "Unsere Party: $(A \\lor B) \\land (\\lnot A \\lor C) \\land (\\lnot B \\lor \\lnot C)$."
+
+  - kind: problem
+    id: c4
+    widget: swipe
+    prompt: Es gilt A = 1, B = 0, C = 1. Ist die Klausel erfüllt?
+    params:
+      cards:
+        - text: A oder B
+          right: true
+          why: A genügt schon.
+        - text: B oder ¬C
+          right: false
+          why: B ist 0, und ¬C ist auch 0.
+        - text: ¬A oder B
+          right: false
+          why: ¬A ist 0, B ist 0.
+        - text: ¬B oder ¬C
+          right: true
+          why: ¬B ist 1.
+        - text: ¬A oder C
+          right: true
+          why: C ist 1.
+      left: nicht erfüllt
+      right: erfüllt
+    hints:
+      - Ein einziges wahres Literal genügt pro Klausel.
+    explanation: "Prüfen geht also blitzschnell: jede Klausel einmal ansehen. Deshalb liegt SAT in **NP**."
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: Zwei Nachbarländer u und v dürfen nicht beide rot sein. Welche Klausel sagt das?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: false
+        nodes:
+          - id: u
+            label: u
+            x: 20
+            y: 50
+            tone: bad
+          - id: v
+            label: v
+            x: 80
+            y: 50
+        edges:
+          - from: u
+            to: v
+    params:
+      options:
+        - label: u oder v
+          feedback: Das verlangt, dass mindestens eines rot ist.
+        - label: ¬u oder ¬v
+          correct: true
+          feedback: "Genau: Mindestens eines ist nicht rot."
+        - label: ¬u und ¬v
+          feedback: Dann wäre gar keines rot. Das ist zu streng.
+    hints:
+      - "Verboten ist nur ein Fall: beide 1."
+    explanation: So wird aus einer Landkarte Stück für Stück eine Formel. Auch Sudoku und Stundenpläne lassen sich so übersetzen.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: Du kannst jedes Färberätsel schnell in eine SAT-Formel übersetzen. Was hast du damit gezeigt?
+    params:
+      options:
+        - label: Wer SAT schnell löst, färbt auch schnell.
+          correct: true
+          feedback: "Ja: erst übersetzen, dann lösen lassen."
+        - label: Wer schnell färbt, löst auch SAT schnell.
+          feedback: Dafür bräuchtest du eine Übersetzung in die andere Richtung.
+        - label: Beides ist leicht.
+          feedback: Eine Übersetzung macht die Aufgabe nicht leichter, sie verschiebt sie nur.
+    hints:
+      - Stell dir einen fertigen SAT-Löser im Regal vor. Wobei hilft er dir nun?
+    explanation: "Man schreibt $\\text{Färben} \\le_p \\text{SAT}$: Färben ist höchstens so schwer wie SAT."
+
+  - kind: explain
+    id: c7
+    title: Die schwersten Rätsel in NP
+    body: |-
+      Eine Aufgabe heißt **NP-vollständig**, wenn zwei Dinge gelten. Lösungen lassen sich schnell prüfen. Und **jede** Aufgabe aus NP lässt sich schnell in sie übersetzen.
+  
+      Sie ist also eine Art Weltsprache der Rätsel.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: Färben
+            x: 8
+            y: 10
+          - id: b
+            label: Rundreise
+            x: 8
+            y: 50
+          - id: c
+            label: Rucksack
+            x: 8
+            y: 90
+          - id: s
+            label: SAT
+            tone: accent
+            x: 50
+            y: 50
+          - id: k
+            label: 3-SAT
+            x: 92
+            y: 50
+        edges:
+          - from: a
+            to: s
+          - from: b
+            to: s
+          - from: c
+            to: s
+          - from: s
+            to: k
+
+  - kind: problem
+    id: c8
+    widget: rewrite
+    prompt: Jetzt übersetzt du selbst. Zerlege die lange Klausel in Stücke mit je drei Literalen.
+    params:
+      start: ( A B C D E )
+      target: ( A B z ) ( ¬z C y ) ( ¬y D E )
+      rules:
+        - name: mit z
+          from: ( ?a ?b ?c ?d *r )
+          to: ( ?a ?b z ) ( ¬z ?c ?d *r )
+        - name: mit y
+          from: ( ?a ?b ?c ?d *r )
+          to: ( ?a ?b y ) ( ¬y ?c ?d *r )
+      maxMoves: 4
+    hints:
+      - Jeder Schnitt trennt zwei Literale ab und setzt einen neuen Schalter ein.
+      - Im Ziel kommt zuerst das z, dann das y.
+    explanation: "Der neue Schalter sagt: Suche weiter hinten. Irgendwo muss dann ein echtes Literal wahr sein."
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: Aus 5 Literalen wurden 3 kleine Klauseln. Wie viele werden es bei 10 Literalen?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - Literale
+            - "4"
+            - "5"
+            - "6"
+            - "10"
+          - - Klauseln
+            - "2"
+            - "3"
+            - "4"
+            - "?"
+    answer:
+      value: 8
+    hints:
+      - Die erste und die letzte Klausel nehmen je zwei Literale, jede dazwischen nur eins.
+    explanation: "Es sind immer zwei weniger: 10 − 2 = 8. Die Formel wächst also nur wenig, und genau darauf kommt es an."
+
+  - kind: problem
+    id: c10
+    widget: network
+    prompt: "Aus der Party wird ein Netz: pro Wunsch ein Paar. Verbunden ist, was sich nicht widerspricht. Lauf ein Dreieck und komm zurück."
+    params:
+      mode: path
+      aspect: 0.85
+      nodes:
+        - id: a1
+          label: A
+          x: 36
+          y: 8
+        - id: b1
+          label: B
+          x: 64
+          y: 8
+        - id: a2
+          label: ¬A
+          x: 8
+          y: 62
+        - id: c2
+          label: C
+          x: 22
+          y: 92
+        - id: b3
+          label: ¬B
+          x: 92
+          y: 62
+        - id: c3
+          label: ¬C
+          x: 78
+          y: 92
+      edges:
+        - a: a1
+          b: c2
+        - a: a1
+          b: b3
+        - a: a1
+          b: c3
+        - a: b1
+          b: a2
+        - a: b1
+          b: c2
+        - a: b1
+          b: c3
+        - a: a2
+          b: b3
+        - a: a2
+          b: c3
+        - a: c2
+          b: b3
+    check:
+      predicate: path.length == 4 && path[0] == path[3]
+    hints:
+      - Starte oben bei A. Wer ist mit A verbunden und auch miteinander?
+      - A, C und ¬B passen zusammen.
+    explanation: Jedes Dreieck nimmt aus jedem Wunsch ein Literal, ohne Widerspruch. Das ist eine Lösung der Party!
+    difficulty: 2
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Eine Gruppe, in der alle miteinander verbunden sind, heißt **Clique**. Eine Formel mit $k$ Klauseln ist lösbar genau dann, wenn das Netz eine Clique mit [[k]] Punkten hat. Keine Linie gibt es zwischen $A$ und [[¬A]] und zwischen Punkten [[derselben Klausel]].
+      distractors:
+        - 3 · k
+        - C
+    hints:
+      - Im Beispiel waren es drei Wünsche und ein Dreieck.
+    explanation: "Damit gilt: $\\text{3-SAT} \\le_p \\text{Clique}$. Logik ist zu Geometrie geworden."
+    difficulty: 2
+
+  - kind: problem
+    id: c12
+    widget: order
+    prompt: "Dein Rezept: Wie zeigst du, dass eine neue Aufgabe B NP-vollständig ist?"
+    params:
+      items:
+        - label: Zeige, dass man Lösungen von B schnell prüfen kann.
+        - label: Wähle eine bekannte NP-vollständige Aufgabe A.
+        - label: Baue aus jedem A-Rätsel schnell ein B-Rätsel.
+        - label: "Zeige: Ist A lösbar, dann auch B."
+        - label: "Zeige die Rückrichtung: Ist B lösbar, dann auch A."
+    hints:
+      - Erst die Zugehörigkeit zu NP, dann die Übersetzung, dann ihre Richtigkeit.
+    explanation: Die Rückrichtung wird am häufigsten vergessen. Ohne sie könnte dein B-Rätsel zu leicht sein.
+    difficulty: 2
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Warum passt **jede** NP-Aufgabe in SAT? Film den Prüfer: 100 Schritte, 100 Felder, je eins von 10 Zeichen. Für jedes »Zeit, Feld, Zeichen« gibt es einen Schalter. Wie viele sind das?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - Zeit
+          - Feld 1
+          - Feld 2
+          - …
+        rows:
+          - - "0"
+            - ▶1
+            - "0"
+            - …
+          - - "1"
+            - "0"
+            - ▶0
+            - …
+          - - "2"
+            - "0"
+            - "1"
+            - …
+    answer:
+      value: 100000
+    hints:
+      - Rechne Zeiten mal Felder mal Zeichen.
+    explanation: 100 · 100 · 10 = 100 000 Schalter. Viele, aber das Wachstum ist zahm.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: pixels
+    prompt: "Der Kopf ▶ läuft nach rechts und macht aus jeder 0 eine 1. Alles andere bleibt. Jede Zeile ist ein Schritt. Ein Feld ist gefälscht: Markiere es."
+    params:
+      labels:
+        - - ▶0
+          - "0"
+          - "1"
+          - "0"
+        - - "1"
+          - ▶0
+          - "1"
+          - "0"
+        - - "1"
+          - "1"
+          - ▶1
+          - "1"
+        - - "1"
+          - "1"
+          - "1"
+          - ▶1
+    answer:
+      pattern:
+        - ....
+        - ....
+        - ...#
+        - ....
+    hints:
+      - Vergleiche jede Zeile nur mit der Zeile darüber.
+      - Welches Feld ändert sich, obwohl der Kopf nicht da war?
+    explanation: Jeder Betrug zeigt sich in einem kleinen **Fenster** aus zwei Zeilen. Es genügt, alle Fenster zu prüfen.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: match
+    prompt: Die Formel hat vier Teile. Was prüft jeder?
+    params:
+      pairs:
+        - left: Feld
+          right: genau ein Zeichen pro Feld
+        - left: Start
+          right: Zeile 0 zeigt die Eingabe
+        - left: Schritt
+          right: jedes Fenster folgt den Regeln
+        - left: Ende
+          right: "irgendwann steht da: Ja"
+    hints:
+      - Drei Teile betreffen Anfang, Mitte und Schluss des Films.
+    explanation: Der geratene Lösungsvorschlag steht ebenfalls in Zeile 0. Seine Schalter sind frei.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: order
+    prompt: Ordne den Beweis von Cook und Levin.
+    params:
+      items:
+        - label: Nimm irgendeine Aufgabe L aus NP.
+        - label: Sie hat einen schnellen Prüfer M.
+        - label: Schreibe den Lauf von M als Tabelle aus Zeit und Feldern.
+        - label: Baue eine Formel, die genau die gültigen Tabellen erlaubt.
+        - label: Sie ist lösbar genau dann, wenn M eine Lösung bestätigt.
+    hints:
+      - Von der beliebigen Aufgabe über die Maschine zur Formel.
+    explanation: Der Beweis kennt L gar nicht. Er nutzt nur, dass Rechnen **lokal** ist.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Warum bleibt die Formel klein genug?
+    params:
+      options:
+        - label: Jedes Fenster hat feste Größe, und es gibt nur polynomiell viele.
+          correct: true
+          feedback: Genau. Bei $p(n)$ Schritten sind es höchstens etwa $p(n)^2$ Fenster.
+        - label: Weil SAT leicht zu lösen ist.
+          feedback: Das behauptet niemand. Es geht nur um die Länge der Formel.
+        - label: Weil man nur richtige Läufe aufschreibt.
+          feedback: Die kennt man vorher nicht. Die Formel beschreibt alle möglichen.
+    hints:
+      - Wie viele Regeln gibt es pro Fenster, egal wie lang die Eingabe ist?
+    explanation: Wäre die Formel riesig, wäre die Übersetzung langsam, und der Satz wäre wertlos.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "**Satz (Cook 1971, Levin 1973):** SAT liegt in [[NP]], und jede Sprache $L \\in \\mathrm{NP}$ ist in [[polynomieller]] Zeit auf SAT reduzierbar. Also gilt: SAT liegt in P genau dann, wenn [[P = NP]]."
+      distractors:
+        - exponentieller
+        - P ≠ NP
+    hints:
+      - "Zwei Teile: dabei sein und alle anderen aufnehmen."
+    explanation: Richard Karp zeigte 1972, dass 21 bekannte Probleme genauso schwer sind. Heute kennt man Tausende.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: swipe
+    prompt: Was weiß die Forschung? Stimmt das?
+    params:
+      cards:
+        - text: Mit nur zwei Literalen pro Klausel ist SAT schnell lösbar.
+          right: true
+          why: "2-SAT liegt in P: Jede Klausel ist eine einfache Folgerung."
+        - text: Zerlegen in Primfaktoren ist nachweislich NP-vollständig.
+          right: false
+          why: Dann wäre NP = coNP. Das glaubt kaum jemand.
+        - text: SAT mit Tausenden Schaltern ist in der Praxis immer aussichtslos.
+          right: false
+          why: Viele echte Formeln lösen SAT-Programme in Sekunden.
+        - text: Falls P ≠ NP, gibt es Aufgaben dazwischen.
+          right: true
+          why: Das bewies Richard Ladner 1975.
+    hints:
+      - NP-vollständig spricht vom schlimmsten Fall, nicht von jedem Fall.
+    explanation: Firmen prüfen mit SAT-Programmen Chips und Software. Schwer heißt nicht immer schwer.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "Die **Exponentialzeit-Hypothese** sagt: 3-SAT mit $n$ Schaltern braucht mindestens $2^{\\delta n}$ Zeit, für ein festes $\\delta > 0$. Was wäre die Folge?"
+    params:
+      options:
+        - label: P ≠ NP
+          correct: true
+          feedback: Ja. Sie ist sogar stärker, denn auch $2^{\sqrt{n}}$ wäre dann unmöglich.
+        - label: P = NP
+          feedback: Dann gäbe es ein polynomielles Verfahren. Das schließt sie aus.
+        - label: Nichts, denn sie ist widerlegt.
+          feedback: Sie ist weder bewiesen noch widerlegt.
+    hints:
+      - Vergleiche $2^{\delta n}$ mit $n^2$ oder $n^{10}$ für große $n$.
+    explanation: Bewiesen ist sie nicht. Das beste bekannte Verfahren braucht rund $1{,}31^n$ Schritte und würfelt dabei.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum ein schneller SAT-Löser die Welt verändern würde.
+    params:
+      keywords:
+        - - übersetz
+          - umwandel
+          - verwandel
+          - reduzier
+          - umbau
+          - umform
+        - - alle
+          - jede
+          - andere
+          - tausend
+          - np
+      min: 2
+      sample: Jede Aufgabe aus NP lässt sich in eine SAT-Formel übersetzen. Wer SAT schnell löst, löst also alle anderen auch schnell.
+    hints:
+      - Was hat das Färben von Karten mit SAT zu tun?
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c6", "c9", "c11", "d4", "x1"]

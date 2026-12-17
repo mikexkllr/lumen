@@ -1,0 +1,146 @@
+id: cs.languages.grammar
+type: concept
+title: "The grammar machine"
+summary: "Grow whole sentences and programs from a single symbol."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: The grammar machine
+    body: |-
+      You start with one symbol. Every **rule** replaces a piece with another one.
+  
+      Tap rules until the row matches the target exactly. Going back is allowed.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Grow a word that reads the same backwards.
+    params:
+      start: S
+      target: a b c b a
+      rules:
+        - from: S
+          to: a S a
+        - from: S
+          to: b S b
+        - from: S
+          to: c
+      maxMoves: 5
+    hints:
+      - What stands at the very outside of the target? Start with that.
+      - The c comes last, nothing grows after it.
+    explanation: Every rule puts the same symbol in front and at the back. So only **palindromes** come out.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: Build a whole sentence.
+    params:
+      start: Sentence
+      target: the cat chases the mouse
+      rules:
+        - from: Sentence
+          to: Who Does
+        - from: Who
+          to: the Noun
+        - from: Does
+          to: Verb Who
+        - from: Verb
+          to: chases
+        - from: Noun
+          to: cat
+        - from: Noun
+          to: mouse
+      maxMoves: 10
+    hints:
+      - Big frame first, words last.
+      - You need the rule for “Who” twice.
+    explanation: Noam Chomsky described human language this way in the 1950s. Programming languages use the same idea.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Now a calculation: build ( x + x ) · x."
+    params:
+      start: E
+      target: ( x + x ) * x
+      show:
+        "*": ·
+      rules:
+        - name: sum
+          from: E
+          to: E + E
+        - name: product
+          from: E
+          to: E * E
+        - name: brackets
+          from: E
+          to: ( E )
+        - name: number
+          from: E
+          to: x
+      maxMoves: 9
+    hints:
+      - What is done last in the calculation? That comes first.
+      - Begin with the product, then the brackets.
+    explanation: "The first rule stands at the top of the tree. What is at the top is calculated last: here the product."
+    difficulty: 2
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: "Play compiler: translate into machine commands."
+    params:
+      start: "[ [ 1 + 2 ] * [ 3 - 4 ] ]"
+      target: 1 2 + 3 4 - *
+      show:
+        "*": ·
+        "-": −
+      rules:
+        - from: "[ ?a + ?b ]"
+          to: ?a ?b +
+        - from: "[ ?a - ?b ]"
+          to: ?a ?b -
+        - from: "[ ?a * ?b ]"
+          to: ?a ?b *
+      maxMoves: 4
+    hints:
+      - a and b may be whole brackets.
+      - Take the outermost brackets first.
+    explanation: "The result runs on a stack without brackets: push numbers, calculate, go on. Many virtual machines work like this."
+    difficulty: 2
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: "The finale: build a a b b c c. Here the neighbours matter, too."
+    params:
+      start: S
+      target: a a b b c c
+      rules:
+        - from: S
+          to: a S B C
+        - from: S
+          to: a B C
+        - from: C B
+          to: B C
+        - from: a B
+          to: a b
+        - from: b B
+          to: b b
+        - from: b C
+          to: b c
+        - from: c C
+          to: c c
+      maxMoves: 10
+    hints:
+      - First make enough symbols, then order them, then turn them into small letters.
+      - Swap C B to B C before you make the letters small.
+    explanation: No grammar that replaces single symbols on their own can keep a, b and c equally many. This one is **context-sensitive**.
+    difficulty: 3

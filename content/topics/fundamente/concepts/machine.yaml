@@ -1,0 +1,145 @@
+id: logic.foundations.machine
+type: concept
+title: "Die Beweis-Maschine"
+summary: "Setz Beweise wie Programme zusammen: anwenden, paaren, kopieren, tauschen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Die Beweis-Maschine
+    body: |-
+      Auf dem Band liegen Beweise. Jede Formel steht für ein Stück Wissen, das du schon hast.
+  
+      Tippe **Regeln** an, bis nur noch das Ziel daliegt.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Du hast A und zwei Funktionen. Erzeuge C.
+    params:
+      start: A , ( A ⇒ B ) , ( B ⇒ C )
+      target: C
+      maxMoves: 4
+      maxLength: 24
+      rules:
+        - name: Anwenden
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+    hints:
+      - Welche Funktion nimmt ein A?
+    explanation: "Nenn die Funktionen f und g. Dann heißt das Programm g(f(a)): Zwei Schlüsse sind zwei Funktionsaufrufe."
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: Diese Funktion will **beides** auf einmal.
+    params:
+      start: A , B , ( ( A ∧ B ) ⇒ C )
+      target: C
+      maxMoves: 4
+      maxLength: 24
+      rules:
+        - name: Anwenden
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Paar bilden
+          from: ?x , ?y
+          to: ( ?x ∧ ?y )
+    hints:
+      - Mach aus A und B zuerst ein Paket.
+    explanation: "f((a, b)): Ein Beweis von »A und B« ist einfach ein Paar."
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Vorsicht: Hier wird A **zweimal** gebraucht, aber du hast nur eins."
+    params:
+      start: A , ( A ⇒ ( A ⇒ B ) )
+      target: B
+      maxMoves: 6
+      maxLength: 24
+      rules:
+        - name: Anwenden
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Erstes kopieren
+          from: ^ ?x
+          to: ?x , ?x
+    hints:
+      - Nach dem Anwenden ist A weg. Was musst du vorher tun?
+    explanation: Wissen darf man kopieren, Geld nicht. Jean-Yves Girards **lineare Logik** verbietet das Kopieren und zählt genau mit.
+    difficulty: 2
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: Die Reihenfolge stimmt nicht. Bring sie in Ordnung.
+    params:
+      start: ( B ⇒ C ) , A , ( A ⇒ B )
+      target: C
+      maxMoves: 6
+      maxLength: 24
+      rules:
+        - name: Anwenden
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Nachbarn tauschen
+          from: ?x , ?y
+          to: ?y , ?x
+    hints:
+      - Was kannst du sofort anwenden, ohne zu tauschen?
+      - Danach liegt das B rechts von seiner Funktion.
+    explanation: In der Logik ist die Reihenfolge der Annahmen egal. Ein Programm muss trotzdem wissen, wer zuerst kommt.
+    difficulty: 2
+
+  - kind: problem
+    id: c6
+    widget: memory
+    prompt: "Finde die Paare: Satz und Programm."
+    params:
+      pairs:
+        - a: A ⇒ A
+          b: x ↦ x
+        - a: A ⇒ (B ⇒ A)
+          b: a ↦ b ↦ a
+        - a: (A ∧ B) ⇒ B
+          b: p ↦ p.2
+        - a: A ⇒ (A ∧ A)
+          b: a ↦ (a, a)
+        - a: (A ∧ B) ⇒ (B ∧ A)
+          b: p ↦ (p.2, p.1)
+    hints:
+      - "p.2 heißt: der zweite Teil des Paars p."
+      - Lies rechts, was am Ende herauskommt.
+    explanation: Der Typ verrät fast schon das Programm. Manche Beweisassistenten schreiben es deshalb selbst.
+    difficulty: 2
+
+  - kind: problem
+    id: c7
+    widget: rewrite
+    prompt: "Finale: anwenden, kopieren, tauschen. Alles auf einmal!"
+    params:
+      start: A , ( A ⇒ ( B ⇒ C ) ) , ( A ⇒ B )
+      target: C
+      maxMoves: 9
+      maxLength: 28
+      rules:
+        - name: Anwenden
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Erstes kopieren
+          from: ^ ?x
+          to: ?x , ?x
+        - name: Nachbarn tauschen
+          from: ?x , ?y
+          to: ?y , ?x
+    hints:
+      - Beide Funktionen wollen ein A.
+      - Nach dem ersten Anwenden steht ( B ⇒ C ) im Weg. Tausch es nach hinten.
+    explanation: "Du hast den Baustein **S** gebaut: f(a)(g(a)). Zusammen mit K, dem Wegwerfen, reicht er für jeden Beweis mit ⇒."
+    difficulty: 3

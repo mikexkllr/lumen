@@ -1,0 +1,558 @@
+id: ee.information.poles
+type: concept
+title: "Poles and Nyquist"
+summary: "A single point in a plane reveals whether a system settles down or runs away."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Poles and Nyquist
+    body: Nudge a swing, a tower or a controller. Does it die away or build up? Two numbers decide. Play with them.
+    visual:
+      widget: slider
+      interactive: true
+      alt: An oscillation that grows or shrinks with a and swings faster with b
+      params:
+        expr: exp(a*x)*cos(b*x)
+        x:
+          - 0
+          - 6
+        y:
+          - -3
+          - 3
+        sliders:
+          - id: a
+            label: "a: grow or shrink"
+            min: -1
+            max: 0.5
+            step: 0.1
+            initial: 0.1
+          - id: b
+            label: "b: speed of swinging"
+            min: 0
+            max: 8
+            step: 1
+            initial: 3
+
+  - kind: problem
+    id: c1
+    widget: slider
+    prompt: Match the dashed curve. How fast does it die away, how fast does it swing?
+    params:
+      expr: exp(a*x)*cos(b*x)
+      x:
+        - 0
+        - 6
+      y:
+        - -1.5
+        - 1.5
+      sliders:
+        - id: a
+          min: -1
+          max: 0.5
+          step: 0.1
+          initial: 0
+        - id: b
+          min: 0
+          max: 8
+          step: 1
+          initial: 2
+      target:
+        expr: exp(-0.5*x)*cos(4*x)
+    answer:
+      values:
+        a: -0.5
+        b: 4
+    hints:
+      - Set b first until the zero crossings match.
+      - Then a makes the crests smaller.
+    explanation: a = −0.5 makes the swing die, b = 4 sets the pace.
+
+  - kind: explain
+    id: c2
+    title: "The pole: one point tells all"
+    body: |-
+      Write both numbers as one point: **a ± b · i**. This point is called a **pole**.
+  
+      To the left of the centre line everything dies away. To the right it grows without end.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -4
+          - 4
+        y:
+          - -5
+          - 5
+        xLabel: a
+        yLabel: b
+        areas:
+          - expr: "5"
+            from: 0
+            to: 4
+            tone: bad
+          - expr: "-5"
+            from: 0
+            to: 4
+            tone: bad
+        points:
+          - x: -0.5
+            y: 4
+            label: −0.5 + 4i
+            tone: ok
+          - x: -0.5
+            y: -4
+            label: −0.5 − 4i
+            tone: ok
+          - x: 1.5
+            y: 2
+            label: 1.5 + 2i
+            tone: bad
+          - x: 1.5
+            y: -2
+            label: 1.5 − 2i
+            tone: bad
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: Here come poles. Does it die away or build up?
+    params:
+      lanes:
+        - Dies away
+        - Builds up
+      misses: 2
+      seconds: 8
+      cards:
+        - text: −2
+          lane: 0
+        - text: "0.5"
+          lane: 1
+        - text: −1 ± 3i
+          lane: 0
+        - text: 0.1 ± 5i
+          lane: 1
+          why: Even a tiny plus wins in the end.
+        - text: −0.2 ± 8i
+          lane: 0
+          why: b only makes it faster, not unstable.
+        - text: −10
+          lane: 0
+        - text: 3 ± i
+          lane: 1
+        - text: −4 ± 20i
+          lane: 0
+    hints:
+      - Only the sign of a counts.
+      - The part with i says how fast it swings.
+    explanation: "Stable means: every pole lies on the left. A single one on the right spoils everything."
+
+  - kind: problem
+    id: c4
+    widget: match
+    prompt: Which pole belongs to which behaviour?
+    params:
+      pairs:
+        - left: −5
+          right: gone quickly, no swinging
+        - left: −0.2
+          right: gone slowly, no swinging
+        - left: −0.5 ± 8i
+          right: swings and dies away
+        - left: 0 ± 3i
+          right: swings on for ever
+        - left: "0.3"
+          right: grows ever faster
+    hints:
+      - Without i there is no swinging.
+      - The further left, the sooner it is calm.
+    explanation: On the axis itself sits a pendulum without friction. That exists only on paper.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: "Laplace’s trick: **each dash turns into “times s”**. Write the line in this new way."
+    params:
+      start: y'' + 3 · y' + 2 · y
+      target: s · s · y + 3 · s · y + 2 · y
+      rules:
+        - from: y''
+          to: s · y'
+        - from: y'
+          to: s · y
+      maxMoves: 5
+    hints:
+      - y with two dashes becomes s · y with one dash.
+      - Replace until no dash is left.
+    explanation: "Now you can factor out y: (s² + 3s + 2) · y. A differential equation turns into simple algebra. This holds when starting from rest."
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: The poles are the zeros of s² + 3s + 2. One is −1. Where is the other?
+    answer:
+      value: -2
+    hints:
+      - (s + 1) · (s + ?) = s² + 3s + 2.
+      - The product of the two numbers is 2.
+    explanation: "(s + 1)(s + 2): both poles on the left, so stable and without swinging."
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: A pole lies at −{{p}}. The time constant is 1 ÷ {{p}}. How many seconds is that?
+    params:
+      unit: s
+    answer:
+      value: "{{t}}"
+      tolerance: 0.001
+    hints:
+      - Divide 1 by the distance to the axis.
+      - 1 ÷ 4 would be 0.25.
+    explanation: Twice as far left means twice as fast. After three time constants less than 5% is left.
+    variants:
+      params:
+        p: choice[2,4,5,8,10]
+      derive:
+        t: 1 / p
+      defaults:
+        p: 4
+
+  - kind: explain
+    id: c8
+    title: Feedback moves poles
+    body: |-
+      A controller **moves poles**. More gain K makes things faster, but at some point the poles wander to the wrong side.
+  
+      The new poles solve 1 + K · G(s) = 0. G describes the plant.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: e
+            label: error
+          - id: k
+            label: controller K
+            tone: accent
+          - id: g
+            label: plant G
+          - id: m
+            label: sensor
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: A motor with a controller has the poles −1 ± √(1 − K). Up to which K does it not swing?
+    answer:
+      value: 1
+    hints:
+      - Nothing negative may stand under the root.
+      - 1 − K = 0.
+    explanation: "At K = 1 both poles meet: fast and just without overshoot. Beyond that the root becomes imaginary."
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: Three equal stages in a row. At a certain frequency each turns by 60° and halves the signal. Together that is 180°. At what gain K does the loop howl?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: k
+            label: K
+            tone: accent
+          - id: a
+            label: · ½
+            sub: −60°
+          - id: b
+            label: · ½
+            sub: −60°
+          - id: c
+            label: · ½
+            sub: −60°
+    answer:
+      value: 8
+    hints:
+      - ½ · ½ · ½ = ⅛.
+      - K times ⅛ has to be 1.
+    explanation: At K = 8 the signal comes back just as strong and upside down. For K/(s + 1)³ this is the exact limit.
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: The **Nyquist plot** shows strength and rotation for all frequencies. Why is the point −1 the dangerous one?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 5
+        y:
+          - -4
+          - 2
+        points:
+          - x: -1
+            y: 0
+            label: −1
+            tone: bad
+          - x: 4
+            y: 0
+          - x: 3.77
+            y: -1.16
+          - x: 3.13
+            y: -2.11
+          - x: 2.25
+            y: -2.7
+          - x: 1.33
+            y: -2.91
+          - x: 0.51
+            y: -2.82
+          - x: -0.13
+            y: -2.52
+          - x: -0.57
+            y: -2.12
+          - x: -0.83
+            y: -1.71
+          - x: -0.96
+            y: -1.33
+          - x: -1
+            y: -1
+          - x: -0.95
+            y: -0.62
+          - x: -0.84
+            y: -0.35
+          - x: -0.67
+            y: -0.13
+          - x: -0.5
+            y: 0
+          - x: -0.35
+            y: 0.06
+          - x: -0.19
+            y: 0.09
+          - x: -0.04
+            y: 0.04
+    params:
+      options:
+        - label: There the signal comes back equally strong and upside down.
+          correct: true
+          feedback: Exactly. The double minus turns it into positive feedback.
+        - label: There the frequency is zero.
+          feedback: At frequency zero the curve starts on the far right.
+        - label: There the gain is greatest.
+          feedback: The gain is the distance from the centre. At −1 it is exactly 1.
+    hints:
+      - "Distance from the centre: strength. Angle: rotation."
+      - −1 means strength 1 and rotation 180°.
+    explanation: The curve belongs to K = 4. It passes to the right of −1, so the loop is stable. At K = 8 it would hit the point.
+
+  - kind: problem
+    id: c12
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: Every delay in the loop shrinks the margin.
+          right: true
+          why: It turns the curve towards −1.
+        - text: More gain makes every loop more stable.
+          right: false
+          why: Often it is exactly the other way round.
+        - text: A pole at −100 is especially dangerous.
+          right: false
+          why: It is simply over very quickly.
+        - text: You can simply measure Nyquist, with no formula at all.
+          right: true
+          why: Sine in, read off strength and rotation.
+    explanation: "That is why engineers love this plot: it works even when nobody knows the equations."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: A loop howls at K = 8. It runs at K = 2. By what factor may you still turn it up?
+    answer:
+      value: 4
+    hints:
+      - Limit divided by now.
+      - 8 ÷ 2.
+    explanation: "This is the **gain margin**: a factor of 4, about 12 dB. At least 6 dB is customary."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Why does Nyquist’s rule hold? Put the proof in order. L is the open loop.
+    params:
+      items:
+        - label: Consider F(s) = 1 + L(s).
+        - label: Zeros of F are the poles of the closed loop.
+        - label: Walk s once around the whole right half-plane.
+        - label: "F then circles 0: zeros minus poles inside."
+        - label: "F around 0 means: L around −1."
+        - label: The loop is stable if no zero lies on the right.
+    hints:
+      - First define F, then interpret it.
+      - The step from 0 to −1 is just a shift.
+    explanation: "The core is Cauchy’s argument principle: windings count zeros and poles."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "Unstable poles after closing: Z = N + P. P = 1 pole was already unstable. The curve circles −1 once **anticlockwise**, so N = −1. What is Z?"
+    answer:
+      value: 0
+    hints:
+      - −1 + 1.
+      - N counts clockwise as positive.
+    explanation: "This is how a broom on your hand becomes stable: the curve **has to** circle −1. With no winding it falls."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Your margin is 45° (0.785 rad) at 10 rad/s. How many milliseconds of delay can the loop still take? Work out 0.785 ÷ 10.
+    params:
+      unit: ms
+    answer:
+      value: 78.5
+      tolerance: 0.6
+    hints:
+      - 0.785 ÷ 10 = 0.0785 s.
+      - 1 s = 1,000 ms.
+    explanation: Phase margin divided by frequency is the permitted dead time. Fast loops tolerate hardly any delay, for instance over radio.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: The plant has a pole at +1. Your controller is to cancel it with a zero at +1. Good idea?
+    params:
+      options:
+        - label: No, inside the growth goes on unseen.
+          correct: true
+          feedback: Exactly. The smallest disturbance is enough, and at some point something burns out.
+        - label: Yes, then it is gone.
+          feedback: On paper it is. But the real plant still has its pole.
+        - label: Yes, if you calculate precisely enough.
+          feedback: Even then any disturbance in the plant grows by itself.
+    hints:
+      - Cancelling only changes the formula from input to output.
+      - What does a disturbance do that arises inside the plant?
+    explanation: "That is why we demand **internal stability**: every signal in the loop has to stay bounded. Poles on the right may only be moved."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "Bode’s integral: if the open loop has an unstable pole p, the area under ln|S| is always π · p. S measures how strongly disturbances get through. p = 2: how large is the area?"
+    answer:
+      value: 6.28
+      tolerance: 0.02
+    hints:
+      - π ≈ 3.14.
+      - 2 · 3.14.
+    explanation: This holds if the open loop falls off fast enough at high frequencies (at least like 1/s²). No controller escapes this balance.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Without unstable poles the area under ln|S| is exactly zero. What follows from that?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - -2
+          - 2
+        numbers: false
+        xLabel: frequency
+        yLabel: ln|S|
+        fns:
+          - expr: 0.9*exp(0-(x-4.2)**2/2)-1.8*exp(0-x**2/2)
+    params:
+      options:
+        - label: Less disturbance here means more disturbance there.
+          correct: true
+          feedback: "Yes. Like a waterbed: press on the left and it rises on the right."
+        - label: All disturbances vanish.
+          feedback: Zero is the sum of plus and minus, not every single place.
+        - label: The loop becomes unstable.
+          feedback: No, it is stable loops that have to satisfy this balance.
+    hints:
+      - Where ln|S| is negative, control helps.
+      - The areas above and below zero have to be equal.
+    explanation: Good controllers push the unavoidable amplification to frequencies where there is hardly any disturbance.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Where does the theory end?
+    params:
+      cards:
+        - text: Poles and Nyquist hold only for linear systems that do not change.
+          right: true
+          why: Close to an operating point that is often good enough.
+        - text: A pure delay in the loop creates infinitely many poles.
+          right: true
+          why: The polynomial becomes an equation with e to the −sT.
+        - text: If all poles lie on the left, nothing can get large in between.
+          right: false
+          why: In coupled systems brief, huge peaks can occur.
+        - text: Whether a fixed gain on the measurements can stabilise a system can always be decided quickly.
+          right: false
+          why: No fast general method for this is known to this day.
+    explanation: The last question is called static output feedback. With bounds on the gains it is NP-hard (Blondel and Tsitsiklis 1997).
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: what does the position of a pole tell you about a system?"
+    params:
+      keywords:
+        - - left
+          - negative
+          - dies away
+          - stable
+          - right
+          - positive
+          - grow
+          - unstable
+        - - swing
+          - oscillat
+          - frequency
+          - fast
+          - imaginary
+          - height
+          - speed
+      min: 2
+      sample: If the pole is on the left, everything dies away, on the right it grows. The higher up it is, the faster the system swings.
+    difficulty: 3
+
+srs:
+  cards_from: ["c6", "c10", "d1"]

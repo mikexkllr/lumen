@@ -1,0 +1,558 @@
+id: ee.information.poles
+type: concept
+title: "Pole und Nyquist"
+summary: "Ein einziger Punkt in einer Ebene verrät, ob ein System zur Ruhe kommt oder sich aufschaukelt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Pole und Nyquist
+    body: Schubs eine Schaukel, einen Turm oder einen Regler an. Klingt es ab oder schaukelt es sich auf? Zwei Zahlen entscheiden. Spiel mit ihnen.
+    visual:
+      widget: slider
+      interactive: true
+      alt: Eine Schwingung, die mit a wächst oder schrumpft und mit b schneller schwingt
+      params:
+        expr: exp(a*x)*cos(b*x)
+        x:
+          - 0
+          - 6
+        y:
+          - -3
+          - 3
+        sliders:
+          - id: a
+            label: "a: wachsen oder schrumpfen"
+            min: -1
+            max: 0.5
+            step: 0.1
+            initial: 0.1
+          - id: b
+            label: "b: Tempo der Schwingung"
+            min: 0
+            max: 8
+            step: 1
+            initial: 3
+
+  - kind: problem
+    id: c1
+    widget: slider
+    prompt: Triff die gestrichelte Kurve. Wie schnell klingt sie ab, wie schnell schwingt sie?
+    params:
+      expr: exp(a*x)*cos(b*x)
+      x:
+        - 0
+        - 6
+      y:
+        - -1.5
+        - 1.5
+      sliders:
+        - id: a
+          min: -1
+          max: 0.5
+          step: 0.1
+          initial: 0
+        - id: b
+          min: 0
+          max: 8
+          step: 1
+          initial: 2
+      target:
+        expr: exp(-0.5*x)*cos(4*x)
+    answer:
+      values:
+        a: -0.5
+        b: 4
+    hints:
+      - Stell erst b ein, bis die Nullstellen passen.
+      - Dann macht a die Berge kleiner.
+    explanation: a = −0,5 lässt die Schwingung sterben, b = 4 gibt das Tempo vor.
+
+  - kind: explain
+    id: c2
+    title: "Der Pol: ein Punkt verrät alles"
+    body: |-
+      Schreib beide Zahlen als einen Punkt: **a ± b · i**. Dieser Punkt heißt **Pol**.
+  
+      Links von der Mittelachse klingt alles ab. Rechts davon wächst es ohne Ende.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -4
+          - 4
+        y:
+          - -5
+          - 5
+        xLabel: a
+        yLabel: b
+        areas:
+          - expr: "5"
+            from: 0
+            to: 4
+            tone: bad
+          - expr: "-5"
+            from: 0
+            to: 4
+            tone: bad
+        points:
+          - x: -0.5
+            y: 4
+            label: −0,5 + 4i
+            tone: ok
+          - x: -0.5
+            y: -4
+            label: −0,5 − 4i
+            tone: ok
+          - x: 1.5
+            y: 2
+            label: 1,5 + 2i
+            tone: bad
+          - x: 1.5
+            y: -2
+            label: 1,5 − 2i
+            tone: bad
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: Hier kommen Pole. Klingt es ab oder schaukelt es auf?
+    params:
+      lanes:
+        - Klingt ab
+        - Schaukelt auf
+      misses: 2
+      seconds: 8
+      cards:
+        - text: −2
+          lane: 0
+        - text: 0,5
+          lane: 1
+        - text: −1 ± 3i
+          lane: 0
+        - text: 0,1 ± 5i
+          lane: 1
+          why: Auch ein winziges Plus gewinnt am Ende.
+        - text: −0,2 ± 8i
+          lane: 0
+          why: b macht es nur schneller, nicht instabil.
+        - text: −10
+          lane: 0
+        - text: 3 ± i
+          lane: 1
+        - text: −4 ± 20i
+          lane: 0
+    hints:
+      - Nur das Vorzeichen von a zählt.
+      - Der Teil mit i sagt, wie schnell es schwingt.
+    explanation: "Stabil heißt: Jeder Pol liegt links. Ein einziger rechts verdirbt alles."
+
+  - kind: problem
+    id: c4
+    widget: match
+    prompt: Welcher Pol gehört zu welchem Verhalten?
+    params:
+      pairs:
+        - left: −5
+          right: schnell weg, ohne Schwingen
+        - left: −0,2
+          right: langsam weg, ohne Schwingen
+        - left: −0,5 ± 8i
+          right: schwingt und klingt ab
+        - left: 0 ± 3i
+          right: schwingt ewig gleich weiter
+        - left: 0,3
+          right: wächst immer schneller
+    hints:
+      - Ohne i gibt es kein Schwingen.
+      - Je weiter links, desto schneller ist Ruhe.
+    explanation: Auf der Achse selbst steht ein Pendel ohne Reibung. Das gibt es nur auf dem Papier.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: "Der Trick von Laplace: **Ableiten wird Malnehmen mit s**. Schreib die Gleichung um."
+    params:
+      start: y'' + 3 · y' + 2 · y
+      target: s · s · y + 3 · s · y + 2 · y
+      rules:
+        - from: y''
+          to: s · y'
+        - from: y'
+          to: s · y
+      maxMoves: 5
+    hints:
+      - y mit zwei Strichen wird zu s · y mit einem Strich.
+      - Ersetze, bis kein Strich mehr da ist.
+    explanation: "Jetzt kannst du y ausklammern: (s² + 3s + 2) · y. Aus einer Differentialgleichung wird einfache Algebra. Das gilt so bei Start in Ruhe."
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Die Pole sind die Nullstellen von s² + 3s + 2. Eine ist −1. Wo liegt die andere?
+    answer:
+      value: -2
+    hints:
+      - (s + 1) · (s + ?) = s² + 3s + 2.
+      - Das Produkt der zwei Zahlen ist 2.
+    explanation: "(s + 1)(s + 2): beide Pole links, also stabil und ohne Schwingen."
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: "Ein Pol liegt bei −{{p}}. Die Zeitkonstante ist 1 : {{p}}. Wie viele Sekunden sind das?"
+    params:
+      unit: s
+    answer:
+      value: "{{t}}"
+      tolerance: 0.001
+    hints:
+      - Teile 1 durch den Abstand zur Achse.
+      - "1 : 4 wäre 0,25."
+    explanation: Doppelt so weit links heißt doppelt so schnell. Nach drei Zeitkonstanten ist der Rest unter 5 %.
+    variants:
+      params:
+        p: choice[2,4,5,8,10]
+      derive:
+        t: 1 / p
+      defaults:
+        p: 4
+
+  - kind: explain
+    id: c8
+    title: Rückkopplung verschiebt Pole
+    body: |-
+      Ein Regler **verschiebt Pole**. Mehr Verstärkung K macht schneller, aber irgendwann wandern die Pole zur falschen Seite.
+  
+      Die neuen Pole lösen 1 + K · G(s) = 0. G beschreibt die Strecke.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: e
+            label: Fehler
+          - id: k
+            label: Regler K
+            tone: accent
+          - id: g
+            label: Strecke G
+          - id: m
+            label: Messung
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: Ein Motor mit Regler hat die Pole −1 ± √(1 − K). Bis zu welchem K schwingt er nicht?
+    answer:
+      value: 1
+    hints:
+      - Unter der Wurzel darf nichts Negatives stehen.
+      - 1 − K = 0.
+    explanation: "Bei K = 1 fallen beide Pole zusammen: schnell und gerade noch ohne Überschwingen. Darüber wird die Wurzel imaginär."
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: Drei gleiche Stufen hintereinander. Bei einer bestimmten Frequenz dreht jede um 60° und halbiert das Signal. Zusammen sind das 180°. Ab welcher Verstärkung K pfeift der Kreis?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: k
+            label: K
+            tone: accent
+          - id: a
+            label: · ½
+            sub: −60°
+          - id: b
+            label: · ½
+            sub: −60°
+          - id: c
+            label: · ½
+            sub: −60°
+    answer:
+      value: 8
+    hints:
+      - ½ · ½ · ½ = ⅛.
+      - K mal ⅛ muss 1 ergeben.
+    explanation: Bei K = 8 kommt das Signal gleich stark und umgedreht zurück. Für K/(s + 1)³ ist das die genaue Grenze.
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: Das **Nyquist-Bild** zeigt Stärke und Drehung für alle Frequenzen. Warum ist gerade der Punkt −1 gefährlich?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 5
+        y:
+          - -4
+          - 2
+        points:
+          - x: -1
+            y: 0
+            label: −1
+            tone: bad
+          - x: 4
+            y: 0
+          - x: 3.77
+            y: -1.16
+          - x: 3.13
+            y: -2.11
+          - x: 2.25
+            y: -2.7
+          - x: 1.33
+            y: -2.91
+          - x: 0.51
+            y: -2.82
+          - x: -0.13
+            y: -2.52
+          - x: -0.57
+            y: -2.12
+          - x: -0.83
+            y: -1.71
+          - x: -0.96
+            y: -1.33
+          - x: -1
+            y: -1
+          - x: -0.95
+            y: -0.62
+          - x: -0.84
+            y: -0.35
+          - x: -0.67
+            y: -0.13
+          - x: -0.5
+            y: 0
+          - x: -0.35
+            y: 0.06
+          - x: -0.19
+            y: 0.09
+          - x: -0.04
+            y: 0.04
+    params:
+      options:
+        - label: Dort kommt das Signal gleich stark und umgedreht zurück.
+          correct: true
+          feedback: Genau. Das doppelte Minus macht daraus Mitkopplung.
+        - label: Dort ist die Frequenz null.
+          feedback: Bei Frequenz null startet die Kurve ganz rechts.
+        - label: Dort ist die Verstärkung am größten.
+          feedback: Die Verstärkung ist der Abstand zur Mitte. Bei −1 ist er genau 1.
+    hints:
+      - "Abstand zur Mitte: Stärke. Winkel: Drehung."
+      - −1 heißt Stärke 1 und Drehung 180°.
+    explanation: Die Kurve gehört zu K = 4. Sie läuft rechts an −1 vorbei, also ist der Kreis stabil. Bei K = 8 träfe sie den Punkt.
+
+  - kind: problem
+    id: c12
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Jede Verspätung im Kreis verkleinert die Reserve.
+          right: true
+          why: Sie dreht die Kurve auf −1 zu.
+        - text: Mehr Verstärkung macht jeden Kreis stabiler.
+          right: false
+          why: Oft ist es genau umgekehrt.
+        - text: Ein Pol bei −100 ist besonders gefährlich.
+          right: false
+          why: Er ist nur sehr schnell vorbei.
+        - text: Man kann Nyquist einfach messen, ganz ohne Formel.
+          right: true
+          why: Sinus hinein, Stärke und Drehung ablesen.
+    explanation: "Darum liebt die Praxis dieses Bild: Es funktioniert auch, wenn niemand die Gleichungen kennt."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: Ein Kreis pfeift ab K = 8. Er läuft mit K = 2. Um welchen Faktor darfst du noch aufdrehen?
+    answer:
+      value: 4
+    hints:
+      - Grenze geteilt durch jetzt.
+      - "8 : 2."
+    explanation: "Das ist die **Amplitudenreserve**: Faktor 4, rund 12 dB. Üblich sind mindestens 6 dB."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Warum gilt Nyquists Regel? Ordne den Beweis. L ist der offene Kreis.
+    params:
+      items:
+        - label: Betrachte F(s) = 1 + L(s).
+        - label: Nullstellen von F sind die Pole des geschlossenen Kreises.
+        - label: Laufe mit s einmal um die ganze rechte Halbebene.
+        - label: "F umkreist dabei die 0: Nullstellen minus Pole darin."
+        - label: "F um die 0 heißt: L um die −1."
+        - label: Stabil ist der Kreis, wenn keine Nullstelle rechts liegt.
+    hints:
+      - Erst F definieren, dann deuten.
+      - Der Schritt von 0 zu −1 ist nur eine Verschiebung.
+    explanation: "Der Kern ist das Argumentprinzip von Cauchy: Umläufe zählen Nullstellen und Pole."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "Instabile Pole nach dem Schließen: Z = N + P. P = 1 Pol war schon vorher instabil. Die Kurve umkreist −1 einmal **gegen** den Uhrzeigersinn, also N = −1. Wie groß ist Z?"
+    answer:
+      value: 0
+    hints:
+      - −1 + 1.
+      - N zählt im Uhrzeigersinn positiv.
+    explanation: "So wird ein Besen auf der Hand stabil: Die Kurve **muss** −1 umkreisen. Ohne Umlauf fällt er."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "Deine Reserve beträgt 45° (0,785 rad) bei 10 rad/s. Wie viele Millisekunden Verspätung verträgt der Kreis noch? Rechne 0,785 : 10."
+    params:
+      unit: ms
+    answer:
+      value: 78.5
+      tolerance: 0.6
+    hints:
+      - "0,785 : 10 = 0,0785 s."
+      - 1 s = 1000 ms.
+    explanation: Phasenreserve durch Frequenz ist die erlaubte Totzeit. Schnelle Kreise vertragen kaum Verspätung, etwa über Funk.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Die Strecke hat einen Pol bei +1. Dein Regler soll ihn mit einer Nullstelle bei +1 wegkürzen. Gute Idee?
+    params:
+      options:
+        - label: Nein, innen wächst die Schwingung unsichtbar weiter.
+          correct: true
+          feedback: Genau. Die kleinste Störung genügt, und irgendwann brennt etwas durch.
+        - label: Ja, dann ist er weg.
+          feedback: Auf dem Papier schon. Aber die echte Strecke hat ihren Pol noch.
+        - label: Ja, wenn man genau genug rechnet.
+          feedback: Auch dann wächst jede Störung in der Strecke von allein.
+    hints:
+      - Kürzen ändert nur die Formel vom Eingang zum Ausgang.
+      - Was macht eine Störung, die direkt in der Strecke entsteht?
+    explanation: "Man verlangt darum **innere Stabilität**: Jedes Signal im Kreis muss beschränkt bleiben. Pole rechts darf man nur verschieben."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "Bodes Integral: Hat der offene Kreis einen instabilen Pol p, ist die Fläche unter ln|S| immer π · p. S misst, wie stark Störungen durchkommen. p = 2: Wie groß ist die Fläche?"
+    answer:
+      value: 6.28
+      tolerance: 0.02
+    hints:
+      - π ≈ 3,14.
+      - 2 · 3,14.
+    explanation: Das gilt, wenn der offene Kreis bei hohen Frequenzen schnell genug abfällt (mindestens wie 1/s²). Kein Regler entkommt dieser Bilanz.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Ohne instabile Pole ist die Fläche unter ln|S| genau null. Was folgt daraus?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - -2
+          - 2
+        numbers: false
+        xLabel: Frequenz
+        yLabel: ln|S|
+        fns:
+          - expr: 0.9*exp(0-(x-4.2)**2/2)-1.8*exp(0-x**2/2)
+    params:
+      options:
+        - label: Weniger Störung hier heißt mehr Störung dort.
+          correct: true
+          feedback: "Ja. Wie bei einem Wasserbett: Drückst du links, hebt es sich rechts."
+        - label: Alle Störungen verschwinden.
+          feedback: Null ist die Summe aus Plus und Minus, nicht jede einzelne Stelle.
+        - label: Der Kreis wird instabil.
+          feedback: Nein, gerade stabile Kreise müssen diese Bilanz erfüllen.
+    hints:
+      - Wo ln|S| negativ ist, hilft die Regelung.
+      - Die Flächen über und unter null müssen gleich groß sein.
+    explanation: Gute Regler schieben die unvermeidliche Verstärkung in Frequenzen, in denen kaum etwas stört.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Wo endet die Theorie?
+    params:
+      cards:
+        - text: Pole und Nyquist gelten nur für lineare Systeme, die sich nicht ändern.
+          right: true
+          why: Nahe an einem Arbeitspunkt ist das oft gut genug.
+        - text: Eine reine Verspätung im Kreis erzeugt unendlich viele Pole.
+          right: true
+          why: Aus dem Polynom wird eine Gleichung mit e hoch −sT.
+        - text: Liegen alle Pole links, kann zwischendurch nichts groß werden.
+          right: false
+          why: In gekoppelten Systemen können kurze, riesige Spitzen auftreten.
+        - text: Ob eine feste Verstärkung der Messwerte ein System stabilisieren kann, lässt sich immer schnell entscheiden.
+          right: false
+          why: Dafür kennt man bis heute kein schnelles allgemeines Verfahren.
+    explanation: Die letzte Frage heißt statische Ausgangsrückführung. Mit Grenzen für die Verstärkungen ist sie NP-schwer (Blondel und Tsitsiklis 1997).
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Was verrät dir die Lage eines Pols über ein System?"
+    params:
+      keywords:
+        - - links
+          - negativ
+          - klingt ab
+          - stabil
+          - rechts
+          - positiv
+          - wächst
+          - instabil
+        - - schwing
+          - oszill
+          - frequenz
+          - schnell
+          - imaginär
+          - höhe
+          - tempo
+      min: 2
+      sample: Liegt der Pol links, klingt alles ab, rechts wächst es. Je weiter oben er liegt, desto schneller schwingt das System.
+    difficulty: 3
+
+srs:
+  cards_from: ["c6", "c10", "d1"]

@@ -1,0 +1,272 @@
+id: ee.capacitors.percent
+type: concept
+title: "Woher kommen die 63 %?"
+summary: "Eine krumme Zahl taucht bei jedem Kondensator auf. Mit Lux findest du ihren Ursprung."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: "Staunen: immer 63 %, egal welches R und C"
+    say: |-
+      Nach der Zeit τ ist ein Kondensator zu 63 % voll. Probier es: Nimm irgendein R und C, dann schieb t genau auf τ.
+  
+      Woher kommt wohl diese krumme Zahl?
+    board:
+      widget: sim
+      params:
+        scene: rc
+        controls:
+          resistance:
+            value: 20
+          capacitance:
+            value: 20
+          time:
+            value: 50
+      interactive: true
+    watch:
+      - when: charge >= 62.5 && charge <= 64
+        say: Da ist sie, die 63. Nimm ein anderes R und versuch es noch einmal.
+    choices:
+      - label: Das hat man gemessen.
+        reply: Man misst sie auch. Aber sie lässt sich ausrechnen, ganz ohne Labor. Komm mit.
+      - label: Das liegt am Material.
+        reply: Dann wäre sie bei jedem Bauteil anders. Sie bleibt aber gleich. Schauen wir genauer hin.
+      - label: Das ist reine Mathematik.
+        reply: Gute Nase! Dann müssten wir sie selbst finden können. Los.
+
+  - kind: talk
+    id: c2
+    goal: Der Strom hängt an der Spannung, die noch fehlt
+    say: |-
+      Am Anfang rauscht der Strom hinein. Dann wird er immer schwächer.
+  
+      Was bremst ihn?
+    board:
+      widget: figure
+      params:
+        scene: circuit
+        source: 10 V
+        parts:
+          - kind: resistor
+            label: R
+          - kind: capacitor
+            label: C
+      interactive: false
+    choices:
+      - label: Der Kondensator drückt immer stärker dagegen.
+        correct: true
+        reply: Genau. Am Widerstand bleibt nur die Spannung, die noch fehlt. Ich nenne sie die Lücke.
+      - label: Die Batterie wird leer.
+        reply: Nein, sie hält ihre 10 V. Was ändert sich auf der anderen Seite?
+      - label: Der Widerstand wird größer.
+        reply: R bleibt gleich. Aber die Spannung an ihm nicht. Wer nimmt sie ihm weg?
+    nudges:
+      - Je voller der Kondensator, desto mehr eigene Spannung hat er.
+
+  - kind: talk
+    id: c3
+    goal: "Zwei grobe Schritte: 75 %"
+    say: |-
+      Rechnen wir grob, in nur zwei Schritten bis τ. Jeder Schritt füllt die **Hälfte der Lücke**.
+  
+      Nach dem ersten ist er halb voll. Und nach dem zweiten?
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: "1."
+            parts:
+              - size: 50
+                text: 50 %
+              - size: 50
+                text: Lücke
+                tone: muted
+          - label: "2."
+            parts:
+              - size: 50
+                text: 50 %
+              - size: 25
+                text: + ?
+                tone: b
+              - size: 25
+                tone: muted
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "Ladung nach zwei Schritten in Prozent:"
+      params:
+        unit: "%"
+      answer:
+        value: 75
+      explanation: 50 + die Hälfte von 50 = 75.
+      hints:
+        - Es fehlen noch 50. Davon füllst du die Hälfte.
+        - 50 + 25.
+    nudges:
+      - Es fehlen noch 50. Davon füllst du die Hälfte.
+      - 50 + 25.
+    done: 75 sind zu viel, denn in einem Schritt bremst nichts. Wir brauchen kleinere Schritte.
+
+  - kind: talk
+    id: c4
+    goal: "Feiner rechnen: 68 %"
+    say: |-
+      Jetzt vier Schritte. Jeder füllt ein **Viertel** der Lücke, die gerade noch da ist.
+  
+      Von der Lücke bleiben also jedes Mal drei Viertel.
+    task:
+      widget: numeric
+      prompt: Wie viel Prozent Lücke bleiben nach vier Schritten? 0,75 · 0,75 · 0,75 · 0,75, auf ganze Prozent.
+      params:
+        unit: "%"
+      answer:
+        value: 32
+        tolerance: 0.5
+      explanation: 0,75⁴ ≈ 0,316. Es fehlen noch 32 %, also ist er zu 68 % voll.
+      hints:
+        - 0,75 · 0,75 ist 0,5625.
+        - 0,5625 · 0,5625 ≈ 0,316.
+    nudges:
+      - 0,75 · 0,75 ist 0,5625.
+      - 0,5625 · 0,5625 ≈ 0,316.
+    done: Erst 100, dann 75, jetzt 68 Prozent voll. Wohin läuft das?
+
+  - kind: talk
+    id: c5
+    goal: "Der Grenzwert: unendlich viele winzige Schritte"
+    say: |-
+      Nimm immer mehr Schritte. Gestrichelt siehst du den echten Kondensator.
+  
+      Wo landet die Kurve bei τ, also ganz rechts?
+    board:
+      widget: slider
+      params:
+        expr: 100*(1 - (1 - x/n)^n)
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 100
+        target:
+          expr: 100*(1 - exp(-x))
+        sliders:
+          - id: n
+            label: Schritte
+            min: 1
+            max: 40
+            step: 1
+            initial: 1
+      alt: Ladung in Prozent über der Zeit von 0 bis τ
+      interactive: true
+    watch:
+      - when: n >= 10
+        say: Siehst du, wie sie sich an die gestrichelte Linie schmiegt?
+    choices:
+      - label: Bei 50 %.
+        reply: "Schau genau hin: Sie bleibt ein Stück über der Mitte hängen."
+      - label: Bei 63 %.
+        correct: true
+        reply: Da ist sie! Aus lauter winzigen Schritten entsteht genau diese Zahl.
+      - label: Bei 100 %.
+        reply: Das gilt nur bei einem einzigen Schritt. Zieh den Regler nach rechts.
+    nudges:
+      - Zieh den Regler auf 40 und lies rechts ab.
+
+  - kind: talk
+    id: c6
+    goal: Die Eulersche Zahl entdecken
+    say: |-
+      Hinter dem Rest steckt eine berühmte Zahl: **e ≈ 2,718**. Mit jedem τ schrumpft die Lücke auf ein e-tel.
+  
+      Wie viel bleibt nach einem τ?
+    task:
+      widget: numeric
+      prompt: "1 : 2,718 in ganzen Prozent:"
+      params:
+        unit: "%"
+      answer:
+        value: 37
+        tolerance: 0.5
+      explanation: "1 : 2,718 ≈ 0,368. Es fehlen 37 %, also ist er zu 63 % voll."
+      hints:
+        - Voll sind 63 Prozent. Was fehlt bis 100?
+        - "1 : 2,718 ≈ 0,368."
+    nudges:
+      - Voll sind 63 Prozent. Was fehlt bis 100?
+      - "1 : 2,718 ≈ 0,368."
+    done: Und nach zwei τ bleibt davon wieder nur ein e-tel. Immer weiter, nie ganz null.
+
+  - kind: talk
+    id: c7
+    goal: "Die Regel sagen: immer derselbe Anteil der Lücke"
+    say: |-
+      Du hast die e-Funktion gerade selbst gebaut.
+  
+      Welche einfache Regel gilt in jedem noch so kleinen Moment?
+    ask:
+      keywords:
+        - - lücke
+          - rest
+          - was fehlt
+          - noch fehlt
+          - fehlende
+          - unterschied
+        - - anteil
+          - gleich
+          - prozent
+          - bruchteil
+          - teil
+          - proportional
+          - faktor
+      min: 2
+      sample: In jedem Moment wird derselbe Anteil der Lücke gefüllt, die noch übrig ist.
+    nudges:
+      - Erst war es die Hälfte, dann ein Viertel. Wovon?
+      - "Nenne zwei Dinge: den Anteil und die Lücke."
+    done: Ein Satz, und daraus folgt die ganze Ladekurve.
+
+  - kind: talk
+    id: c8
+    goal: Exponentielles und gleichmäßiges Ändern unterscheiden
+    say: |-
+      Diese Regel steckt überall. Sortiere schnell:
+  
+      Ändert sich hier pro Minute der gleiche **Anteil** oder die gleiche **Menge**?
+    task:
+      widget: stream
+      prompt: Gleicher Anteil oder gleiche Menge?
+      params:
+        lanes:
+          - Gleicher Anteil
+          - Gleiche Menge
+        misses: 2
+        seconds: 9
+        cards:
+          - text: Kondensator entlädt sich
+            lane: 0
+          - text: Kerze brennt herunter
+            lane: 1
+          - text: Hahn füllt eine Badewanne
+            lane: 1
+          - text: Tee kühlt ab
+            lane: 0
+          - text: Radioaktives Jod zerfällt
+            lane: 0
+          - text: Auto fährt mit festem Tempo
+            lane: 1
+          - text: Schaum im Bierglas fällt zusammen
+            lane: 0
+      explanation: Wo das Tempo am Rest hängt, entsteht eine e-Kurve.
+      hints:
+        - "Frag dich: Wird es langsamer, je weniger übrig ist?"
+        - Eine Kerze brennt bis zum Schluss gleich schnell.
+    nudges:
+      - "Frag dich: Wird es langsamer, je weniger übrig ist?"
+      - Eine Kerze brennt bis zum Schluss gleich schnell.

@@ -1,0 +1,493 @@
+id: ee.information.state
+type: concept
+title: "State and controllability"
+summary: "What you need to know about a system, where you can steer it, and which action is the best."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: "The state: everything that counts"
+    body: You want to know what happens in the next second. Which numbers do you need for that? Guess, then turn the cards.
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 🚗
+            front: A car
+            back: Position and speed. Position alone is not enough.
+          - icon: 🌡️
+            front: A room
+            back: The temperature. What it used to be does not matter.
+          - icon: 🔋
+            front: A capacitor
+            back: Its voltage. That is its whole memory.
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: A photo shows a car on the road. Do you know where it will be in one second?
+    visual:
+      widget: figure
+      params:
+        scene: motion
+        rows:
+          - bodies:
+              - icon: 🚗
+    params:
+      options:
+        - label: No, the speed is missing.
+          correct: true
+          feedback: Exactly. Is it parked or racing? The photo does not tell.
+        - label: Yes, the position is enough.
+          feedback: And if it is doing 30 metres per second?
+        - label: No, you need the whole trip up to now.
+          feedback: The past is already contained in two numbers from now.
+    hints:
+      - Compare a parked car with a moving one.
+      - What can you not see in a photo?
+    explanation: The **state** is the smallest set of numbers that makes the past irrelevant.
+
+  - kind: problem
+    id: c2
+    widget: buckets
+    prompt: What is state, what is action from outside?
+    params:
+      buckets:
+        - id: b1
+          label: state
+        - id: b2
+          label: action
+      items:
+        - label: position of the car
+          bucket: b1
+        - label: accelerator pedal
+          bucket: b2
+        - label: room temperature
+          bucket: b1
+        - label: heating power
+          bucket: b2
+        - label: voltage on the capacitor
+          bucket: b1
+        - label: voltage applied to the motor
+          bucket: b2
+        - label: speed of the motor
+          bucket: b1
+    hints:
+      - You can change an action at once.
+      - A state needs time, it carries the past.
+    explanation: Actions jump, states flow. That is why the memory sits in them.
+
+  - kind: problem
+    id: c3
+    widget: racer
+    prompt: Your state is position and speed. You can only control the acceleration. Arrive with speed 1 at most.
+    params:
+      map:
+        - ..............
+        - S............F
+        - ..............
+      maxMoves: 10
+      landing: 1
+    hints:
+      - Speed up first, then brake.
+      - From the middle on the speed has to drop.
+    explanation: Quickest is full throttle, then full brake. That the best action often sits at its limit follows from Pontryagin’s maximum principle.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: A cart is at 2 m and moves at 3 m/s. Where is it after half a second?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 6
+        step: 1
+        unit: m
+        marks:
+          - at: 2
+            label: now
+    params:
+      unit: m
+    answer:
+      value: 3.5
+    hints:
+      - New position = old position + speed · time.
+      - 2 + 3 · 0.5.
+    explanation: "This is how every digital controller works: in small steps from state to state."
+
+  - kind: explain
+    id: c5
+    title: One line for everything
+    body: |-
+      All numbers of the state go into a list x. Then every linear system fits into one line:
+  
+      $$x_{k+1} = A\,x_k + B\,u_k$$
+  
+      A says what happens by itself. B says where your action u comes in.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: x
+            label: state now
+            sub: x
+          - id: a
+            label: A and B
+            tone: accent
+          - id: y
+            label: next state
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "In each step: position = position + speed, speed stays the same. Start: position 0, speed 2. Where is the cart after 3 steps?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - A
+          - position
+          - speed
+        rows:
+          - - new position
+            - "1"
+            - "1"
+          - - new speed
+            - "0"
+            - "1"
+        rowHead: true
+    answer:
+      value: 6
+    hints:
+      - After one step it is at 2.
+      - Then 4, then …
+    explanation: "In matrix form: A³ times the start. A has the rows (1, 1) and (0, 1)."
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: Two pendulums of **equal length** hang from a cart, both at rest. You may only push the cart. Can you make just one of them swing?
+    visual:
+      widget: figure
+      params:
+        scene: pendulum
+        angle: 25
+        at: right
+        length: same length
+    params:
+      options:
+        - label: No, they always swing alike.
+          correct: true
+          feedback: Exactly. Every push hits both in the same way.
+        - label: Yes, with the right rhythm.
+          feedback: Which rhythm would be different for one than for the other?
+        - label: Yes, with enough force.
+          feedback: More force moves both further, but equally far.
+    hints:
+      - Equal length means equal response to every push.
+      - What if the lengths were different?
+    explanation: "The system is **not controllable**: some states you can never reach. With different lengths it would work."
+
+  - kind: explain
+    id: c8
+    title: New directions with every step
+    body: |-
+      Your action first pushes the state in direction B. One step later A acts on it: direction A·B.
+  
+      If these arrows point in different directions, you can reach any point. Then the system is called **controllable**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -0.5
+          - 2
+        y:
+          - -0.5
+          - 1.5
+        xLabel: position
+        yLabel: speed
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 0
+              - 1
+            label: B
+            arrow: true
+            tone: accent
+          - from:
+              - 0
+              - 0
+            to:
+              - 1
+              - 1
+            label: A·B
+            arrow: true
+            tone: b
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Two states, two arrows. Is the system controllable?
+    params:
+      cards:
+        - text: B = (0, 1), AB = (1, 1)
+          right: true
+          why: Two genuine directions.
+        - text: B = (1, 1), AB = (1, 1)
+          right: false
+          why: "The same arrow: like the two equal pendulums."
+        - text: B = (1, 1), AB = (1, 2)
+          right: true
+          why: A small difference is enough.
+        - text: B = (2, 1), AB = (4, 2)
+          right: false
+          why: Only twice as long, same direction.
+        - text: B = (1, 0), AB = (3, 0)
+          right: false
+          why: You never reach the second number.
+      left: no
+      right: yes
+    explanation: "This is Kalman’s test: B, AB, A²B … must together span the whole space."
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: "A cart without friction: acceleration u = −k₁ · position − k₂ · speed. Its poles solve s² + k₂ · s + k₁ = 0. You want (s + 2)². What is k₁?"
+    answer:
+      value: 4
+    hints:
+      - (s + 2)² = s² + 4s + 4.
+      - k₁ is the number without any s.
+    explanation: k₁ = 4 is the spring, k₂ = 4 the damping. If a system is controllable, you can put **every** pole wherever you like.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: If you can reach every state, the system is [[controllable]]. If you can infer the whole state from the measurements, it is [[observable]].
+      distractors:
+        - linear
+        - stable
+    explanation: "Two sides of a coin: steering and seeing. The mathematical test is almost the same."
+
+  - kind: problem
+    id: c12
+    widget: swipe
+    prompt: What does the sensor tell you? True or false?
+    params:
+      cards:
+        - text: You measure only the position but soon know the speed too.
+          right: true
+          why: Two positions in a row are enough.
+        - text: You measure only the speed and soon know the position.
+          right: false
+          why: The starting point stays unknown for ever.
+        - text: Not every state needs its own sensor.
+          right: true
+          why: The model fills the gaps.
+    explanation: A speedometer alone never tells you which city you are in.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: hunt
+    prompt: "How hard should you act? Too weak: the error lasts. Too strong: it costs energy. Find the k with the lowest cost."
+    params:
+      mode: valley
+      tries: 6
+      min: 0.5
+      max: 10
+      expr: 9/(2*x) + x/2
+      tolerance: 0.4
+    hints:
+      - Follow the slope downhill.
+      - The valley lies in the lower third.
+    explanation: The cost was 9/(2k) for the error plus k/2 for the action. The best is k = 3.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "In general the error costs q and the action r. For the simplest motor (speed = action) the best is k = √(q/r). q = {{q}}, r = {{r}}: what is k?"
+    answer:
+      value: "{{k}}"
+    hints:
+      - First divide q by r.
+      - Then take the root.
+    explanation: This is **LQR**, the optimal linear controller. Only the ratio of the costs matters.
+    difficulty: 2
+    variants:
+      params:
+        k: int[2,6]
+        r: choice[1,2,4]
+      derive:
+        q: k * k * r
+      defaults:
+        k: 3
+        r: 4
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: Where does √(q/r) come from? Put the derivation in order.
+    params:
+      items:
+        - label: "Guess: the remaining cost is V(x) = p · x²."
+        - label: "Bellman: at the optimum the minimum over u of q·x² + r·u² + 2p·x·u is 0."
+        - label: Differentiating by u gives u = −(p/r) · x.
+        - label: Substituting gives q − p²/r = 0.
+        - label: So p = √(q·r) and k = p/r = √(q/r).
+    hints:
+      - First the guess, then Bellman’s equation.
+      - Before substituting you need the best u.
+    explanation: q − p²/r = 0 is a small **Riccati equation**. With matrices it looks almost the same.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "Now an unstable system: ẋ = x + u, its pole is at +1. Actions cost, errors hardly anything. The Riccati equation becomes 2p − p² = 0. Which **positive** p solves it?"
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: -3
+        max: 3
+        step: 1
+        marks:
+          - at: 1
+            label: pole without control
+            tone: bad
+        ends:
+          - stable
+          - unstable
+    answer:
+      value: 2
+    hints:
+      - "Factor out p: p · (2 − p) = 0."
+      - p = 0 would not act at all.
+    explanation: With u = −2x the pole becomes 1 − 2 = −1. The most economical stable controller mirrors every unstable pole at the axis.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: The whole state is measured. What do you get for free with the LQR controller?
+    params:
+      options:
+        - label: At least 60° of phase margin
+          correct: true
+          feedback: Yes. Here, optimal control is also robust control.
+        - label: Limits on the action are respected
+          feedback: LQR knows nothing of those. For that there is MPC, which plans afresh in every cycle.
+        - label: Any amount of delay is allowed
+          feedback: 60° is a lot, but at high frequency only a brief moment.
+    hints:
+      - It is about the margin in the Nyquist plot.
+    explanation: The Nyquist curve of LQR never gets closer than 1 to the point −1. This holds for continuous time, one input and the full state.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "For general systems you would have to solve Bellman’s equation on a grid. 6 states, 100 points each: that is 10 to the power of what?"
+    answer:
+      value: 12
+    hints:
+      - 100 = 10².
+      - (10²)⁶.
+    explanation: A trillion points for a simple robot arm. Bellman called this the **curse of dimensionality**. Learning methods look for ways out.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: A car can reach any parking space. Is there a smooth, fixed law “action = f(state)” that pulls it in stably from everywhere?
+    params:
+      options:
+        - label: No, Brockett ruled that out in 1983.
+          correct: true
+          feedback: Exactly. You need jumps or a law that depends on time.
+        - label: Yes, because it is controllable.
+          feedback: For linear systems the conclusion holds. The car is not linear.
+        - label: Yes, with enough computing power.
+          feedback: The obstacle is not computing time but geometry.
+    hints:
+      - A car cannot drive sideways.
+      - "Think of manoeuvring: forward, back, forward."
+    explanation: "In nonlinear systems the notions part ways: reachable does not mean smoothly stabilisable."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What holds, what is open?
+    params:
+      cards:
+        - text: In huge systems Kalman’s rank test is numerically delicate.
+          right: true
+          why: High powers of A are almost parallel.
+        - text: MPC solves a new optimisation problem in every cycle.
+          right: true
+          why: That way it can respect limits.
+        - text: For nonlinear systems there is an equally simple test of controllability.
+          right: false
+          why: Lie brackets help, but a simple general test is missing.
+        - text: Learned controllers always come with a guarantee of stability.
+          right: false
+          why: That is exactly what is being researched.
+    explanation: "Linear and without limits, everything is solved. Nonlinear, huge or learned: there is still plenty of room."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: what does it mean that a system is controllable?"
+    params:
+      keywords:
+        - - every state
+          - any state
+          - one state
+          - any other
+          - anywhere
+          - all states
+          - any point
+          - any goal
+          - whatever
+        - - reach
+          - steer
+          - bring
+          - get to
+          - action
+          - input
+          - control
+      min: 2
+      sample: With the permitted actions I can bring the system from any state to any other.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c9", "d2"]

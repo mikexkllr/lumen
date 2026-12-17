@@ -1,0 +1,136 @@
+id: bio.biotech.crack
+type: concept
+title: "Gene detectives"
+summary: "Crack unknown sequences, find the fault and repair it with gene scissors."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Gene detectives
+    body: |-
+      There is unknown DNA in the lab. You hold a **probe** against it, a short piece with your guess.
+  
+      The machine reports how many letters are in the right place and how many are merely swapped.
+
+  - kind: problem
+    id: c2
+    widget: codebreak
+    prompt: Crack the three letters.
+    params:
+      symbols:
+        - A
+        - C
+        - G
+        - T
+      secret:
+        - 2
+        - 0
+        - 3
+      tries: 8
+    hints:
+      - Use three different letters in your first try.
+      - Every new try should fit all earlier answers.
+    explanation: There are 4³ = 64 such words. Every answer crosses out many of them.
+
+  - kind: problem
+    id: c3
+    widget: hunt
+    prompt: "A gene has 250 letters, one is wrong. The test says: further left or further right."
+    params:
+      mode: number
+      min: 1
+      max: 250
+      tries: 9
+    hints:
+      - Test in the middle.
+      - Every test should halve the stretch that is left.
+    explanation: Eight halvings are enough for 255 places, twelve for more than 4,000. Halving beats searching.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: Swap the old gene in the plasmid for a new one.
+    params:
+      start: C G A A T T C Old G A A T T C T
+      target: C G A A T T C New G A A T T C T
+      maxLength: 20
+      rules:
+        - name: EcoRI cuts
+          from: G A A T T C
+          to: G ✂ A A T T C
+        - name: Piece in between drops out
+          from: ✂ *x ✂
+          to: ✂
+        - name: Glue in the new gene
+          from: G ✂ A A T T C
+          to: G A A T T C New G A A T T C
+      maxMoves: 7
+    hints:
+      - The old gene lies between two cutting sites.
+      - Cut twice. Then the piece drops out.
+    explanation: EcoRI leaves overhanging ends. Matching ends stick together, even if the DNA comes from another living thing.
+
+  - kind: problem
+    id: c5
+    widget: codebreak
+    prompt: Three probes have already been measured. Only one sequence fits them all!
+    params:
+      symbols:
+        - A
+        - C
+        - G
+        - T
+      secret:
+        - 2
+        - 0
+        - 3
+        - 1
+      clues:
+        - - 2
+          - 2
+          - 2
+          - 0
+        - - 3
+          - 0
+          - 3
+          - 0
+        - - 2
+          - 1
+          - 0
+          - 3
+      tries: 2
+    hints:
+      - The third probe already contains all four letters.
+      - In TATA two are in the right place. Combine that with the third probe.
+    explanation: Good measurements replace many trials. Computers also piece whole genomes together from snippets like this.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: "Final: a typo turns CAG into a stop signal, TAG. Repair it!"
+    params:
+      start: A T G T A G C T G G
+      target: A T G C A G C T G G
+      rules:
+        - name: "Cas9: cuts 3 before ? G G"
+          from: ?a ?b ?c ?n G G
+          to: ✂ ?a ?b ?c ?n G G
+        - name: Remove the letter left of the cut
+          from: ?x ✂
+          to: ✂
+        - name: Insert C from the template
+          from: ✂
+          to: C ✂
+        - name: Join the ends
+          from: ✂
+          to: ""
+      maxMoves: 8
+    hints:
+      - The cut sits just to the right of the wrong T.
+      - Cut, T out, C in, join.
+    explanation: Cas9 only cuts, the cell does the repair. Without a template, single letters are often missing afterwards.

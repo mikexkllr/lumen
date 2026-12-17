@@ -1,0 +1,450 @@
+id: math.topology.epsilon
+type: concept
+title: "Continuous: without a jump"
+summary: "What “without a jump” really means – with ε, δ and without any numbers."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Does it tear or not?
+    body: |-
+      Pull the slider **s**. At 0 the line is in one piece. Otherwise it tears.
+  
+      When exactly is a line “whole”? Mathematics waited until the 19th century for a clear answer.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: x/2 + s*x/abs(x)
+        sliders:
+          - id: s
+            min: 0
+            max: 2
+            step: 0.25
+            initial: 1
+        x:
+          - -4
+          - 4
+        y:
+          - -4
+          - 4
+
+  - kind: problem
+    id: c1
+    widget: buckets
+    prompt: Does it glide or does it jump?
+    params:
+      buckets:
+        - id: b1
+          label: Glides
+        - id: b2
+          label: Jumps
+      items:
+        - label: Temperature over a day
+          bucket: b1
+        - label: Light switch
+          bucket: b2
+        - label: Height on a hike
+          bucket: b1
+        - label: Bank balance
+          bucket: b2
+        - label: Water in the bath
+          bucket: b1
+        - label: Match score
+          bucket: b2
+    hints:
+      - Is halfway possible? Then it glides.
+      - A goal counts fully or not at all.
+    explanation: What glides takes every value in between. What jumps leaves values out.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: One notch on the oven knob changes the heat by 20 degrees. You want an error of at most 5 degrees. By how many notches may you be off?
+    answer:
+      value: 0.25
+    hints:
+      - How many times does 5 fit into 20?
+      - Work out 5 ÷ 20.
+    explanation: A quarter notch changes the heat by 5 degrees. Here every allowed error has a matching amount of leeway.
+
+  - kind: explain
+    id: c3
+    title: The game of ε and δ
+    body: |-
+      A game: your opponent names an error ε (epsilon), as small as they like. You answer with a leeway δ (delta).
+  
+      If you always have an answer, the function is **continuous** at this point.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 4
+        numbers: false
+        fns:
+          - expr: 0.5*x + 1
+        lines:
+          - from:
+              - 0
+              - 2.5
+            to:
+              - 4
+              - 2.5
+            dashed: true
+            tone: b
+            label: ε
+          - from:
+              - 0
+              - 1.5
+            to:
+              - 4
+              - 1.5
+            dashed: true
+            tone: b
+          - from:
+              - 1.2
+              - 0
+            to:
+              - 1.2
+              - 4
+            dashed: true
+            tone: c
+            label: δ
+          - from:
+              - 2.8
+              - 0
+            to:
+              - 2.8
+              - 4
+            dashed: true
+            tone: c
+        points:
+          - x: 2
+            y: 2
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "f(x) = x². At x = 1, f = 1. You are off by 0.1: x = 1.1. How big is the error in f?"
+    answer:
+      value: 0.21
+    hints:
+      - Work out 1.1 · 1.1.
+      - Subtract 1 from that.
+    explanation: 1.1² = 1.21. So here δ = 0.1 is enough for ε = 0.21.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: This function jumps from 0 to 1 at 0. With which ε does the opponent beat you?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - -1
+          - 3
+        lines:
+          - from:
+              - -3
+              - 0
+            to:
+              - 0
+              - 0
+          - from:
+              - 0
+              - 1
+            to:
+              - 3
+              - 1
+        points:
+          - x: 0
+            y: 1
+    params:
+      options:
+        - label: ε = 0.5
+          correct: true
+          feedback: Exactly. Just left of 0 the error is always 1, however small δ is.
+        - label: ε = 2
+          feedback: The error here is never more than 1. You win with any δ.
+        - label: With none
+          feedback: "Look just left of 0: how big is the error there?"
+    hints:
+      - How big is the error just left of the jump?
+    explanation: A single ε without an answer is enough to make the function discontinuous there.
+
+  - kind: problem
+    id: c6
+    widget: order
+    prompt: In which order is the game played?
+    params:
+      items:
+        - label: The opponent names ε > 0.
+        - label: You answer with δ > 0.
+        - label: The opponent picks an x closer than δ to a.
+        - label: "You both check: is f(x) closer than ε to f(a)?"
+    hints:
+      - You know ε before you choose δ.
+      - The x only comes once δ is fixed.
+    explanation: "The order is everything: δ may depend on ε, but not on the x that comes later."
+
+  - kind: problem
+    id: c7
+    widget: cloze
+    prompt: Put the definition together.
+    params:
+      text: "f is continuous at a: for [[every]] ε > 0 there is [[one]] δ > 0 such that: if |x − a| < [[δ]], then |f(x) − f(a)| < [[ε]]."
+      distractors:
+        - no
+        - x
+    hints:
+      - The opponent may name anything, you only need one answer.
+      - δ measures on the x-axis, ε on the y-axis.
+    explanation: This is how it has stood in every analysis book since Weierstrass.
+
+  - kind: explain
+    id: c8
+    title: Nearness without numbers
+    body: |-
+      It even works without numbers. A **neighbourhood** of a is a piece of space with some room all around a.
+  
+      Continuous means: for every neighbourhood V of f(a), f sends some neighbourhood U of a into V.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 12
+        y:
+          - 0
+          - 5
+        axes: false
+        circles:
+          - x: 2.5
+            y: 2.5
+            r: 1.2
+            label: U
+            tone: a
+          - x: 9
+            y: 2.5
+            r: 2
+            label: V
+            tone: b
+        points:
+          - x: 2.5
+            y: 2.5
+            label: a
+          - x: 9
+            y: 2.5
+            label: f(a)
+        lines:
+          - from:
+              - 4
+              - 2.5
+            to:
+              - 6.7
+              - 2.5
+            arrow: true
+            label: f
+
+  - kind: problem
+    id: c9
+    widget: match
+    prompt: Translate the numbers into neighbourhoods.
+    params:
+      pairs:
+        - left: Error below ε
+          right: Neighbourhood V of f(a)
+        - left: Leeway δ
+          right: Neighbourhood U of a
+        - left: Near a becomes near f(a)
+          right: f sends U into V
+    hints:
+      - ε belongs to the output, δ to the input.
+      - U is around a, V is around f(a).
+    explanation: Now there is no distance left. This lets us define continuity on shapes of every kind.
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Is that true? Watch out for jumps.
+    params:
+      cards:
+        - text: The price rose from €5 to €8. At some moment it was exactly €6.
+          right: false
+          why: Prices may jump.
+        - text: The score is 1 goal, then 2. In between it was 1.5.
+          right: false
+        - text: At 6 am it was 4 °C, at noon 20 °C. At some moment it was exactly 10 °C.
+          right: true
+          why: Temperature glides and leaves nothing out.
+        - text: You were 50 cm tall at birth. At some moment you were exactly 1 m tall.
+          right: true
+    explanation: "This is the intermediate value theorem: on an interval, a continuous function takes every value between f(a) and f(b)."
+
+  - kind: problem
+    id: c11
+    widget: estimate
+    prompt: f(x) = x³ + x − 1 is continuous, f(0) = −1 and f(1) = 1. Roughly where is f(x) = 0?
+    params:
+      min: 0
+      max: 1
+      step: 0.01
+    answer:
+      value: 0.68
+      tolerance: 0.1
+    hints:
+      - "Test the middle: 0.5³ + 0.5 − 1 = −0.375. Still too small."
+      - At 0.75, f is already a little above 0.
+    explanation: f(0.68) ≈ −0.006, and the zero is at 0.6823. The intermediate value theorem guarantees that it exists.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: f(x) = 5x − 2. The opponent names ε = 0.1. What is the largest δ that still works?
+    answer:
+      value: 0.02
+    hints:
+      - An error in x becomes five times as big.
+      - Work out 0.1 ÷ 5.
+    explanation: "|f(x) − f(a)| = 5 · |x − a|. So δ = ε/5 is enough."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Prove that f(x) = 3x + 1 is continuous everywhere.
+    params:
+      items:
+        - label: Let a be arbitrary and let ε > 0 be given.
+        - label: Choose δ = ε/3.
+        - label: Now let |x − a| < δ.
+        - label: Then |f(x) − f(a)| = 3 · |x − a|.
+        - label: This is less than 3 · δ = ε. Done.
+    hints:
+      - "Proofs run like the game: first ε, then δ, then x."
+    explanation: Here δ depends only on ε, not on a. Such functions are called **uniformly continuous**.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: f(x) = x² and ε = 1. At a = 1, δ ≈ 0.41 is enough. How large may δ be at most at a = 10?
+    answer:
+      value: 0.05
+      tolerance: 0.001
+    hints:
+      - Find the x > 10 with x² = 101.
+      - Work out √101 − 10.
+    explanation: √101 − 10 ≈ 0.0499. The further out, the smaller δ gets. On all of ℝ no single δ works for every point.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Which function is uniformly continuous on all of ℝ?
+    params:
+      options:
+        - label: sin x
+          correct: true
+          feedback: Yes. Its slope is never more than 1, so δ = ε is enough everywhere.
+        - label: x²
+          feedback: You have just seen that δ shrinks further out.
+        - label: eˣ
+          feedback: It gets steeper and steeper to the right. That eats up every δ.
+    hints:
+      - Which curve never gets steeper than some fixed limit?
+    explanation: "A bounded slope is enough. It is not necessary: √x is uniformly continuous on [0, ∞) too."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: swipe
+    prompt: "Strange functions: true or false?"
+    params:
+      cards:
+        - text: Some function is continuous everywhere and differentiable nowhere.
+          right: true
+          why: Weierstrass presented one in 1872.
+        - text: The function “1 on ℚ, otherwise 0” is continuous nowhere.
+          right: true
+        - text: A function can be continuous exactly at the irrational numbers.
+          right: true
+          why: Thomae’s function does this.
+        - text: A function can be continuous exactly at the rational numbers.
+          right: false
+          why: The points of continuity always form a Gδ set. By Baire’s theorem ℚ is not one.
+    hints:
+      - Only one of these statements is false.
+    explanation: Intuition ends here. That is why we need the precise definition.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: "In ℝ sequences are enough: if xₙ → a implies f(xₙ) → f(a), then f is continuous. Is that true in every topological space?"
+    params:
+      options:
+        - label: No, some spaces are too big for that
+          correct: true
+          feedback: Right. There you need nets or filters instead of sequences.
+        - label: Yes, sequences always suffice
+          feedback: That only works if countably many neighbourhoods close in on each point.
+        - label: Yes, as soon as f is bijective
+          feedback: Being bijective does not change the number of neighbourhoods.
+    hints:
+      - A sequence has only countably many terms.
+    explanation: Sequences suffice in first-countable spaces. All metric spaces are first countable.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why must ε come first in the game and δ second?"
+    params:
+      keywords:
+        - - error
+          - precis
+          - demand
+          - opponent
+          - epsilon
+          - target
+          - tolerance
+        - - depend
+          - respon
+          - react
+          - adapt
+          - answer
+          - match
+          - leeway
+          - delta
+      sample: ε is the allowed error set by the opponent. My δ is the answer to it and depends on ε.
+    hints:
+      - Who sets the demand, and who answers?
+      - If δ came first, a single δ would have to work for every error.
+    explanation: Swap the two and only functions that are constant around a remain.
+    difficulty: 3
+
+srs:
+  cards_from: ["c7", "c10", "d1"]

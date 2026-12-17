@@ -1,0 +1,447 @@
+id: chem.quantum.dft
+type: concept
+title: "Calculating with the cloud"
+summary: "Density functional theory: the most used method in chemistry and its unknown remainder."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: One cloud for all
+    body: |-
+      Instead of following every electron, you calculate with a single cloud. Its proper name is **electron density**.
+  
+      Push the cloud to the left or right. That is how a polar bond forms.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: (1 + a)*exp(0 - 2*abs(x + 1)) + (1 - a)*exp(0 - 2*abs(x - 1))
+        x:
+          - -4
+          - 4
+        y:
+          - 0
+          - 2.1
+        showCoordinates: false
+        sliders:
+          - id: a
+            label: to the left
+            min: -0.8
+            max: 0.8
+            step: 0.1
+            initial: 0
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: Benzene has 42 electrons. The full wave needs three numbers for each. On how many numbers does it depend?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - numbers
+        rows:
+          - - cloud
+            - 3
+          - - wave
+            - "?"
+        rowHead: true
+    answer:
+      value: 126
+    hints:
+      - 42 · 3
+    explanation: 126 instead of 3. Whoever calculates with the cloud saves 123 dimensions.
+
+  - kind: explain
+    id: c2
+    title: Two theorems, a new field
+    body: |-
+      In 1964 Hohenberg and Kohn proved two things. First: the cloud of the ground state fixes everything. Second: the right cloud has the **lowest** energy.
+  
+      The formula “cloud in, energy out” is called a **functional**.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: a
+            label: cloud
+          - id: b
+            label: functional
+            tone: e
+          - id: c
+            label: energy
+
+  - kind: problem
+    id: c3
+    widget: swipe
+    prompt: A function takes a number. A functional takes a whole curve. Which is it?
+    params:
+      cards:
+        - text: number → its square
+          right: false
+        - text: curve → area under it
+          right: true
+        - text: path → its length
+          right: true
+        - text: time → temperature
+          right: false
+        - text: cloud → energy
+          right: true
+      left: Function
+      right: Functional
+    hints:
+      - "What goes in: a number or a whole thing?"
+    explanation: This is where **density functional theory**, or DFT, gets its name.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: The hardest part is the kinetic energy. A cloud hardly shows how fast things move inside. Kohn and Sham had an idea in 1965. Which?
+    params:
+      options:
+        - label: Helper electrons that do not disturb each other but form the same cloud.
+          correct: true
+        - label: Leaving out the motion.
+          feedback: It is as big as the whole energy. That would go wrong.
+        - label: Measuring each electron separately.
+          feedback: Then we would be back at 126 numbers.
+    hints:
+      - Without disturbance, electrons can be calculated one by one.
+    explanation: The motion of the helper electrons can be worked out exactly. Only a small remainder stays unknown.
+
+  - kind: problem
+    id: c5
+    widget: buckets
+    prompt: Which parts of the energy are known exactly? Which remainder has to be approximated?
+    params:
+      buckets:
+        - id: b1
+          label: exact
+        - id: b2
+          label: approximated
+      items:
+        - label: attraction by the nuclei
+          bucket: b1
+        - label: repulsion of the cloud with itself
+          bucket: b1
+        - label: motion of the helper electrons
+          bucket: b1
+        - label: exchange
+          bucket: b2
+        - label: correlation
+          bucket: b2
+    hints:
+      - The remainder lies in electrons avoiding each other.
+    explanation: Everything unknown sits in the **exchange–correlation functional**. Researchers have searched for better formulas since 1965.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Why does a small remainder matter so much? Water has the energy −76.4 hartree. Its bonds make up only 0.37 of that. What percentage is this?
+    params:
+      unit: "%"
+    answer:
+      value: 0.48
+      tolerance: 0.03
+    hints:
+      - 0.37 ÷ 76.4 · 100
+    explanation: About 0.5%. Chemistry lies in tiny differences of huge numbers. It is like weighing the captain by weighing the ship with and without him.
+
+  - kind: explain
+    id: c7
+    title: The ladder to heaven
+    body: |-
+      Approximations climb a **ladder**. On the first rung only the density at a place counts.
+  
+      Higher up you look further: how steep is it? How lively is it?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        axes: false
+        grid: false
+        numbers: false
+        lines:
+          - from:
+              - 3.5
+              - 0.5
+            to:
+              - 3.5
+              - 9.5
+            tone: muted
+          - from:
+              - 6.5
+              - 0.5
+            to:
+              - 6.5
+              - 9.5
+            tone: muted
+          - from:
+              - 3.5
+              - 1.5
+            to:
+              - 6.5
+              - 1.5
+            tone: a
+          - from:
+              - 3.5
+              - 3.2
+            to:
+              - 6.5
+              - 3.2
+            tone: a
+          - from:
+              - 3.5
+              - 4.9
+            to:
+              - 6.5
+              - 4.9
+            tone: a
+          - from:
+              - 3.5
+              - 6.6
+            to:
+              - 6.5
+              - 6.6
+            tone: a
+          - from:
+              - 3.5
+              - 8.3
+            to:
+              - 6.5
+              - 8.3
+            tone: a
+        caption: Jacob’s ladder of DFT
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: Build the ladder. Each rung uses a little more than the one before.
+    params:
+      items:
+        - label: the density only (LDA)
+        - label: plus its slope (GGA)
+        - label: plus the kinetic energy (meta-GGA)
+        - label: plus exact exchange (hybrid)
+        - label: plus empty orbitals (double hybrid)
+      startLabel: lowest rung
+      endLabel: top rung
+    hints:
+      - First density, then slope. Empty orbitals cost the most.
+    explanation: John Perdew called it **Jacob’s ladder**. On average it gets more accurate towards the top, but not for every molecule.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: The cost of simple DFT grows as N³. How many times as long does a molecule twice the size take?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - method
+          - grows as
+          - twice the size
+        rows:
+          - - DFT
+            - N³
+            - "?"
+          - - CCSD(T)
+            - N⁷
+            - × 128
+    answer:
+      value: 8
+    hints:
+      - 2 · 2 · 2
+    explanation: Only × 8 instead of × 128. That is why DFT can even handle molecules with hundreds of atoms.
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Is that true?
+    params:
+      cards:
+        - text: In principle DFT is exact.
+          right: true
+          why: With the true functional it would be.
+        - text: The exact functional is known.
+          right: false
+        - text: The helper electrons really exist.
+          right: false
+          why: They are a calculating trick.
+        - text: A lower energy always means a better functional.
+          right: false
+          why: Approximate functionals can slip below the truth.
+        - text: DFT is the most used method in quantum chemistry.
+          right: true
+      left: No
+      right: Yes
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: The [[density]] depends on only three numbers and still fixes everything. Helper electrons supply the [[kinetic energy]]. Only exchange and [[correlation]] have to be approximated.
+      distractors:
+        - charge
+        - attraction
+        - colour
+    explanation: Walter Kohn received the 1998 Nobel Prize in Chemistry for this, together with John Pople.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Prove the Hohenberg–Kohn theorem. v is the attraction by the nuclei, ρ the density.
+    params:
+      items:
+        - label: "Assume: two truly different v and v′ have the same density ρ"
+        - label: Then their ground states ψ and ψ′ differ too
+        - label: "For v, ψ′ is only a guess: $E < E' + \\int \\rho\\,(v - v')$"
+        - label: "The same in reverse: $E' < E + \\int \\rho\\,(v' - v)$"
+        - label: "Add them: $E + E' < E + E'$. Contradiction!"
+    hints:
+      - It is a proof by contradiction. Start with the false assumption.
+    explanation: "The variational principle is enough. “Truly different” means: v and v′ differ by more than a constant."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: The proof assumes that there is only **one** ground state. Where exactly does it need this?
+    params:
+      options:
+        - label: At the strict less-than sign.
+          correct: true
+        - label: When adding the two lines.
+          feedback: You may always add. Look at the signs in the lines.
+        - label: In the assumption of equal densities.
+          feedback: That is only the starting point. Where could < turn into ≤?
+    hints:
+      - What if another wave had the same lowest energy?
+    explanation: With two ground states only ≤ would hold and the contradiction would be gone. In 1979 Mel Levy found a way without this assumption.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: On the first rung, exchange depends on $\rho^{4/3}$. At one place the cloud gets 8 times as dense. How many times as big does the contribution there get?
+    answer:
+      value: 16
+    hints:
+      - The cube root of 8 is 2.
+      - 2 to the power of 4
+    explanation: 8^(4/3) = 2⁴ = 16. The formula comes from the **uniform electron gas**, the simplest model of a metal.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: An H atom has only one electron. It does not repel itself! Yet the cloud seems to, with +0.3125 hartree. What exact value must exchange and correlation then have?
+    answer:
+      value: -0.3125
+      tolerance: 0.0005
+    hints:
+      - Together they must give 0.
+    explanation: It must be −0.3125. Simple functionals do not cancel completely. This **self-interaction error** smears electrons out too much.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: Even an error of 4.2 kJ/mol in the barrier changes the calculated rate by the factor $e^{4.2/2.48}$ (25 °C). How big is it?
+    answer:
+      value: 5.4
+      tolerance: 0.15
+    hints:
+      - 4.2 ÷ 2.48 ≈ 1.69
+    explanation: More than five times! This 1 kcal/mol is called **chemical accuracy**. For barriers many functionals still miss it clearly.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: swipe
+    prompt: Where are common functionals without corrections usually right, and where are they often wrong?
+    params:
+      cards:
+        - text: Bond lengths
+          right: true
+        - text: Weak forces between molecules
+          right: false
+          why: They need extra terms for dispersion.
+        - text: Vibrations
+          right: true
+        - text: Band gaps of semiconductors
+          right: false
+          why: LDA and GGA make them far too small.
+        - text: Strongly correlated materials
+          right: false
+          why: Here many approximations fail completely.
+      left: Often wrong
+      right: Usually good
+    explanation: Anyone using DFT has to know the weak points and check against better methods or measurements.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "In 2009 Norbert Schuch and Frank Verstraete showed: anyone who could always compute the exact functional quickly would thereby solve extremely hard quantum problems. What follows?"
+    params:
+      options:
+        - label: There is probably no simple formula for everything.
+          correct: true
+        - label: The Hohenberg–Kohn theorem is wrong.
+          feedback: It only says that the functional exists. Does it also say that it is easy?
+        - label: DFT is useless.
+          feedback: Approximations can still be very good for real molecules.
+    hints:
+      - “It exists” and “it can be computed quickly” are two different things.
+    explanation: Even quantum computers would probably fail. Functionals learned by neural networks are a hot field today. How far they generalise is disputed.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why DFT is exact in principle and still makes errors.
+    params:
+      keywords:
+        - - density
+          - cloud
+          - functional
+          - formula
+        - - unknown
+          - nobody knows
+          - not known
+          - know
+          - approximat
+          - estimate
+          - remainder
+      sample: The density fixes everything. But one part of the functional is unknown and only approximated.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c6", "d1", "d4"]

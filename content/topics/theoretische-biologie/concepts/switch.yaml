@@ -1,0 +1,418 @@
+id: bio.theory.switch
+type: concept
+title: "Der Schalter in der Zelle"
+summary: "Bistabilität: wie Zellen sich entscheiden und ihre Entscheidung behalten."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Halb gedrückt gibt es nicht
+    body: Drück einen Lichtschalter halb. Er bleibt nicht in der Mitte, er **kippt**. Leberzelle und Nervenzelle haben dieselbe DNA und kippen doch in verschiedene Zustände. Wie baut man einen Schalter aus Molekülen?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🧬
+            label: dieselbe DNA
+          - icon: 🔀
+            label: "?"
+          - icon: 🧠
+            label: Nerv
+          - icon: 🫀
+            label: Herz
+
+  - kind: problem
+    id: c1
+    widget: swipe
+    prompt: Stufenlos oder kippend?
+    params:
+      cards:
+        - text: "Ein Kugelschreiber: Mine drin oder draußen"
+          right: true
+        - text: Die Klappe einer Brotdose
+          right: true
+        - text: Ein Wasserhahn
+          right: false
+        - text: Eine Mausefalle
+          right: true
+          why: Gespannt oder zugeschnappt, dazwischen hält sie nicht.
+        - text: Ein Dimmer
+          right: false
+      left: Stufenlos
+      right: Kippt
+
+  - kind: problem
+    id: c2
+    widget: choice
+    prompt: Gen A schaltet Gen B aus. Gen B schaltet Gen A aus. Gerade ist A an. Was passiert mit B?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: Gen A
+          - id: b
+            label: Gen B
+        edges:
+          - from: a
+            to: b
+            label: aus
+            tone: bad
+            directed: true
+          - from: b
+            to: a
+            label: aus
+            tone: bad
+            directed: true
+    params:
+      options:
+        - label: B bleibt aus, und darum bleibt A an.
+          correct: true
+        - label: Beide gehen aus.
+          feedback: Wer sollte A ausschalten, wenn B schweigt?
+        - label: Sie wechseln sich ab.
+          feedback: Dafür müsste B erst einmal angehen. A verhindert das.
+    hints:
+      - "Geh einmal im Kreis: A an, also B …"
+    explanation: Zwei Verbote im Kreis ergeben eine Verstärkung. Der Zustand hält sich selbst fest.
+
+  - kind: explain
+    id: c3
+    title: Kurve gegen Gerade
+    body: Es geht sogar mit nur einem Gen. Sein Eiweiß schaltet das eigene Gen an, aber erst, wenn genug da ist. So steigt die **Produktion** wie ein S. Der **Abbau** wächst einfach mit der Menge.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 4
+        xLabel: Menge
+        numbers: false
+        fns:
+          - expr: 3*x**2/(1+x**2)
+            label: Produktion
+          - expr: x
+            label: Abbau
+            dashed: true
+
+  - kind: problem
+    id: c4
+    widget: slider
+    prompt: Regler a ist die Stärke des Gens. Stell ihn so ein, dass die Kurve die Gerade oben gerade noch **berührt**.
+    params:
+      expr: a*x^2/(1+x^2)
+      sliders:
+        - id: a
+          label: "a: Stärke"
+          min: 1
+          max: 4
+          step: 0.25
+          initial: 3.5
+      x:
+        - 0
+        - 4
+      y:
+        - 0
+        - 4
+      target:
+        expr: x
+        label: Abbau
+      showCoordinates: false
+    answer:
+      values:
+        a: 2
+    hints:
+      - Mach a kleiner, bis aus zwei Schnittpunkten einer wird.
+      - Bei noch kleinerem a berühren sie sich nur im Nullpunkt.
+    explanation: Bei a = 2 berühren sie sich bei x = 1. Darunter kann das Gen nie an bleiben.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: Bei a = 2,5 gleichen sich Produktion und Abbau aus, wenn $x^2 - 2{,}5x + 1 = 0$. Eine Lösung ist 0,5. Wie heißt die andere?
+    answer:
+      value: 2
+    hints:
+      - Beide Lösungen ergeben zusammen 2,5.
+    explanation: "0,5 + 2 = 2,5 und 0,5 · 2 = 1. Dazu kommt noch x = 0: drei Gleichgewichte."
+
+  - kind: problem
+    id: c6
+    widget: buckets
+    prompt: Die Kurve zeigt Produktion minus Abbau. Wo landet die Zelle, wenn sie mit dieser Menge startet?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 3
+        y:
+          - -1
+          - 1
+        xLabel: Menge
+        fns:
+          - expr: 2.5*x**2/(1+x**2)-x
+    params:
+      buckets:
+        - id: b1
+          label: Geht aus
+        - id: b2
+          label: Geht an
+      items:
+        - label: 0,1
+          bucket: b1
+        - label: 0,4
+          bucket: b1
+        - label: 0,7
+          bucket: b2
+        - label: 1,5
+          bucket: b2
+        - label: "3"
+          bucket: b2
+    hints:
+      - Liegt die Kurve über null, wird es mehr.
+      - Such die Stelle, an der das Vorzeichen wechselt.
+    explanation: Bei 0,5 liegt die Kippstelle. Darunter fällt alles auf 0, darüber läuft alles zu 2.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: Eine Zelle ist an (x = 2). Ein kleiner Stoß drückt sie auf 1,2. Was geschieht?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 3
+        y:
+          - -1
+          - 1
+        xLabel: Menge
+        fns:
+          - expr: 2.5*x**2/(1+x**2)-x
+        points:
+          - x: 2
+            y: 0
+            label: an
+    params:
+      options:
+        - label: Sie kehrt zu 2 zurück.
+          correct: true
+        - label: Sie bleibt bei 1,2.
+          feedback: Bei 1,2 ist die Produktion größer als der Abbau.
+        - label: Sie geht aus.
+          feedback: Dafür müsste der Stoß sie unter die Kippstelle drücken.
+    hints:
+      - Liegt 1,2 über oder unter der Kippstelle 0,5?
+    explanation: Der Schalter verzeiht kleine Störungen. Genau das macht ihn zum Gedächtnis.
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: Ein Signal steigt langsam und fällt dann wieder. Ordne, was der Schalter tut.
+    params:
+      items:
+        - label: "Schwaches Signal: Der Schalter ist aus."
+        - label: Das Signal steigt über die obere Schwelle.
+        - label: Der Schalter springt an.
+        - label: Das Signal sinkt etwas, der Schalter bleibt an.
+        - label: Erst unter der unteren Schwelle springt er aus.
+    hints:
+      - An und Aus haben verschiedene Schwellen.
+    explanation: Das heißt **Hysterese**. Der Zustand hängt davon ab, was vorher war.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Viele gleiche Bakterien bekommen eine mittlere Dosis eines Signals für das Laktose-Gen. Im Mittel ist es halb an. Was siehst du in den einzelnen Zellen?
+    params:
+      options:
+        - label: Manche sind ganz an, andere ganz aus.
+          correct: true
+        - label: Alle sind genau halb an.
+          feedback: Wie lange hält sich ein Schalter in der Mitte?
+        - label: Alle blinken im Takt.
+          feedback: Dafür bräuchte es eine bremsende Schleife mit Verzögerung.
+    hints:
+      - Was macht ein Lichtschalter, den du halb drückst?
+    explanation: Novick und Weiner fanden das 1957 in E. coli. Der Durchschnitt beschreibt hier keine einzige Zelle.
+
+  - kind: problem
+    id: c10
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Ein System mit zwei stabilen Zuständen heißt [[bistabil]]. Dazwischen liegt eine [[Kippstelle]]. Weil es sich den Zustand merkt, hat es ein [[Gedächtnis]].
+      distractors:
+        - stufenlos
+        - Mittelwert
+
+  - kind: explain
+    id: d1
+    depth: 2
+    title: Ein Schalter aus dem Labor
+    body: "2000 bauten Gardner, Cantor und Collins so einen Schalter in E. coli ein. Zwei Gene hemmen sich gegenseitig: $$\\dot u = \\frac{\\alpha}{1+v^2} - u, \\quad \\dot v = \\frac{\\alpha}{1+u^2} - v$$"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 11
+        y:
+          - 0
+          - 11
+        xLabel: u
+        yLabel: v
+        fns:
+          - expr: 10/(1+x**2)
+            label: v ruht
+          - expr: sqrt(max(0,10/max(x,0.09)-1))
+            label: u ruht
+            dashed: true
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Es gibt ein Gleichgewicht mit u = v. Bei α = 10 gilt dort $u(1+u^2) = 10$. Wie groß ist u?
+    answer:
+      value: 2
+    hints:
+      - Probier kleine ganze Zahlen.
+    explanation: 2 · (1 + 4) = 10. Die zwei anderen Gleichgewichte liegen bei etwa (9,9; 0,1) und (0,1; 9,9).
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Ist (2, 2) stabil? Kleine Störungen wachsen mit den Raten $-1 \pm 1{,}6$. Wie groß ist die größere Rate?
+    answer:
+      value: 0.6
+    hints:
+      - Nimm das Pluszeichen.
+    explanation: Sie ist positiv, also wächst die Störung. (2, 2) ist die Kippstelle. Die 1,6 ist die Steigung $\tfrac{2\alpha u}{(1+u^2)^2} = \tfrac{40}{25}$.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Reicht ein Gen, das sich selbst **ohne** S-Kurve verstärkt? Löse $\frac{a x}{1+x} = x$ für x > 0 und a > 1.
+    params:
+      options:
+        - label: "Nur eine Lösung: x = a − 1"
+          correct: true
+        - label: Zwei Lösungen
+          feedback: Teil beide Seiten durch x. Was bleibt übrig?
+        - label: Keine Lösung
+          feedback: Setz a = 3 und x = 2 ein.
+    hints:
+      - "Teile durch x: $a = 1 + x$."
+    explanation: Es fehlt die Kippstelle. Dafür müssen mehrere Eiweiße zusammenarbeiten, hier steht dafür das Quadrat.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: swipe
+    prompt: Zähl die Hemmungen im Kreis. Eine gerade Zahl wirkt verstärkend, eine ungerade bremsend.
+    params:
+      cards:
+        - text: A hemmt B, B hemmt A
+          right: true
+        - text: A hemmt B, B hemmt C, C hemmt A
+          right: false
+          why: Das ist der Repressilator (2000). Er blinkt, statt zu kippen.
+        - text: A aktiviert B, B hemmt A
+          right: false
+        - text: A aktiviert B, B aktiviert A
+          right: true
+      left: Bremsend
+      right: Verstärkend
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: "**Satz** (vermutet von Thomas 1981, später bewiesen): Mehrere Gleichgewichte brauchen eine verstärkende Schleife. Gilt auch die Umkehrung?"
+    params:
+      options:
+        - label: Nein, die Schleife allein reicht nicht.
+          correct: true
+        - label: Ja, jede solche Schleife kippt.
+          feedback: Denk an das Gen ohne S-Kurve. Wie viele stabile Zustände hatte es?
+        - label: Ja, aber nur in Bakterien.
+          feedback: Der Satz ist Mathematik. Ihm ist das Lebewesen egal.
+    hints:
+      - Du kennst schon ein Gegenbeispiel.
+    explanation: Verstärkung ist notwendig, aber nicht hinreichend. Es braucht auch die passende Form und Stärke.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: numeric
+    prompt: Zellen zählen Moleküle, und Zufall lässt die Zahl um etwa $\sqrt{N}$ schwanken. Wie viel Prozent sind das bei 100 Molekülen?
+    visual:
+      widget: figure
+      params:
+        scene: dots
+        rows: 10
+        cols: 10
+        shape: dot
+        caption: 100 Moleküle
+    params:
+      unit: "%"
+    answer:
+      value: 10
+    hints:
+      - Die Wurzel aus 100 ist 10.
+    explanation: Mit nur 4 Molekülen wären es 50 %. Solches Rauschen kann einen Schalter ganz von selbst umlegen.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wie können zwei Zellen mit gleicher DNA in gleicher Umgebung verschieden sein?"
+    params:
+      keywords:
+        - - Schalter
+          - bistabil
+          - zwei Zustände
+          - an oder aus
+          - kipp
+          - stabil
+        - - vorher
+          - Geschichte
+          - Vergangenheit
+          - Gedächtnis
+          - merk
+          - Zufall
+          - Rauschen
+          - verstärk
+          - hält sich
+          - Start
+      sample: Ihr Schalter hat zwei stabile Zustände. Welcher gilt, hängt von der Vorgeschichte oder vom Zufall ab.
+    difficulty: 3
+
+srs:
+  cards_from: ["c5", "c6", "c8", "d4"]

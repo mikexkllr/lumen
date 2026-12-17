@@ -1,0 +1,537 @@
+id: ee.information.typical
+type: concept
+title: "How small can it get?"
+summary: "Why some data can be packed and other data cannot, and where the exact limit lies."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: How small can it get?
+    body: A ZIP file is smaller than the original. Yet not a single bit is missing. What packs well? Guess first, then turn the cards.
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 📄
+            front: A long text
+            back: Often shrinks to less than half. Many patterns come back.
+          - icon: 📷
+            front: A JPEG photo
+            back: Hardly shrinks at all. It is already packed.
+          - icon: 🎲
+            front: Pure chance
+            back: Does not shrink at all. Nothing in it is superfluous.
+
+  - kind: problem
+    id: c1
+    widget: estimate
+    prompt: A loaded coin shows heads in 90% of tosses. How many bits do you need on average to store 100 tosses?
+    visual:
+      widget: distribution
+      interactive: true
+      params:
+        items:
+          - label: heads
+            weight: 9
+          - label: tails
+            weight: 1
+        sample:
+          - 1
+          - 10
+          - 100
+    params:
+      min: 0
+      max: 100
+      unit: bits
+    answer:
+      value: 47
+      tolerance: 13
+    explanation: About 47 instead of 100. Why 47? That is what you find out now.
+
+  - kind: problem
+    id: c2
+    widget: order
+    prompt: What surprises you more? Put them in order.
+    params:
+      items:
+        - label: The sun rises tomorrow.
+        - label: A coin shows heads.
+        - label: A die shows a 6.
+        - label: Six right numbers in the lottery.
+      startLabel: hardly
+      endLabel: greatly
+    hints:
+      - The rarer, the more surprising.
+      - Heads comes in 1 of 2 cases, a 6 in 1 of 6.
+    explanation: Rare things carry a lot of information. Certain things carry none.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: "Every halving of the chance counts as 1 bit: ½ → 1 bit, ¼ → 2 bits. What is a chance of 1 in {{n}} worth?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 8
+                text: ½
+              - size: 4
+                text: ¼
+              - size: 2
+                text: ⅛
+              - size: 2
+                tone: muted
+    params:
+      unit: bits
+    answer:
+      value: "{{k}}"
+    hints:
+      - How often do you have to halve 1?
+      - 1 ÷ 2 ÷ 2 ÷ 2 …
+    explanation: This is written −log₂ p. It is the surprise in bits.
+    variants:
+      params:
+        k: int[3,7]
+      derive:
+        n: 2 ** k
+      defaults:
+        k: 4
+
+  - kind: explain
+    id: c4
+    title: "Entropy: the average surprise"
+    body: |-
+      Heads comes all the time and hardly surprises. Tails is rare and surprises a lot.
+  
+      The average surprise is called **entropy** H. It measures how much news one toss brings on average.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - chance
+          - surprise
+        rows:
+          - - heads
+            - "0.9"
+            - 0.15 bits
+          - - tails
+            - "0.1"
+            - 3.32 bits
+        rowHead: true
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: "Work out the entropy: 0.9 · 0.15 + 0.1 · 3.32. To two decimal places."
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - chance
+          - surprise
+        rows:
+          - - heads
+            - "0.9"
+            - 0.15 bits
+          - - tails
+            - "0.1"
+            - 3.32 bits
+        rowHead: true
+    params:
+      unit: bits
+    answer:
+      value: 0.47
+      tolerance: 0.01
+    hints:
+      - 0.9 · 0.15 = 0.135.
+      - 0.135 + 0.332.
+    explanation: H ≈ 0.47 bits per toss. So about 47 bits for 100 tosses.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: The picture shows the entropy for every chance p of heads. When do you need no bits at all?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 1.1
+        xLabel: p
+        yLabel: H
+        fns:
+          - expr: -(x*log2(x+0.000001)+(1-x)*log2(1.000001-x))
+    params:
+      options:
+        - label: At p = 0 and at p = 1
+          correct: true
+          feedback: "Exactly: then the result is known beforehand."
+        - label: At p = ½
+          feedback: There the curve is at its highest, so you need the most.
+        - label: Never
+          feedback: Look where the curve touches the baseline.
+    hints:
+      - Look for the places with height zero.
+      - What does p = 1 mean for the next toss?
+    explanation: What is certain need not be stored. The fair coin costs the most.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: You toss the loaded coin 100 times. Which single sequence is the most likely?
+    params:
+      options:
+        - label: 100 heads
+          correct: true
+          feedback: True. And still you almost never see it.
+        - label: One with 10 tails
+          feedback: Any particular one is rarer. But there are a great many of them.
+        - label: 50 heads, 50 tails
+          feedback: That would suit a fair coin.
+    hints:
+      - Every tails lowers the chance of the sequence.
+      - Compare 0.9 · 0.9 with 0.9 · 0.1.
+    explanation: 100 heads has the chance 0.9¹⁰⁰. That is only about 1 in 38,000.
+
+  - kind: explain
+    id: c8
+    title: The typical set
+    body: |-
+      Almost every long sequence has about 10% tails. Such sequences are called **typical**.
+  
+      Of 2¹⁰⁰ sequences only about 2⁴⁷ are typical. When packing you can almost forget all the others.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        axes: false
+        grid: false
+        numbers: false
+        circles:
+          - x: 5
+            y: 5
+            r: 4.5
+            label: "all: 2¹⁰⁰"
+            tone: muted
+          - x: 6.5
+            y: 3.6
+            r: 0.9
+            label: "typical: 2⁴⁷"
+            tone: accent
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: You give each of the 2⁴⁷ typical sequences a number. How many bits long is the number?
+    params:
+      unit: bits
+    answer:
+      value: 47
+    hints:
+      - With 3 bits you can number 2³ = 8 things.
+      - So how many bits for 2⁴⁷?
+    explanation: "That is the whole trick: number only the typical sequences."
+
+  - kind: problem
+    id: c10
+    widget: cloze
+    prompt: Shannon’s theorem of 1948. Fill in the gaps.
+    params:
+      text: With long blocks you get as close to the [[entropy]] as you like. Below it, [[information]] is lost.
+      distractors:
+        - frequency
+        - voltage
+        - heat
+    hints:
+      - Which quantity did you just calculate?
+    explanation: This is the source coding theorem. It names a limit that no program will ever beat.
+
+  - kind: problem
+    id: c11
+    widget: numeric
+    prompt: No code word may be the start of another. Length 1 takes up half the tree, length 2 a quarter. How much do lengths 1, 2, 3 and 3 take up together?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: r
+            label: •
+          - id: a
+            label: "0"
+            tone: accent
+          - id: b
+            label: "1"
+          - id: c
+            label: "10"
+            tone: accent
+          - id: d
+            label: "11"
+          - id: e
+            label: "110"
+            tone: accent
+          - id: f
+            label: "111"
+            tone: accent
+        edges:
+          - from: r
+            to: a
+          - from: r
+            to: b
+          - from: b
+            to: c
+          - from: b
+            to: d
+          - from: d
+            to: e
+          - from: d
+            to: f
+    answer:
+      value: 1
+    hints:
+      - ½ + ¼ + …
+      - Length 3 takes up an eighth.
+    explanation: ½ + ¼ + ⅛ + ⅛ = 1. The tree is exactly full.
+
+  - kind: problem
+    id: c12
+    widget: swipe
+    prompt: Is there a code with these word lengths? The tree may be full at most.
+    params:
+      cards:
+        - text: 1, 2, 2
+          right: true
+          why: ½ + ¼ + ¼ = 1
+        - text: 1, 1, 2
+          right: false
+          why: ½ + ½ + ¼ is more than 1.
+        - text: 1, 2, 3, 3, 3
+          right: false
+          why: ½ + ¼ + ⅜ = 1⅛
+        - text: 2, 2, 2, 2
+          right: true
+          why: Four times a quarter.
+        - text: 2, 2, 2, 3, 3
+          right: true
+          why: ¾ + ¼ = 1
+      left: impossible
+      right: possible
+    explanation: "This is Kraft’s inequality: the sum of all 2 to the power of minus length is at most 1."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Why are almost all sequences typical? Put the proof in order.
+    params:
+      items:
+        - label: "The symbols are independent: p(sequence) is a product."
+        - label: The logarithm turns it into a sum of surprises.
+        - label: "Law of large numbers: sum divided by n tends to H."
+        - label: So almost every sequence has the chance ≈ 2⁻ⁿᴴ.
+        - label: "All chances add up to 1: there are about 2ⁿᴴ sequences."
+    hints:
+      - First a product, then a sum.
+      - The number follows from the chance at the very end.
+    explanation: This is the asymptotic equipartition property, AEP for short. Typical sequences are all almost equally likely.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Pack two tosses at a time: 0.81 · 1 + 0.09 · 2 + 0.09 · 3 + 0.01 · 3 = 1.29 bits per pair. How much is that per toss?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - pair
+          - chance
+          - code
+        rows:
+          - - heads, heads
+            - "0.81"
+            - "0"
+          - - heads, tails
+            - "0.09"
+            - "10"
+          - - tails, heads
+            - "0.09"
+            - "110"
+          - - tails, tails
+            - "0.01"
+            - "111"
+    params:
+      unit: bits
+    answer:
+      value: 0.645
+      tolerance: 0.005
+    hints:
+      - A pair is two tosses.
+      - 1.29 ÷ 2
+    explanation: Even blocks of two save a third. There is still some way to go to the limit of 0.47.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: choice
+    prompt: Code words have whole lengths. Rounding up costs you less than 1 bit. Why do long blocks help?
+    params:
+      options:
+        - label: The one bit is spread over many symbols.
+          correct: true
+          feedback: Exactly. With 100 symbols it is only a hundredth per symbol.
+        - label: Long blocks have lower entropy.
+          feedback: "No, it even grows along: n symbols have n · H."
+        - label: Long blocks occur more often.
+          feedback: Each single one is even much rarer.
+    hints:
+      - Rounding happens once per block.
+      - How much is that per symbol?
+    explanation: "For blocks of length n: H ≤ bits per symbol < H + 1/n."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: You want to waste at most 0.01 bits per symbol. How long must the block be so that 1/n = 0.01?
+    params:
+      unit: symbols
+    answer:
+      value: 100
+    hints:
+      - 1 ÷ n = 0.01.
+      - One hundredth.
+    explanation: "The price: a Huffman table would then have 2¹⁰⁰ rows. That is why arithmetic coding calculates instead of using tables."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: For which chances does even a simple code hit the entropy exactly?
+    params:
+      options:
+        - label: ½, ¼, ⅛, ⅛
+          correct: true
+          feedback: "Yes: the surprises 1, 2, 3, 3 are already whole lengths."
+        - label: ⅓, ⅓, ⅓
+          feedback: log₂ 3 ≈ 1.58 is not a whole length.
+        - label: 0.9 and 0.1
+          feedback: The surprise of 0.15 bits cannot be matched by one whole bit.
+    hints:
+      - When is −log₂ p a whole number?
+      - Look for pure powers of two.
+    explanation: Only if every chance is a power of two is nothing lost to rounding.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: In real texts letters depend on one another. When does the theorem still hold?
+    params:
+      options:
+        - label: If the source is stationary and ergodic
+          correct: true
+          feedback: Right. This is the theorem of Shannon, McMillan and Breiman.
+        - label: Never, it needs independent symbols
+          feedback: The simple proof needs them. But there is a stronger one.
+        - label: Always, with no conditions at all
+          feedback: A source that keeps changing its rules has no fixed entropy rate.
+    hints:
+      - The rules of the source must not change.
+      - One long stretch must be typical of the whole.
+    explanation: "Stationary: the statistics stay the same. Ergodic: one single long run shows them completely. H becomes the entropy rate."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: With loss it gets smaller. For a Gaussian source R = ½ · log₂(σ²/D). The allowed error D is 64 times smaller than σ². How many bits per value?
+    params:
+      unit: bits
+    answer:
+      value: 3
+    hints:
+      - log₂ 64 = 6.
+      - Half of that.
+    explanation: "This is rate–distortion theory: every extra bit divides the error by four. JPEG and MP3 live off this trade."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: "Limits of packing: true or false?"
+    params:
+      cards:
+        - text: A good packer makes every file smaller.
+          right: false
+          why: There are fewer short files than long ones. Two would have to get the same result.
+        - text: The shortest program for a text can always be computed.
+          right: false
+          why: This length is called Kolmogorov complexity. It is not computable.
+        - text: Nobody knows exactly how many bits a letter of English really carries.
+          right: true
+          why: Estimates are around 1 bit.
+        - text: Entropy belongs to a source, not to a single file.
+          right: true
+    explanation: "That is why good language models are also good packers: the better you predict, the fewer bits you need."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why can 100 tosses of the loaded coin be packed into about 47 bits?"
+    params:
+      keywords:
+        - - typical
+          - almost all
+          - most
+          - similar
+          - about 10
+          - entropy
+          - surprise
+        - - number
+          - count
+          - fewer sequences
+          - only 2
+          - index
+          - bits are enough
+          - rare
+      min: 1
+      sample: Almost all sequences have about 10 tails. There are only about 2⁴⁷ of them. Their number takes 47 bits.
+    difficulty: 3
+
+srs:
+  cards_from: ["c5", "c9", "d4"]

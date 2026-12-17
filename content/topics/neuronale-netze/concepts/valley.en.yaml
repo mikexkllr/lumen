@@ -1,0 +1,98 @@
+id: ai.neural.valley
+type: concept
+title: "Blind into the valley"
+summary: "Search for the smallest error in the fog, using only height and slope."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Blind into the valley
+    body: |-
+      Thick fog! Somewhere lies the lowest point. Each probe tells you just two things: the **height** and the **slope**.
+  
+      A network searches for its smallest error just as blindly.
+
+  - kind: problem
+    id: c2
+    widget: hunt
+    prompt: A simple valley. Probe and follow the slope down.
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 6
+      tolerance: 0.4
+      expr: (x - 6.2)**2/4 + 1
+    hints:
+      - If it falls to the right, the valley is on the right.
+      - The flatter it gets, the closer you are.
+    explanation: The slope shows which way is down. This trick is called **gradient descent**.
+
+  - kind: problem
+    id: c3
+    widget: hunt
+    prompt: This valley is as sharp as a V. The slope is equally steep everywhere.
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 6
+      tolerance: 0.3
+      expr: abs(x - 3.1)*1.2 + 1
+    hints:
+      - The sign gives you the direction. It does not give you the distance.
+      - Always take the middle between “falls” and “rises”.
+    explanation: The direction is enough. If you halve every time, you are there after a few probes.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: "Careful: there are **two** valleys here. Only one is the deepest."
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 8
+      tolerance: 0.4
+      expr: 0.06*(x - 2)**2*(x - 7.5)**2 + 0.35*x
+    hints:
+      - "If it gets flat and you have not won: search on the other side."
+      - Compare the heights of the two valleys.
+    explanation: If you only walk downhill, you end up in the nearest valley. It is a **local minimum** and need not be the best one.
+
+  - kind: problem
+    id: c5
+    widget: hunt
+    prompt: A wide plain with a single hole.
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 7
+      tolerance: 0.4
+      expr: 4 - 3*exp(0 - (x - 8.1)**2)
+    hints:
+      - On the plain the slope tells you almost nothing. Jump in big steps.
+      - Even a tiny slope is a clue.
+    explanation: Where everything is flat, a network does not know where to go either. This problem is called the **vanishing gradient**.
+
+  - kind: problem
+    id: c6
+    widget: hunt
+    prompt: "Final round: mountains full of dips. Find the deepest."
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 10
+      tolerance: 0.35
+      expr: (x - 6.5)**2/12 + sin(3*x)*0.6 + 1
+    hints:
+      - First take rough probes in four or five places.
+      - Then search only around your lowest probe.
+    explanation: Real networks search in billions of directions at once. They hardly ever find the very deepest valley, but nearly always a good one.

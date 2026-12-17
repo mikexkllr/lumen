@@ -1,0 +1,184 @@
+id: ee.control.tuner
+type: concept
+title: "Regler-Werkstatt"
+summary: "Stell Regler ein: schnell am Ziel, ohne darüber hinauszuschießen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Regler-Werkstatt
+    body: |-
+      Die Kurve zeigt, wie ein Roboterarm sein Ziel erreicht. Du drehst an seinem Regler.
+  
+      Triff die Sterne und meide die Felsen. Dort wäre der Arm **übergeschwungen**.
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: Der Arm ist zu träge. Mach ihn schneller.
+    params:
+      expr: 4*(1 - exp(-a*x))
+      params:
+        - id: a
+          min: 0.25
+          max: 3
+          step: 0.25
+          initial: 0.25
+      x:
+        - 0
+        - 8
+      y:
+        - -1
+        - 7
+      stars:
+        - x: 0.5
+          y: 2.1
+        - x: 2
+          y: 3.8
+      tolerance: 0.2
+    hints:
+      - Größeres a heißt kräftiger eingreifen.
+      - Der erste Stern liegt gut auf halber Höhe nach 0,5 s.
+    explanation: a ist der Kehrwert der Zeitkonstante. Mit a = 1,5 ist der Arm nach 2 s zu 95 % am Ziel.
+
+  - kind: problem
+    id: c3
+    widget: racer
+    prompt: Fahr den Arm ans Ziel. Dort darf er höchstens Tempo 1 haben, sonst schießt er hinaus.
+    params:
+      map:
+        - ............
+        - S..........F
+        - ............
+      maxMoves: 9
+      landing: 1
+    hints:
+      - Halbe Strecke Gas geben, halbe Strecke bremsen.
+      - Bremsen musst du, bevor du das Ziel siehst.
+    explanation: "Genau das macht der D-Anteil: Er bremst schon, während der Fehler noch groß ist, aber schnell kleiner wird."
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: Finde die beste Verstärkung K blind. Zu klein heißt langsam, zu groß heißt zappelig.
+    params:
+      mode: valley
+      tries: 6
+      min: 0.5
+      max: 10
+      expr: 4/x + x/2
+      tolerance: 0.4
+    hints:
+      - Die Steigung verrät, in welche Richtung es bergab geht.
+      - Links vom Tal fällt es, rechts davon steigt es. Grenz es ein.
+    explanation: Die Kosten waren 4/K fürs Warten plus K/2 fürs Zappeln. Das Beste liegt dazwischen, bei K ≈ 2,8.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: "Zwei Knöpfe: d dämpft, b lässt schwingen. Sei schnell und stoß nicht an die Decke."
+    params:
+      expr: 4*(1 - exp(-d*x)*(cos(b*x) + d/b*sin(b*x)))
+      params:
+        - id: d
+          min: 0.25
+          max: 3
+          step: 0.25
+          initial: 0.25
+        - id: b
+          min: 0.5
+          max: 4
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 8
+      y:
+        - -1
+        - 7
+      stars:
+        - x: 1.5
+          y: 3.8
+        - x: 4
+          y: 4
+      rocks:
+        - x: 1
+          y: 5.5
+          r: 0.7
+        - x: 2.4
+          y: 5.3
+          r: 0.7
+      tolerance: 0.25
+    hints:
+      - Dreh zuerst die Dämpfung d hoch.
+      - Ist die Kurve zu langsam, gib etwas mehr b dazu.
+    explanation: Es gibt mehrere gute Lösungen. Ein Hauch Überschwingen ist oft erlaubt, denn er macht den Arm schnell.
+
+  - kind: problem
+    id: c6
+    widget: hunt
+    prompt: Vorsicht, diese Landschaft hat zwei Täler. Finde das tiefere.
+    params:
+      mode: valley
+      tries: 8
+      min: 0
+      max: 10
+      expr: 4 + 0.03*(x-5)**2 - 1.4*exp(0-(x-2)**2/1.5) - 2.6*exp(0-(x-7.6)**2/1.2)
+      tolerance: 0.4
+    hints:
+      - Miss erst an ein paar weit entfernten Stellen.
+      - Ein flacher Boden kann das falsche Tal sein. Schau auch auf der anderen Seite.
+    explanation: Automatische Einsteller bleiben gern im ersten Tal hängen. Darum starten sie an mehreren Stellen.
+
+  - kind: problem
+    id: c7
+    widget: curve
+    prompt: "Finale: Sollwert a, Dämpfung d und Schwingung b. Triff alle drei Sterne."
+    params:
+      expr: a*(1 - exp(-d*x)*(cos(b*x) + d/b*sin(b*x)))
+      params:
+        - id: a
+          min: 2
+          max: 6
+          step: 0.5
+          initial: 3
+        - id: d
+          min: 0.25
+          max: 2
+          step: 0.25
+          initial: 0.25
+        - id: b
+          min: 0.5
+          max: 4
+          step: 0.5
+          initial: 1
+      x:
+        - 0
+        - 8
+      y:
+        - -1
+        - 7
+      stars:
+        - x: 0.5
+          y: 2
+        - x: 1.5
+          y: 5.6
+        - x: 5
+          y: 5
+      rocks:
+        - x: 3.1
+          y: 3.6
+          r: 0.8
+        - x: 1.6
+          y: 6.9
+          r: 0.6
+      tolerance: 0.25
+    hints:
+      - Der letzte Stern zeigt, wo die Kurve am Ende landet.
+      - Der mittlere Stern liegt über dem Ziel. Hier ist etwas Überschwingen gewollt.
+    explanation: "Sollwert, Dämpfung und Eigenfrequenz legen den ganzen Verlauf fest. Regler einstellen heißt: diese Zahlen verschieben."

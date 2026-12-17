@@ -1,0 +1,478 @@
+id: ai.research.inside
+type: concept
+title: "Looking inside and steering"
+summary: "Untangle concepts, test causes and ask what we still do not know."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 14
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Looking for ingredients
+    body: "A finished smoothie: which fruits are in it? Researchers ask exactly this about the numbers in a language model. Turn over the cards."
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 🥤
+            front: The smoothie
+            back: Thousands of numbers in which many concepts are blended.
+          - icon: 🍓
+            front: The ingredients
+            back: "A few concepts active right now: bridge, fog, red."
+          - icon: 🔬
+            front: The tool
+            back: A second network that takes the blend apart again.
+      alt: "Three cards: smoothie, ingredients and tool"
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: In the last lesson several concepts shared one neuron. So what should you look for instead?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - -3
+          - 3
+        numbers: false
+        xLabel: neuron 1
+        yLabel: neuron 2
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 0
+              - 2.5
+            arrow: true
+            tone: a
+          - from:
+              - 0
+              - 0
+            to:
+              - 2.2
+              - -1.25
+            arrow: true
+            tone: b
+          - from:
+              - 0
+              - 0
+            to:
+              - -2.2
+              - -1.25
+            arrow: true
+            tone: c
+    params:
+      options:
+        - label: The strongest neuron
+          feedback: That one, too, belongs to several concepts.
+        - label: Directions made of many neurons
+          correct: true
+        - label: Unused neurons
+          feedback: They tell you nothing about the concepts.
+    hints:
+      - "What was a concept in the picture: an axis or an arrow?"
+    explanation: A concept is an arrow running across many neurons.
+
+  - kind: explain
+    id: c2
+    title: Much choice, few ingredients
+    body: A **sparse autoencoder** breaks the numbers down into a great many possible ingredients. But it may only use a few of them at a time.
+    visual:
+      widget: figure
+      params:
+        scene: net
+        layers:
+          - 4
+          - 8
+          - 4
+        labels:
+          - blend
+          - ingredients
+          - blend
+        marked:
+          - - 1
+            - 1
+          - - 1
+            - 5
+
+  - kind: problem
+    id: c3
+    widget: pixels
+    prompt: Each row is a text, each column an ingredient. Mark all ingredients stronger than **5**.
+    params:
+      cells:
+        - ......
+        - ......
+        - ......
+        - ......
+      labels:
+        - - 0
+          - 9
+          - 0
+          - 0
+          - 1
+          - 0
+        - - 0
+          - 8
+          - 0
+          - 0
+          - 0
+          - 7
+        - - 1
+          - 0
+          - 0
+          - 9
+          - 0
+          - 0
+        - - 0
+          - 0
+          - 0
+          - 8
+          - 0
+          - 6
+    answer:
+      pattern:
+        - .#....
+        - .#...#
+        - ...#..
+        - ...#.#
+    hints:
+      - There are only one or two cells per row.
+    explanation: Only 6 of 24 cells are strong. This is called **sparse**, and people can read it.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "The autoencoder pays for errors **and** for ingredients: penalty = error + 0.1 · ingredients. The error is 0.5, the ingredients add up to 3. What is the penalty?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: penalty
+            parts:
+              - size: 5
+                text: error
+                tone: a
+              - size: 3
+                text: ingred.
+                tone: b
+            total: "?"
+    answer:
+      value: 0.8
+      tolerance: 0.001
+    hints:
+      - 0.1 · 3 = 0.3.
+    explanation: 0.5 + 0.3 = 0.8. Without the second part it would use a bit of everything, and nobody could make sense of it.
+
+  - kind: problem
+    id: c5
+    widget: buckets
+    prompt: An ingredient lights up for texts about bridges. What shows only a **link**, and what shows a **cause**?
+    params:
+      buckets:
+        - id: b1
+          label: Link
+        - id: b2
+          label: Cause
+      items:
+        - label: Lights up for 100 bridge texts
+          bucket: b1
+        - label: "Switched off: no more bridges"
+          bucket: b2
+        - label: Sounds convincing to people
+          bucket: b1
+        - label: "Turned up: bridges everywhere"
+          bucket: b2
+    hints:
+      - Did someone intervene or just watch?
+    explanation: Only an intervention shows whether the model really **uses** the ingredient.
+
+  - kind: problem
+    id: c6
+    widget: order
+    prompt: "This is how to find the place where a model retrieves a fact: **activation patching**."
+    params:
+      items:
+        - label: Ask with “Paris” and store all values
+        - label: Ask the same question with “Rome”
+        - label: Insert a single value from the Paris run
+        - label: Check whether the answer flips to France
+    hints:
+      - You can only insert what you have stored before.
+    explanation: If the answer flips, the decisive information was sitting in that place.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Without the swap, the lead of “France” is 0, in the Paris run it is 4. After the swap it is 3. What **percentage** of the effect sits in this place?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Rome run
+            value: 0
+          - label: with swap
+            value: 3
+          - label: Paris run
+            value: 4
+    params:
+      unit: "%"
+    answer:
+      value: 75
+    hints:
+      - 3 out of 4.
+    explanation: 3 ÷ 4 = 75%. The rest travels along other paths. Large networks often have detours.
+
+  - kind: problem
+    id: c8
+    widget: match
+    prompt: Steering has its technical terms too. What belongs together?
+    params:
+      pairs:
+        - left: Alignment
+          right: The model wants what we mean
+        - left: Reward hacking
+          right: Get points, miss the goal
+        - left: Interpretability
+          right: Understand what happens inside
+        - left: Red teaming
+          right: Look for weaknesses on purpose
+    hints:
+      - The nail factory was a case of reward hacking.
+    explanation: "These four work together: if you look inside, you may notice earlier whether a model is just pretending."
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Is this enough to prove that a model is safe?
+    params:
+      cards:
+        - text: Others actively look for weaknesses
+          right: true
+          why: It finds a lot, but never everything.
+        - text: People also check what happens inside
+          right: true
+          why: Traces inside are harder to fake than answers.
+        - text: It never lied in the test
+          right: false
+          why: Perhaps it recognises tests, or those cases were missing.
+        - text: It says itself that it is safe
+          right: false
+          why: That is just generated text as well.
+      left: not enough
+      right: helps
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Soon models will solve tasks that no human can check. How could you **supervise** them anyway?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: m
+            label: human
+            icon: 🧑‍⚖️
+          - id: a
+            label: model A
+            icon: 🤖
+          - id: b
+            label: model B
+            icon: 🤖
+        edges:
+          - from: m
+            to: a
+          - from: m
+            to: b
+    params:
+      options:
+        - label: Just trust them
+          feedback: That is exactly when nobody notices a mistake.
+        - label: Only set easy tasks
+          feedback: Then you give away the benefit.
+        - label: Let two models debate and a human judge
+          correct: true
+    hints:
+      - Checking a mistake is often easier than finding it.
+    explanation: The idea is called **debate** and was proposed in 2018. Whether it holds up for hard real questions is open.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "An example: a simple test (a **probe**) reads word types from a model with 97% accuracy. With **randomly** assigned labels it reaches 85%. So how many percentage points are really due to the model?"
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: real labels
+            value: 97
+          - label: random
+            value: 85
+        unit: "%"
+        max: 100
+    answer:
+      value: 12
+    hints:
+      - Subtract one value from the other.
+    explanation: 97 − 85 = 12. A strong probe memorises a lot by itself. That is why every probe needs a control.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: slider
+    prompt: You can **steer** a model by turning up an ingredient. Too much of it does harm. Set k so that the peak lies on the dot.
+    params:
+      expr: 2*x - k*x^2
+      sliders:
+        - id: k
+          label: damage k
+          min: 0.1
+          max: 1
+          step: 0.05
+          initial: 0.1
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 6
+      markers:
+        - x: 4
+          y: 4
+    answer:
+      values:
+        k: 0.25
+    hints:
+      - The peak should be at x = 4.
+    explanation: k = 0.25. In 2024 a lab turned the ingredient “Golden Gate Bridge” right up. The model then claimed to be the bridge itself.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: swipe
+    prompt: Where are the limits of the ingredient method?
+    params:
+      cards:
+        - text: The breakdown reproduces the model without loss
+          right: false
+          why: If you plug it in, the model gets measurably worse.
+        - text: More ingredients are always better
+          right: false
+          why: Then “dog” splits into many special cases.
+        - text: Two runs find partly different ingredients
+          right: true
+          why: A 2025 study showed this on identical data.
+        - text: Humans give an ingredient its name
+          right: true
+          why: The name can be wrong. That is why interventions are needed.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: With 1,000 axes, at least $e^{d \varepsilon^2/4}$ almost right-angled arrows fit in. Let d = 1,000 and ε = 0.2. What is the **exponent**?
+    answer:
+      value: 10
+      tolerance: 0.001
+    hints:
+      - 0.2² = 0.04.
+      - 1,000 · 0.04 ÷ 4
+    explanation: 40 ÷ 4 = 10, and $e^{10}$ is about 22,000. That many concepts fit, with interference of at most 0.2.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: Prove it. Roll N arrows whose entries are all +1 or −1, and divide by √d.
+    params:
+      items:
+        - label: "Hoeffding for one pair: $P(|u \\cdot v| \\ge \\varepsilon) \\le 2e^{-d\\varepsilon^2/2}$"
+        - label: There are fewer than $N^2/2$ pairs
+        - label: So some pair fails with probability at most $N^2 e^{-d\varepsilon^2/2}$
+        - label: For $N \le e^{d\varepsilon^2/4}$ this is less than 1
+        - label: So there is a roll in which all pairs fit
+    hints:
+      - First one pair, then all pairs.
+      - The last sentence goes from “possible” to “there is”.
+    explanation: This is a proof by chance. It shows that the arrows exist. It does not show that a network finds them.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: buckets
+    prompt: What has been **shown**, and what is still **open**?
+    params:
+      buckets:
+        - id: b1
+          label: Shown
+        - id: b2
+          label: Still open
+      items:
+        - label: Small networks use superposition
+          bucket: b1
+        - label: Every concept is a straight direction
+          bucket: b2
+        - label: Models can be steered by directions
+          bucket: b1
+        - label: We can spot every lie from inside
+          bucket: b2
+        - label: The ingredients are unique
+          bucket: b2
+    hints:
+      - The word “every” is a warning sign.
+    explanation: "For some concepts curved shapes were found: days of the week lie on a circle."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: teach
+    prompt: "Explain to Lux: why is it not enough that an ingredient lights up for bridges?"
+    params:
+      keywords:
+        - - cause
+          - effect
+          - use
+          - really
+          - influence
+        - - interven
+          - change
+          - switch off
+          - turn off
+          - turn up
+          - swap
+          - test
+          - check
+        - - link
+          - chance
+          - correl
+          - only observ
+          - watch
+      min: 2
+      sample: Lighting up is only a link. Only when you intervene and switch the ingredient off do you see whether the model really uses it.
+    difficulty: 3
+
+srs:
+  cards_from: ["c1", "c7", "d4"]

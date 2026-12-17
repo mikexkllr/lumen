@@ -1,0 +1,146 @@
+id: cs.languages.grammar
+type: concept
+title: "Die Grammatik-Maschine"
+summary: "Lass aus einem Zeichen ganze Sätze und Programme wachsen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Die Grammatik-Maschine
+    body: |-
+      Du startest mit einem Zeichen. Jede **Regel** ersetzt ein Stück durch ein anderes.
+  
+      Tippe Regeln an, bis unten genau das Ziel steht. Zurückgehen ist erlaubt.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Lass ein Wort wachsen, das rückwärts gleich bleibt.
+    params:
+      start: S
+      target: a b c b a
+      rules:
+        - from: S
+          to: a S a
+        - from: S
+          to: b S b
+        - from: S
+          to: c
+      maxMoves: 5
+    hints:
+      - Was steht ganz außen im Ziel? Damit fängst du an.
+      - Das c kommt zuletzt, danach wächst nichts mehr.
+    explanation: Jede Regel setzt vorn und hinten dasselbe Zeichen. So entstehen nur **Palindrome**.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: Bau einen ganzen Satz.
+    params:
+      start: Satz
+      target: die Katze jagt die Maus
+      rules:
+        - from: Satz
+          to: Wer Tut
+        - from: Wer
+          to: die Nomen
+        - from: Tut
+          to: Verb Wer
+        - from: Verb
+          to: jagt
+        - from: Nomen
+          to: Katze
+        - from: Nomen
+          to: Maus
+      maxMoves: 10
+    hints:
+      - Großes Gerüst zuerst, Wörter zuletzt.
+      - Die Regel für »Wer« brauchst du zweimal.
+    explanation: Noam Chomsky beschrieb so in den 1950ern die menschliche Sprache. Programmiersprachen nutzen dieselbe Idee.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Jetzt eine Rechnung: Bau ( x + x ) · x."
+    params:
+      start: E
+      target: ( x + x ) * x
+      show:
+        "*": ·
+      rules:
+        - name: Summe
+          from: E
+          to: E + E
+        - name: Produkt
+          from: E
+          to: E * E
+        - name: Klammer
+          from: E
+          to: ( E )
+        - name: Zahl
+          from: E
+          to: x
+      maxMoves: 9
+    hints:
+      - Was wird in der Rechnung zuletzt gemacht? Das kommt zuerst.
+      - Beginne mit dem Produkt, dann die Klammer.
+    explanation: "Die erste Regel steht oben im Baum. Was oben steht, wird zuletzt gerechnet: hier das Mal."
+    difficulty: 2
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: "Spiel Compiler: Übersetze in Maschinenbefehle."
+    params:
+      start: "[ [ 1 + 2 ] * [ 3 - 4 ] ]"
+      target: 1 2 + 3 4 - *
+      show:
+        "*": ·
+        "-": −
+      rules:
+        - from: "[ ?a + ?b ]"
+          to: ?a ?b +
+        - from: "[ ?a - ?b ]"
+          to: ?a ?b -
+        - from: "[ ?a * ?b ]"
+          to: ?a ?b *
+      maxMoves: 4
+    hints:
+      - a und b dürfen ganze Klammern sein.
+      - Nimm die äußerste Klammer zuerst.
+    explanation: "Das Ergebnis läuft ohne Klammern auf einem Stapel: Zahlen drauflegen, rechnen, weiter. Viele virtuelle Maschinen arbeiten so."
+    difficulty: 2
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: "Finale: Baue a a b b c c. Hier zählen auch die Nachbarn."
+    params:
+      start: S
+      target: a a b b c c
+      rules:
+        - from: S
+          to: a S B C
+        - from: S
+          to: a B C
+        - from: C B
+          to: B C
+        - from: a B
+          to: a b
+        - from: b B
+          to: b b
+        - from: b C
+          to: b c
+        - from: c C
+          to: c c
+      maxMoves: 10
+    hints:
+      - Erst genug Zeichen erzeugen, dann ordnen, dann klein schreiben.
+      - Tausch C B zu B C, bevor du die Buchstaben klein machst.
+    explanation: Gleich viele a, b und c schafft keine Grammatik, die immer nur ein Zeichen für sich ersetzt. Diese hier ist **kontextsensitiv**.
+    difficulty: 3

@@ -1,0 +1,298 @@
+id: chem.bonds.valley
+type: concept
+title: "Why do atoms bond?"
+summary: "Find the real reason behind every bond with Lux: a valley."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Two H atoms drift towards each other. Nobody is pushing.
+  
+      What do you think happens when they meet?
+    board:
+      widget: figure
+      params:
+        scene: molecule
+        atoms:
+          - el: H
+            x: -1.6
+            y: 0
+          - el: H
+            x: 1.6
+            y: 0
+        bonds: []
+      interactive: true
+    choices:
+      - label: They bounce off like billiard balls.
+        reply: That really does happen! Keep that thought, we will need it later.
+      - label: They stick together.
+        reply: Almost all H on Earth lives in pairs or in compounds. But what is the glue made of?
+
+  - kind: talk
+    id: c2
+    goal: Count attractions and repulsions
+    say: |-
+      Each H has a nucleus (+) and an electron (−). Plus and minus attract, like repels like.
+  
+      How many pairs attract each other here?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: +
+            sub: nucleus A
+            x: 20
+            y: 25
+            tone: bad
+          - id: b
+            label: +
+            sub: nucleus B
+            x: 80
+            y: 25
+            tone: bad
+          - id: c
+            label: −
+            sub: electron
+            x: 35
+            y: 80
+            tone: e
+          - id: d
+            label: −
+            sub: electron
+            x: 65
+            y: 80
+            tone: e
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Count all pairs of one plus and one minus.
+      answer:
+        value: 4
+      explanation: "Each of the two electrons is attracted by both nuclei: 2 · 2 = 4."
+      hints:
+        - "Take one electron: which nuclei pull on it?"
+        - One electron has two such pairs. There are two electrons.
+    nudges:
+      - "Take one electron: which nuclei pull on it?"
+      - One electron has two such pairs. There are two electrons.
+    done: "Four attractions. There are only two repulsions: nucleus against nucleus and electron against electron. That smells of glue!"
+
+  - kind: talk
+    id: c3
+    goal: Discover the bond length as an energy valley
+    say: |-
+      But the **distance** matters too. I have hidden the energy for every distance.
+  
+      Feel your way: where is the lowest point?
+    watch:
+      - when: tries >= 2 && !found
+        say: Watch the slope. If it goes up to the right, the valley is on the left.
+      - when: tries >= 5 && !found
+        say: The valley is narrow. Go on in small steps.
+    task:
+      widget: hunt
+      prompt: Find the distance with the lowest energy.
+      params:
+        mode: valley
+        min: 30
+        max: 300
+        unit: pm
+        tries: 8
+        tolerance: 8
+        expr: 436*((1-exp(-0.0195*(x-74)))**2-1)
+      explanation: The valley lies at 74 picometres. That is how far apart the nuclei are in H₂.
+      hints:
+        - Always go downhill.
+        - Search between 60 and 90 picometres.
+    nudges:
+      - Always go downhill.
+      - Search between 60 and 90 picometres.
+    done: 74 picometres, billionths of a millimetre. So the **length of a bond** is nothing but a valley.
+
+  - kind: talk
+    id: c4
+    goal: Recognise the repulsion at short distance
+    say: |-
+      To the left of the valley it goes steeply uphill. You can hardly push the atoms closer.
+  
+      What is fighting back?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 30
+          - 300
+        y:
+          - -500
+          - 400
+        fns:
+          - expr: 436*((1-exp(-0.0195*(x-74)))**2-1)
+        points:
+          - x: 74
+            y: -436
+            label: valley
+        xLabel: distance (pm)
+        yLabel: energy
+        numbers: false
+      interactive: true
+    choices:
+      - label: The nuclei repel each other.
+        correct: true
+        reply: Yes, two plus poles side by side. The electrons also resist having so little room.
+      - label: The electrons have vanished.
+        reply: They are still there. Which two particles get dangerously close here?
+      - label: The attraction stops.
+        reply: No, it even gets stronger. But something else grows faster still.
+    nudges:
+      - Like charges do not like being close.
+
+  - kind: talk
+    id: c5
+    goal: Bonding releases energy
+    say: |-
+      In the valley, the pair has less energy than before. But energy can’t just be gone.
+  
+      So where did it go?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: energy before
+            value: 10
+          - label: in the valley
+            value: 4
+        values: false
+      interactive: true
+    ask:
+      keywords:
+        - - heat
+          - warm
+          - hot
+          - release
+          - given off
+          - gives off
+          - give off
+          - light
+          - surrounding
+          - outside
+          - motion
+          - let out
+      sample: It was released, mostly as heat.
+    nudges:
+      - What do you feel at a flame, where atoms form new bonds?
+      - "Something is set free. You can feel it: things get warmer."
+    done: Exactly. And if the energy cannot get away, the atoms fly apart again. Those are the billiard balls from the start.
+
+  - kind: talk
+    id: c6
+    goal: Breaking costs, forming gives
+    say: |-
+      Going into the valley releases energy. And climbing out again?
+  
+      Decide for each example: does it cost energy or release it?
+    task:
+      widget: swipe
+      prompt: Does it cost or release energy?
+      params:
+        cards:
+          - text: H₂ → H + H
+            right: false
+            why: Out of the valley means uphill.
+          - text: H + H → H₂
+            right: true
+            why: Down into the valley.
+          - text: Na⁺ + Cl⁻ → NaCl
+            right: true
+            why: Ions roll into a valley too.
+          - text: N₂ → N + N
+            right: false
+            why: "A triple bond: an especially deep valley."
+          - text: Melting salt
+            right: false
+            why: The ions have to leave their places.
+        left: Costs
+        right: Releases
+      hints:
+        - Are particles being pulled apart or joined?
+    nudges:
+      - Are particles being pulled apart or joined?
+    done: "Remember: **breaking always costs.** A fire is hot because the new bonds have deeper valleys than the old ones."
+
+  - kind: talk
+    id: c7
+    goal: No valley, no bond
+    say: |-
+      Helium bonds with nobody. Use the control to make the valley as flat as helium’s, almost 0.
+  
+      What do two helium atoms do when they meet?
+    board:
+      widget: slider
+      params:
+        expr: d*((1 - exp(2 - 2*x))^2 - 1)
+        x:
+          - 0
+          - 4
+        y:
+          - -9
+          - 9
+        showCoordinates: false
+        sliders:
+          - id: d
+            label: Depth of the valley
+            min: 0
+            max: 8
+            step: 1
+            initial: 5
+      interactive: true
+    watch:
+      - when: d > 6
+        say: That is how deep the triple bond in nitrogen lies. Hardly anyone gets out.
+      - when: d < 1
+        say: This is what helium looks like. Nothing comes to rest there.
+    choices:
+      - label: They fly past each other.
+        correct: true
+        reply: Yes. No valley, no hold. That is why helium stays a gas almost down to absolute zero.
+      - label: They bond anyway.
+        reply: Imagine a ball on flat ground. What holds it in place?
+    nudges:
+      - Drag the control all the way left and picture a rolling ball.
+
+  - kind: talk
+    id: c8
+    goal: "Say the big idea yourself: the energy drops"
+    say: |-
+      People often say: “Atoms **want** eight electrons.” But atoms do not want anything.
+  
+      What is the real reason they bond?
+    ask:
+      keywords:
+        - - energy
+          - valley
+        - - less
+          - drop
+          - fall
+          - low
+          - deep
+          - smaller
+          - reduce
+          - release
+          - roll
+          - minimal
+      sample: Together they have less energy. They roll into an energy valley.
+    nudges:
+      - Think of the ball and the valley.
+      - Bonded, they have less …
+    done: This holds for every bond, from salt to DNA. The rule of eight just often predicts correctly where the valley is.

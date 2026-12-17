@@ -1,0 +1,424 @@
+id: bio.theory.turing
+type: concept
+title: "Feuer und Feuerwehr"
+summary: "Turing-Instabilität: wann Diffusion Muster schafft, statt sie zu verwischen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Flecken in der Steppe
+    body: In einer trockenen Steppe brechen überall kleine Feuer aus. Jedes Feuer ruft die Feuerwehr. Sie ist **schneller** als die Flammen und macht alles ringsum nass. Übrig bleiben schwarze Flecken in grünem Gras.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🔥
+            label: breitet sich aus
+          - icon: 🚒
+            label: ist schneller
+          - icon: 🌿
+            label: bleibt grün
+
+  - kind: problem
+    id: c1
+    widget: match
+    prompt: Übersetze das Bild in Biologie.
+    params:
+      pairs:
+        - left: Feuer
+          right: Stoff, der sich selbst verstärkt
+        - left: Feuerwehr
+          right: Hemmstoff, der weit läuft
+        - left: Schwarzer Fleck
+          right: dunkle Stelle im Fell
+        - left: Grünes Gras
+          right: helle Stelle im Fell
+    hints:
+      - Was facht sich selbst an?
+    explanation: Fachleute nennen die zwei **Aktivator** und **Inhibitor**.
+
+  - kind: problem
+    id: c2
+    widget: choice
+    prompt: Was passiert, wenn die Feuerwehr langsamer ist als das Feuer?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: vs
+        items:
+          - icon: 🔥
+            label: schnell
+          - icon: 🚒
+            label: langsam
+    params:
+      options:
+        - label: Alles verbrennt, es gibt kein Muster.
+          correct: true
+        - label: Es entstehen mehr Flecken.
+          feedback: Wer hält das Feuer dann noch auf?
+        - label: Nichts brennt.
+          feedback: Das Feuer ist doch schon da, bevor jemand kommt.
+    hints:
+      - Stell dir vor, die Flammen sind immer schon einen Schritt weiter.
+    explanation: Das Muster hängt am Unterschied im Tempo.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Ein Stoff kommt etwa $\sqrt{D \cdot \tau}$ weit, bevor er zerfällt. D ist das Tempo der Ausbreitung, τ die Lebensdauer. Wie viele µm sind das für D = 10 µm²/s und τ = 1000 s?
+    params:
+      unit: µm
+    answer:
+      value: 100
+    hints:
+      - Rechne erst 10 · 1000.
+      - Zieh dann die Wurzel.
+    explanation: √10 000 = 100 µm, also etwa fünf Körperzellen weit.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Der Hemmstoff lebt gleich lang, breitet sich aber 25-mal so stark aus. Wie viel mal so weit kommt er?
+    answer:
+      value: 5
+    hints:
+      - Die Reichweite wächst mit der Wurzel von D.
+    explanation: √25 = 5. Für doppelte Reichweite braucht man also das vierfache D.
+
+  - kind: explain
+    id: c5
+    title: Welche Welle gewinnt?
+    body: Stell dir die Haut am Anfang ganz gleichmäßig vor. Winziges Rauschen enthält Wellen jeder Breite. Manche schwinden, manche wachsen. Wächst eine, obwohl es **ohne** Ausbreitung ruhig bliebe, heißt das **Turing-Instabilität**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 12
+        y:
+          - -1.5
+          - 1.5
+        xLabel: Haut
+        numbers: false
+        fns:
+          - expr: 0.15*sin(4*x)
+            label: schwindet
+            dashed: true
+          - expr: sin(1.5*x)
+            label: wächst
+
+  - kind: problem
+    id: c6
+    widget: slider
+    prompt: Liegt die Kurve irgendwo über 0, wächst dort eine Welle. Finde das **kleinste** d, bei dem das klappt.
+    params:
+      expr: (d-2)*x-d*x^2-2
+      sliders:
+        - id: d
+          label: "d: Tempo Hemmstoff zu Verstärker"
+          min: 1
+          max: 20
+          step: 1
+          initial: 4
+      x:
+        - 0
+        - 1
+      y:
+        - -2
+        - 1
+      markers: []
+      showCoordinates: false
+    answer:
+      values:
+        d: 12
+    hints:
+      - Erhöhe d, bis der Gipfel die Nulllinie übersteigt.
+      - Bei 11 fehlt noch ein kleines Stück.
+    explanation: In diesem Beispiel muss sich der Hemmstoff etwa zwölfmal so schnell ausbreiten. Darunter bleibt alles grau.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: Nur Wellen aus einem mittleren Bereich wachsen. Was folgt daraus für das Muster?
+    params:
+      options:
+        - label: Es hat einen festen Abstand.
+          correct: true
+        - label: Es ist völlig regellos.
+          feedback: Dann müssten alle Wellen gleich gut wachsen.
+        - label: Es füllt immer genau das ganze Tier.
+          feedback: Woher sollten die Stoffe wissen, wie groß das Tier ist?
+    hints:
+      - Was bedeutet es, wenn eine bestimmte Breite am besten wächst?
+    explanation: Der Abstand kommt aus den Stoffen selbst. Die Größe des Tiers bestimmt nur, wie viele Streifen passen.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Ein Muster hat alle 3 mm einen Streifen. Wie viele Streifen passen auf 45 mm Haut?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 45
+        step: 5
+        unit: mm
+        ranges:
+          - from: 0
+            to: 3
+            label: 3 mm
+    answer:
+      value: 15
+    hints:
+      - Teile 45 durch 3.
+    explanation: "45 : 3 = 15. So lässt sich die Theorie am wachsenden Tier prüfen."
+
+  - kind: problem
+    id: c9
+    widget: buckets
+    prompt: Nicht jedes Muster ist ein Turing-Muster. Wie entsteht es nach heutigem Wissen?
+    params:
+      buckets:
+        - id: b1
+          label: Von selbst, wie Turing
+        - id: b2
+          label: Nach einer Landkarte
+        - id: b3
+          label: Nach einer Uhr
+      items:
+        - label: Streifen des Kaiserfischs
+          bucket: b1
+        - label: Rillen der Finger
+          bucket: b1
+        - label: Abschnitte der Fliegenlarve
+          bucket: b2
+        - label: Anlagen der Wirbel
+          bucket: b3
+        - label: Zehen der Maus
+          bucket: b1
+    hints:
+      - Fliegeneier bekommen vorn einen Botenstoff mit, hinten einen anderen.
+      - Wirbel entstehen einer nach dem anderen, in festem Takt.
+    explanation: Bei den Zehen wirken wohl beide Wege zusammen. Die Einteilung ist ein Stand der Forschung, kein Gesetz.
+
+  - kind: problem
+    id: c10
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Der Aktivator wirkt [[nah]], der Inhibitor wirkt [[fern]]. Erst durch die [[Ausbreitung]] wird der gleichmäßige Zustand instabil.
+      distractors:
+        - nie
+        - Schwerkraft
+
+  - kind: explain
+    id: d1
+    depth: 2
+    title: Vier Zahlen genügen
+    body: "Nahe am gleichmäßigen Zustand reicht eine Tabelle aus vier Zahlen. Sie sagt, wie die Stoffe u und v einander ändern: $$J = \\begin{pmatrix} f_u & f_v \\\\ g_u & g_v \\end{pmatrix} = \\begin{pmatrix} 1 & -2 \\\\ 2 & -2 \\end{pmatrix}$$"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: u
+            label: u
+            sub: verstärkt sich
+          - id: v
+            label: v
+            sub: zerfällt
+        edges:
+          - from: u
+            to: v
+            label: "+2"
+            tone: ok
+            directed: true
+          - from: v
+            to: u
+            label: −2
+            tone: bad
+            directed: true
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Ohne Ausbreitung ist der Zustand stabil, wenn $f_u + g_v < 0$ und $\det J > 0$. Die Summe ist −1. Wie groß ist $\det J = f_u g_v - f_v g_u$?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: J = \begin{pmatrix} 1 & -2 \\ 2 & -2 \end{pmatrix}
+    answer:
+      value: 2
+    hints:
+      - 1 · (−2) − (−2) · 2
+      - "Minus mal minus ergibt plus: −2 + 4."
+    explanation: −2 + 4 = 2 > 0. Im gut gerührten Glas passiert also gar nichts.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: Wann kippt der Zustand durch Ausbreitung? Ordne die Herleitung.
+    params:
+      items:
+        - label: "Ohne Ausbreitung ist alles stabil: det J > 0."
+        - label: Störe mit einer Welle der Wellenzahl k.
+        - label: "Die Ausbreitung macht aus det J: $h = d k^4 - (d f_u + g_v) k^2 + \\det J$"
+        - label: Die Welle wächst, sobald h negativ wird.
+        - label: Das geht genau für $d f_u + g_v > 2\sqrt{d \det J}$.
+    hints:
+      - Erst die Ruhe, dann die Störung.
+      - Die Bedingung an d steht ganz am Ende.
+    explanation: h ist eine Parabel in k². Ihr Tiefpunkt muss unter null liegen.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Für unser Beispiel heißt die Grenze $d - 2 = 2\sqrt{2d}$. Das ergibt $d = 6 + \sqrt{32}$. Runde auf eine Stelle.
+    answer:
+      value: 11.7
+      tolerance: 0.06
+    hints:
+      - √32 ≈ 5,66
+    explanation: d ≈ 11,66. Darum war am Regler die 12 der erste ganze Wert, der reicht.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: "Bei d = 12 wächst die Welle mit $k^2 = \\tfrac{10}{24}$ zuerst, also $k \\approx 0{,}645$. Wie lang ist sie: $2\\pi / k$? Runde auf eine Stelle."
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - -1
+          - 1
+        xLabel: k²
+        fns:
+          - expr: 10*x-12*x**2-2
+            label: d = 12
+    answer:
+      value: 9.7
+      tolerance: 0.1
+    hints:
+      - 2π ≈ 6,283
+    explanation: "6,283 : 0,645 ≈ 9,7, gemessen in der Reichweite des Aktivators. Das ist der Abstand der Streifen."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Mit zwei Stoffen muss der Hemmstoff viel schneller sein. Warum zweifelten viele lange an Turing?
+    params:
+      options:
+        - label: Echte Eiweiße breiten sich oft ähnlich schnell aus.
+          correct: true
+        - label: Seine Mathematik war falsch.
+          feedback: Die Rechnung stimmt. Fraglich war, ob echte Stoffe sie erfüllen.
+        - label: In Zellen gibt es keine Ausbreitung.
+          feedback: Die gibt es überall, auch zwischen Zellen.
+    hints:
+      - Vergleiche die nötige 12 mit zwei etwa gleich großen Molekülen.
+    explanation: "Ein Ausweg: Manche Partner sitzen fest auf der Zelle. Eine Analyse von 2016 fand viele solche Netze, die auch bei gleichem Tempo Muster bilden."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Mäusen ohne das Gen Gli3 schaltete man nach und nach Hox-Gene ab. Auf ähnlich großer Pfote wuchsen **mehr und dünnere** Finger. Was passt dazu?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🐾
+            label: alle Hox
+          - icon: 🐾
+            label: weniger Hox
+            sub: mehr, dünnere Finger
+    params:
+      options:
+        - label: Der Abstand des Musters wurde kürzer.
+          correct: true
+        - label: Jeder Finger hat sein eigenes Gen.
+          feedback: Dann würden beim Ausschalten eher Finger fehlen.
+        - label: Die Pfote wurde einfach größer.
+          feedback: Sie blieb etwa gleich groß, die Finger wurden dünner.
+    hints:
+      - "Denk an die Streifen: gleiche Länge, aber mehr davon."
+    explanation: Das zeigte eine Studie von 2012. Ein Muster mit verstellbarem Abstand ist genau das, was Turing erwarten ließ.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was ist geklärt, was ist offen?
+    params:
+      cards:
+        - text: Diffusion kann einen stabilen Zustand instabil machen.
+          right: true
+        - text: Wie Muster trotz Rauschen so verlässlich fünf Finger ergeben
+          right: false
+          why: Daran wird geforscht.
+        - text: Wie viel Zellbewegung und Kräfte im Gewebe beitragen
+          right: false
+          why: Auch sie können Muster machen, ganz ohne Diffusion.
+        - text: Ähnliche Muster beweisen noch keinen Turing-Mechanismus.
+          right: true
+          why: Verschiedene Mechanismen können gleich aussehen.
+      left: Offen
+      right: Geklärt
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wie kann Ausbreitung ein Muster erzeugen, obwohl sie sonst alles verwischt?"
+    params:
+      keywords:
+        - - verstärk
+          - Aktivator
+          - Feuer
+          - wächst
+          - selbst
+        - - hemm
+          - Inhibitor
+          - Feuerwehr
+          - brems
+          - stopp
+        - - schneller
+          - weiter
+          - fern
+          - ringsum
+          - Tempo
+          - Reichweite
+      sample: Der Aktivator verstärkt sich an einer Stelle. Der Hemmstoff breitet sich schneller aus und bremst ringsum. So bleiben Flecken mit Abstand.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c7", "c8", "d4"]

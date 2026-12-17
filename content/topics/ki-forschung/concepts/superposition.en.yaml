@@ -1,0 +1,269 @@
+id: ai.research.superposition
+type: concept
+title: "More concepts than neurons"
+summary: "Discover with Lux how a network packs far too much into a small space."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      A tiny network has only **two** neurons. But it should keep track of **three** concepts: dog, car, pizza.
+  
+      Is that possible?
+    board:
+      widget: figure
+      params:
+        scene: net
+        layers:
+          - 3
+          - 2
+        labels:
+          - concepts
+          - neurons
+      interactive: true
+    choices:
+      - label: No, one neuron per concept.
+        reply: That is what people long thought. Let us see whether it can be tighter.
+      - label: Yes, with a trick.
+        reply: Let us look for it together!
+
+  - kind: talk
+    id: c2
+    goal: Separate two concepts cleanly
+    say: |-
+      Two neurons are two axes. A concept is an **arrow** in that space.
+  
+      Two concepts do not disturb each other if their arrows stand at a right angle.
+    task:
+      widget: graph
+      prompt: Place the “car” arrow at an exact right angle to “dog”.
+      params:
+        x:
+          - -4
+          - 4
+        y:
+          - -4
+          - 4
+        points:
+          - id: o
+            x: 0
+            y: 0
+            label: "0"
+            draggable: false
+          - id: hund
+            x: 2
+            y: 1
+            label: dog
+            draggable: false
+          - id: auto
+            x: 3
+            y: 3
+            label: car
+        segments:
+          - - o
+            - hund
+          - - o
+            - auto
+      check:
+        predicate: 2*state.points.auto.x + state.points.auto.y == 0 && abs(state.points.auto.x) >= 1
+      explanation: "For example (−1, 2): 2 · (−1) + 1 · 2 = 0."
+      hints:
+        - Swap the two numbers of “dog” and flip the sign of one.
+    nudges:
+      - Swap the two numbers of “dog” and flip the sign of one.
+    done: "No interference. But now the space is full: a third right angle does not fit."
+
+  - kind: talk
+    id: c3
+    goal: Three arrows on two axes
+    say: |-
+      The pizza has to get in too.
+  
+      Turn “car” and “pizza” so that all three arrows stay **far** away from each other.
+    task:
+      widget: graph
+      prompt: Make each angle larger than 110°.
+      params:
+        x:
+          - -4
+          - 4
+        y:
+          - -4
+          - 4
+        points:
+          - id: o
+            x: 0
+            y: 0
+            label: "0"
+            draggable: false
+          - id: hund
+            x: 0
+            y: 3
+            label: dog
+            draggable: false
+          - id: auto
+            x: 3
+            y: 1
+            label: car
+          - id: pizza
+            x: 1
+            y: -3
+            label: Pizza
+        segments:
+          - - o
+            - hund
+          - - o
+            - auto
+          - - o
+            - pizza
+      check:
+        predicate: abs(state.points.auto.x) + abs(state.points.auto.y) >= 2 && abs(state.points.pizza.x) + abs(state.points.pizza.y) >= 2 && state.points.auto.y < -0.342*sqrt(state.points.auto.x**2 + state.points.auto.y**2) && state.points.pizza.y < -0.342*sqrt(state.points.pizza.x**2 + state.points.pizza.y**2) && state.points.auto.x*state.points.pizza.x + state.points.auto.y*state.points.pizza.y < -0.342*sqrt(state.points.auto.x**2 + state.points.auto.y**2)*sqrt(state.points.pizza.x**2 + state.points.pizza.y**2)
+      explanation: For example car at (3, −2) and pizza at (−3, −2). That makes a star like on a car wheel.
+      hints:
+        - "Think of a three-pointed star: three equal angles."
+        - Car to the bottom right, pizza to the bottom left.
+    nudges:
+      - "Think of a three-pointed star: three equal angles."
+      - Car to the bottom right, pizza to the bottom left.
+    done: Three concepts fit in two neurons! We call this **superposition**.
+
+  - kind: talk
+    id: c4
+    goal: Cut away the interference
+    say: |-
+      It has a price. At 120° you read “dog” with strength 1 and “car” with −0.5, although there is only a dog.
+  
+      A ReLU turns negatives into 0.
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: dog
+            value: 1
+          - label: car
+            value: -0.5
+          - label: Pizza
+            value: -0.5
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How strong is “car” after the ReLU?
+      answer:
+        value: 0
+      explanation: −0.5 is negative, so the ReLU turns it into 0. The false alarm is gone.
+      hints:
+        - ReLU only lets positive values through.
+    nudges:
+      - ReLU only lets positive values through.
+    done: So a single concept comes out perfectly clean again.
+
+  - kind: talk
+    id: c5
+    goal: Find the condition
+    say: |-
+      Now dog **and** car are in the picture at the same time. They disturb each other: 1 − 0.5 = 0.5.
+  
+      So when does the trick work well?
+    ask:
+      keywords:
+        - - rare
+          - few
+          - not at the same time
+          - alone
+          - one at a time
+          - only one
+          - just one
+          - seldom
+          - separately
+          - not together
+      sample: When the concepts are rare and only a few of them are there at the same time.
+    nudges:
+      - "When was there no interference: with one or with two concepts in the picture?"
+      - How often do you see a dog, a car and a pizza all at once?
+    done: Exactly. Most concepts are absent from any given text. This is called **sparse**.
+
+  - kind: talk
+    id: c6
+    goal: Sense the space in many dimensions
+    say: |-
+      Real models do not have 2 axes but thousands.
+  
+      Guess: how many **almost** right-angled arrows fit into 1,000 axes?
+    choices:
+      - label: Exactly 1,000
+        reply: That is how many fit with **exact** right angles. But “almost” is enough.
+      - label: About 2,000
+        reply: Bolder! But in many dimensions there is far more room.
+      - label: Well over 20,000
+        correct: true
+        reply: Yes! With every new axis the number grows by a fixed factor.
+    nudges:
+      - In two dimensions 2 already became 3. How might that go on?
+    done: It can be proven. You will do it yourself in the next lesson.
+
+  - kind: talk
+    id: c7
+    goal: Make sense of a puzzling neuron
+    say: |-
+      Researchers look at one single neuron. It fires for: cat faces, car fronts and poems.
+  
+      What is going on?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🐱
+            label: cats
+          - icon: 🚗
+            label: cars
+          - icon: 📜
+            label: poems
+        sep: +
+      interactive: true
+    choices:
+      - label: The neuron is broken.
+        reply: Then the network would make mistakes. But it works well.
+      - label: Several concepts share it.
+        correct: true
+        reply: Yes. Their arrows all lean a little into this axis.
+      - label: The three things are similar.
+        reply: Hardly, to us. Think of our three arrows on two axes.
+    nudges:
+      - What did our arrows show on the axis of one single neuron?
+    done: That is why you cannot understand a network by looking at it neuron by neuron.
+
+  - kind: talk
+    id: c8
+    goal: Superposition in your own words
+    say: "Finally, explain it to me: how can a network store more concepts than it has neurons?"
+    ask:
+      keywords:
+        - - direction
+          - arrow
+          - angle
+          - vector
+          - overlap
+          - share
+          - several neurons
+        - - rare
+          - same time
+          - few
+          - almost right
+          - hardly disturb
+          - little interference
+          - nearly perpendicular
+          - sparse
+          - disturb
+      sample: Each concept is a direction, not a single neuron. The directions are almost at right angles and hardly disturb each other, because few concepts are present at the same time.
+    nudges:
+      - "What was a concept in our picture: a dot, a neuron or an arrow?"
+      - And why is a small error not a problem?
+    done: You have just understood one of the most exciting ideas of recent years.

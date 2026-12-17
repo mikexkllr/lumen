@@ -1,0 +1,260 @@
+id: cs.theory.interference
+type: concept
+title: "The coin with a minus"
+summary: "Discover with Lux what a quantum computer really does differently."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      You flip a coin and keep it covered. Then you flip it again. Sure: fifty-fifty.
+  
+      Now the same with a **quantum coin**. What do you expect after the second flip?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🪙
+            label: "start: 0"
+          - icon: 🌀
+            label: flip 1
+          - icon: 🌀
+            label: flip 2
+          - icon: ❓
+      interactive: true
+    choices:
+      - label: Fifty-fifty again
+        reply: That is what common sense says. We will try it in a moment.
+      - label: Somehow different
+        reply: A hunch! But different in what way? Let us look.
+      - label: No idea
+        reply: Honest. Physicists felt just the same a hundred years ago.
+
+  - kind: talk
+    id: c2
+    goal: "Meet H: certain turns into fifty-fifty"
+    say: |-
+      The gate **H** is our flip. The bars show how much sits in 0 and in 1.
+  
+      Flip once.
+    task:
+      widget: qubit
+      prompt: Make two bars of equal height.
+      params:
+        qubits: 1
+        gates:
+          - H
+        target:
+          - H 0
+        maxGates: 3
+      explanation: One H spreads the 0 evenly over 0 and 1.
+      hints:
+        - "You have only one button: H."
+        - A single H is enough.
+    nudges:
+      - "You have only one button: H."
+      - A single H is enough.
+    done: Fifty-fifty, just like a real coin. So far everything is normal.
+
+  - kind: talk
+    id: c3
+    goal: "The surprise: H twice leads back to 0 for certain"
+    say: Now the coin has already been flipped once. Flip it **again** and watch closely.
+    task:
+      widget: qubit
+      prompt: Flip a second time.
+      params:
+        qubits: 1
+        gates:
+          - H
+        start:
+          - H 0
+        target:
+          - H 0
+          - H 0
+        maxGates: 3
+      explanation: H followed by H cancels out.
+      hints:
+        - H once more, nothing else.
+        - Watch what happens to the bar on the right.
+    nudges:
+      - H once more, nothing else.
+      - Watch what happens to the bar on the right.
+    done: Certainly 0! The randomness has **vanished**. No ordinary coin can do that.
+
+  - kind: talk
+    id: c4
+    goal: Understand cancellation
+    say: |-
+      How does that work? Every path to a result carries a number, and it may even be **negative**.
+  
+      Two paths lead to 1: + ½ and − ½. How much is left?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: s
+            label: start 0
+            x: 5
+            y: 50
+          - id: a
+            label: via 0
+            x: 48
+            y: 10
+          - id: b
+            label: via 1
+            x: 48
+            y: 90
+          - id: e
+            label: end 1
+            x: 93
+            y: 50
+            tone: accent
+        edges:
+          - from: s
+            to: a
+          - from: s
+            to: b
+          - from: a
+            to: e
+            label: + ½
+          - from: b
+            to: e
+            label: − ½
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How much is left for the 1?
+      answer:
+        value: 0
+      explanation: "½ − ½ = 0: the paths cancel out."
+      hints:
+        - Add up both paths.
+        - Half a step forwards, half a step back.
+    nudges:
+      - Add up both paths.
+      - Half a step forwards, half a step back.
+    done: Nothing! To the 0 lead + ½ and + ½, together 1. This is called **interference**, like waves in water.
+
+  - kind: talk
+    id: c5
+    goal: Steer the result with the sign
+    say: |-
+      The gate **Z** only flips the sign of the 1. It does not change the chances.
+  
+      The coin has been flipped once. Make sure that in the end **1 comes for certain**.
+    task:
+      widget: qubit
+      prompt: Bring everything into the 1.
+      params:
+        qubits: 1
+        gates:
+          - H
+          - Z
+        start:
+          - H 0
+        target:
+          - X 0
+        maxGates: 5
+      explanation: "First Z, then H: now the paths to the 0 cancel out."
+      hints:
+        - H alone brought everything to the 0. What can you do before that?
+        - Flip the sign first.
+    nudges:
+      - H alone brought everything to the 0. What can you do before that?
+      - Flip the sign first.
+    done: One tiny minus, and certain 0 turns into certain 1.
+
+  - kind: talk
+    id: c6
+    goal: "In own words: the sign decides which paths cancel"
+    say: |-
+      Strange: after the Z it was still fifty-fifty. If you had measured, you would have noticed **nothing**.
+  
+      Why did something else still come out in the end?
+    ask:
+      keywords:
+        - - sign
+          - minus
+          - negative
+          - cancel
+          - each other
+          - out
+          - interfer
+          - add up
+          - path
+          - phase
+          - destroy
+      sample: The sign has changed. So at the next H different paths cancel out.
+    nudges:
+      - What did the Z change although the bars stayed equally high?
+      - And what happens to + ½ and − ½ at the next H?
+    done: Exactly. The sign is invisible until another gate brings the paths **together**.
+
+  - kind: talk
+    id: c7
+    goal: See the classical effort
+    say: |-
+      A box knows two secret bits, f(0) and f(1). You only want to know: equal or different?
+  
+      How often do you normally have to look inside?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        sep: ≟
+        items:
+          - icon: 📦
+            label: f(0)
+          - icon: 📦
+            label: f(1)
+      interactive: true
+    choices:
+      - label: Once
+        reply: You see f(0) = 1. Does that tell you anything about f(1)?
+      - label: Twice
+        correct: true
+        reply: Yes. With one look you only know one of the bits.
+    nudges:
+      - How can you compare if you only know one of them?
+    done: The quantum coin does it with **one** look. Watch.
+
+  - kind: talk
+    id: c8
+    goal: Think Deutsch’s method through to the end
+    say: |-
+      The box flips the sign at x if f(x) = 1. Suppose f(0) = 0 and f(1) = 1, so they are **different**.
+  
+      We apply H, then the box, then H again. What do you measure?
+    board:
+      widget: qubit
+      params:
+        qubits: 1
+        gates:
+          - H
+          - Z
+        target:
+          - X 0
+        maxGates: 6
+      interactive: true
+    choices:
+      - label: Certainly 0
+        reply: That would be so without a minus. But here the box flips the 1, just like Z.
+      - label: Certainly 1
+        correct: true
+        reply: Yes. Here the box acts like Z. With equal bits, 0 would come for certain.
+      - label: Fifty-fifty
+        reply: The second H removes the randomness. Try it on the board.
+    nudges:
+      - "Replay it: H, Z, H."
+    done: "One look instead of two! David Deutsch had this idea in 1985. So quantum computers do not simply try everything at once: what is wrong has to **cancel out**."

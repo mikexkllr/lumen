@@ -1,0 +1,326 @@
+id: ai.vision.edges
+type: concept
+title: "Warum schaut KI auf Kanten?"
+summary: "Entdecke mit Lux, was an einem Bild wirklich zählt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Mit den Augen einer Maschine schauen
+    say: |-
+      So sieht ein Computer ein Bild: nur Zahlen. 9 ist hell, 1 ist dunkel.
+  
+      Erkennst du etwas?
+    board:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - 9
+            - 9
+            - 9
+            - 8
+            - 9
+            - 9
+            - 9
+          - - 9
+            - 9
+            - 2
+            - 1
+            - 2
+            - 9
+            - 9
+          - - 9
+            - 2
+            - 1
+            - 2
+            - 1
+            - 2
+            - 9
+          - - 9
+            - 1
+            - 2
+            - 1
+            - 2
+            - 1
+            - 9
+          - - 9
+            - 2
+            - 1
+            - 2
+            - 1
+            - 2
+            - 9
+          - - 9
+            - 9
+            - 9
+            - 9
+            - 8
+            - 9
+            - 9
+      interactive: true
+    choices:
+      - label: Ja, da ist ein dunkler Fleck.
+        reply: Gut gesehen! Aber wie findet eine Maschine seinen Rand?
+      - label: Nein, nur Zahlensalat.
+        reply: So geht es der Maschine auch. Suchen wir gemeinsam einen Trick.
+
+  - kind: talk
+    id: c2
+    goal: Den größten Sprung finden
+    say: |-
+      Nimm nur eine Zeile. Vergleich jede Zahl mit ihrer rechten Nachbarin.
+  
+      Wo tut sich etwas?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 9
+          - 9
+          - 9
+          - 2
+          - 2
+          - 2
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Wie groß ist der größte Unterschied zwischen zwei Nachbarn?
+      answer:
+        value: 7
+      explanation: Fast überall ist der Unterschied 0. Nur zwischen 9 und 2 ist er 7.
+      hints:
+        - 9 und 9 sind gleich. Der Unterschied ist 0. Geh weiter nach rechts.
+        - Zieh 2 von 9 ab.
+    nudges:
+      - 9 und 9 sind gleich. Der Unterschied ist 0. Geh weiter nach rechts.
+      - Zieh 2 von 9 ab.
+    done: So ein Sprung heißt **Kante**. Überall sonst steht nur 0.
+
+  - kind: talk
+    id: c3
+    goal: Ein verstecktes Bild freilegen
+    say: |-
+      Bei einem neuen Bild habe ich für jedes Pixel ausgerechnet, wie stark sich dort die Helligkeit ändert.
+  
+      Färbe alle starken Stellen.
+    task:
+      widget: pixels
+      prompt: Tippe alle Felder an, die größer als 5 sind.
+      params:
+        cells:
+          - .......
+          - .......
+          - .......
+          - .......
+          - .......
+          - .......
+        labels:
+          - - 0
+            - 1
+            - 0
+            - 8
+            - 0
+            - 0
+            - 1
+          - - 0
+            - 0
+            - 7
+            - 1
+            - 7
+            - 0
+            - 0
+          - - 1
+            - 8
+            - 0
+            - 0
+            - 1
+            - 8
+            - 0
+          - - 0
+            - 7
+            - 1
+            - 0
+            - 0
+            - 7
+            - 0
+          - - 0
+            - 7
+            - 0
+            - 1
+            - 0
+            - 8
+            - 1
+          - - 0
+            - 8
+            - 7
+            - 7
+            - 8
+            - 7
+            - 0
+      answer:
+        pattern:
+          - ...#...
+          - ..#.#..
+          - .#...#.
+          - .#...#.
+          - .#...#.
+          - .#####.
+      explanation: Aus 42 Zahlen bleiben 14 übrig, und die zeigen ein Haus.
+      hints:
+        - Geh Zeile für Zeile vor. Jede 7 und jede 8 zählt.
+        - In der untersten Zeile sind es fünf Felder nebeneinander.
+    nudges:
+      - Geh Zeile für Zeile vor. Jede 7 und jede 8 zählt.
+      - In der untersten Zeile sind es fünf Felder nebeneinander.
+    done: Ein Haus! Nur der **Umriss** ist übrig, und er genügt dir völlig.
+
+  - kind: talk
+    id: c4
+    goal: Finden, was das Licht nicht ändert
+    say: |-
+      Jetzt geht die Sonne auf. Alles im Bild wird heller.
+  
+      Schieb den Regler. Was bleibt gleich?
+    board:
+      widget: slider
+      params:
+        expr: l + 3/(1 + exp(-6*(x - 4)))
+        sliders:
+          - id: l
+            label: Licht
+            min: 0.5
+            max: 4.5
+            step: 0.5
+            initial: 0.5
+        x:
+          - 0
+          - 8
+        y:
+          - 0
+          - 8
+      alt: Helligkeit entlang einer Zeile mit einer Stufe in der Mitte
+      interactive: true
+    watch:
+      - when: l >= 2.5
+        say: Alle Werte sind gestiegen. Und die Stufe?
+    choices:
+      - label: Die Höhe der Stufe
+        correct: true
+        reply: Ja! Links und rechts kommt gleich viel Licht dazu.
+      - label: Die Helligkeit links
+        reply: Schau auf den linken Rand, während du schiebst.
+      - label: Gar nichts
+        reply: Miss einmal nur den Abstand zwischen unten und oben.
+    nudges:
+      - Vergleiche den flachen Teil links mit dem flachen Teil rechts.
+
+  - kind: talk
+    id: c5
+    goal: Den Vorteil der Kanten erklären
+    say: |-
+      Morgens, mittags, abends: Deine Tasse hat immer andere Pixelwerte.
+  
+      Warum sind Kanten für die Maschine also praktischer als die Helligkeit selbst?
+    ask:
+      keywords:
+        - - Licht
+          - hell
+          - dunkel
+          - Beleuchtung
+          - Sonne
+          - Tageszeit
+        - - gleich
+          - bleib
+          - nicht änder
+          - ändern sich nicht
+          - Umriss
+          - Form
+          - Rand
+          - Stufe
+      sample: Das Licht ändert alle Werte, aber die Form der Kanten bleibt gleich.
+    nudges:
+      - Was hat der Regler verändert, und was nicht?
+      - "Beginne so: Auch wenn das Licht wechselt, …"
+    done: Kanten verraten die **Form**, egal wie hell es ist.
+
+  - kind: talk
+    id: c6
+    goal: Eine Überraschung über gelernte Filter
+    say: |-
+      In der ersten Schicht eines Bilderkenners sitzen lauter kleine Kantensucher.
+  
+      Was glaubst du: Wer hat sie dort eingebaut?
+    board:
+      widget: figure
+      params:
+        scene: net
+        layers:
+          - 5
+          - 4
+          - 2
+        labels:
+          - Pixel
+          - Kanten
+          - Katze?
+        marked:
+          - - 1
+            - 0
+          - - 1
+            - 1
+          - - 1
+            - 2
+          - - 1
+            - 3
+      interactive: true
+    choices:
+      - label: Ein Mensch hat sie programmiert.
+        reply: Früher war das so. Heute gibt man dem Netz nur Fotos und die richtige Antwort.
+      - label: Niemand. Das Netz hat sie gelernt.
+        correct: true
+        reply: Ja! Beim Üben mit vielen Fotos entstehen sie fast von selbst.
+    nudges:
+      - Beim Training ändert das Netz seine Gewichte selbst.
+    done: Auch im Gehirn von Katzen gibt es Zellen, die auf Kanten antworten. Hubel und Wiesel fanden sie 1959.
+
+  - kind: talk
+    id: c7
+    goal: Grenzen der Kantensuche erkennen
+    say: |-
+      Kanten sind stark, aber nicht unfehlbar.
+  
+      Wo helfen sie, und wo führen sie in die Irre?
+    task:
+      widget: buckets
+      prompt: Sortiere die Szenen.
+      params:
+        buckets:
+          - id: b1
+            label: Kanten helfen
+          - id: b2
+            label: Kanten täuschen
+        items:
+          - label: Dunkle Tasse vor heller Wand
+            bucket: b1
+          - label: Scharfer Schatten auf der Straße
+            bucket: b2
+          - label: Weißer Hase im Schnee
+            bucket: b2
+          - label: Vogel am klaren Himmel
+            bucket: b1
+          - label: Streifen auf einem Hemd
+            bucket: b2
+      explanation: Ein Schatten hat eine Kante, aber keinen Gegenstand. Der Hase im Schnee ist ein Gegenstand fast ohne Kante.
+      hints:
+        - Liegt an jeder Kante wirklich ein Gegenstand?
+        - Und hat jeder Gegenstand eine deutliche Kante?
+    nudges:
+      - Liegt an jeder Kante wirklich ein Gegenstand?
+      - Und hat jeder Gegenstand eine deutliche Kante?
+    done: Darum bauen spätere Schichten aus Kanten erst Formen und dann ganze Dinge.

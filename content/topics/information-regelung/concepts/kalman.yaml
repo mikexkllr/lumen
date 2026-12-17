@@ -1,0 +1,519 @@
+id: ee.information.kalman
+type: concept
+title: "Der Kalman-Filter und seine Grenzen"
+summary: "Vorhersagen, messen, korrigieren: der optimale Schätzer und was er nicht verspricht."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Der Kalman-Filter
+    body: "Handy, Flugzeug, Saugroboter: In allen läuft derselbe kleine Kreis, oft hundertmal pro Sekunde. Deck die drei Schritte auf."
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: cycle
+        cards:
+          - icon: 🔮
+            front: Vorhersagen
+            back: Wo müsste ich jetzt sein? Dabei wächst die Unsicherheit.
+          - icon: 📡
+            front: Messen
+            back: Was sagt der Sensor? Auch er rauscht.
+          - icon: 🎯
+            front: Korrigieren
+            back: Ein Stück auf die Messung zugehen. Die Unsicherheit sinkt.
+
+  - kind: problem
+    id: c1
+    widget: order
+    prompt: Ein Takt des Filters. Bring die Schritte in Ordnung.
+    params:
+      items:
+        - label: Aus der alten Schätzung den neuen Ort vorhersagen
+        - label: Den Sensor ablesen
+        - label: Überraschung = Messung minus Vorhersage
+        - label: Die Vorhersage um K · Überraschung verschieben
+    hints:
+      - Vorhersagen kann man ohne Sensor.
+      - "Die Überraschung braucht beides: Messung und Vorhersage."
+    explanation: "Die Überraschung heißt **Innovation**: Nur sie bringt Neues."
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Vorhergesagt waren 10 m, der Sensor meldet 18 m. Wie groß ist die Innovation?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 8
+        max: 20
+        step: 2
+        unit: m
+        marks:
+          - at: 10
+            label: Vorhersage
+            tone: a
+          - at: 18
+            label: Messung
+            tone: b
+    params:
+      unit: m
+    answer:
+      value: 8
+    hints:
+      - Messung minus Vorhersage.
+      - 18 − 10.
+    explanation: 8 Meter Überraschung. Wie viel davon übernimmst du?
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: "P ist deine Unsicherheit, R das Rauschen des Sensors. Der Anteil ist K = P : (P + R). P = {{p}}, R = {{r}}: Wie groß ist K?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: "{{p}}"
+                text: P
+                tone: a
+              - size: "{{r}}"
+                text: R
+                tone: b
+            total: P + R
+    answer:
+      value: "{{k}}"
+      tolerance: 0.001
+    hints:
+      - Addiere erst P und R.
+      - Dann P durch die Summe.
+    explanation: P und R sind Varianzen, also mittlere Fehlerquadrate. K liegt immer zwischen 0 und 1.
+    variants:
+      params:
+        k: choice[0.2,0.25,0.5,0.75,0.8]
+        s: choice[20,40]
+      derive:
+        p: k * s
+        r: s - k * s
+      defaults:
+        k: 0.25
+        s: 20
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Vorhersage 10 m, Innovation 8 m, K = 0,25. Wo liegt die neue Schätzung?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 8
+        max: 20
+        step: 2
+        unit: m
+        marks:
+          - at: 10
+            label: Vorhersage
+            tone: a
+          - at: 18
+            label: Messung
+            tone: b
+    params:
+      unit: m
+    answer:
+      value: 12
+    hints:
+      - Ein Viertel von 8.
+      - 10 + 0,25 · 8.
+    explanation: Der Filter geht nur ein Viertel des Weges auf die Messung zu.
+
+  - kind: problem
+    id: c5
+    widget: slider
+    prompt: "Die Kurve zeigt K = p : (p + R). Stell p so ein, dass bei R = 3 genau K = 0,25 herauskommt."
+    params:
+      expr: p/(p+x)
+      x:
+        - 0
+        - 10
+      y:
+        - 0
+        - 1
+      sliders:
+        - id: p
+          label: eigene Unsicherheit p
+          min: 0.5
+          max: 6
+          step: 0.5
+          initial: 4
+      markers:
+        - x: 3
+          y: 0.25
+    answer:
+      values:
+        p: 1
+    hints:
+      - "K = ¼ heißt: p ist ein Viertel der Summe."
+      - "p : (p + 3) = 1 : 4."
+    explanation: Wer selbst sicher ist (kleines p), hört wenig auf den Sensor.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Nach der Korrektur ist die Unsicherheit (1 − K) · P. Vorher war P = 4, K = 0,25. Wie groß ist sie jetzt?
+    answer:
+      value: 3
+    hints:
+      - 1 − 0,25 = 0,75.
+      - 0,75 · 4.
+    explanation: Jede Messung macht dich sicherer, auch eine schlechte.
+
+  - kind: explain
+    id: c7
+    title: Das Zickzack der Unsicherheit
+    body: |-
+      Die Unsicherheit P läuft im Zickzack. Beim Vorhersagen kommt Q dazu, beim Messen schrumpft sie.
+  
+      Nach einer Weile pendelt sie sich ein. Dann ist auch K fest.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 5
+        y:
+          - 0
+          - 6
+        xLabel: Takt
+        yLabel: P
+        numbers: true
+        lines:
+          - from:
+              - 0
+              - 5
+            to:
+              - 0
+              - 1.43
+            tone: b
+          - from:
+              - 0
+              - 1.43
+            to:
+              - 1
+              - 2.43
+            tone: a
+          - from:
+              - 1
+              - 2.43
+            to:
+              - 1
+              - 1.1
+            tone: b
+          - from:
+              - 1
+              - 1.1
+            to:
+              - 2
+              - 2.1
+            tone: a
+          - from:
+              - 2
+              - 2.1
+            to:
+              - 2
+              - 1.02
+            tone: b
+          - from:
+              - 2
+              - 1.02
+            to:
+              - 3
+              - 2.02
+            tone: a
+          - from:
+              - 3
+              - 2.02
+            to:
+              - 3
+              - 1.01
+            tone: b
+          - from:
+              - 3
+              - 1.01
+            to:
+              - 4
+              - 2.01
+            tone: a
+          - from:
+              - 4
+              - 2.01
+            to:
+              - 4
+              - 1
+            tone: b
+          - from:
+              - 4
+              - 1
+            to:
+              - 5
+              - 2
+            tone: a
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Rauscht der Sensor stark, wird K klein.
+          right: true
+          why: R steht unter dem Bruchstrich.
+        - text: Ist dein Modell schlecht (großes Q), folgt der Filter den Messungen stärker.
+          right: true
+          why: P wächst, also wächst K.
+        - text: K hängt davon ab, was der Sensor gerade anzeigt.
+          right: false
+          why: Im linearen Filter kann man alle K vorher ausrechnen.
+        - text: Fällt der Sensor aus, läuft der Filter trotzdem weiter.
+          right: true
+          why: Er sagt nur noch vorher, und P wächst.
+    explanation: "Q und R sind die zwei Drehknöpfe: Wie sehr glaubst du deinem Modell, wie sehr dem Sensor?"
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Eingependelt: Nach jeder Korrektur ist P = 1. Dann kommt Q = 1 dazu. Der Sensor hat R = 2. Wie groß ist K?"
+    answer:
+      value: 0.5
+    hints:
+      - Vor der Messung ist P = 1 + 1.
+      - "2 : (2 + 2)."
+    explanation: "Probe: (1 − 0,5) · 2 = 1. Der Kreis schließt sich, und K bleibt 0,5."
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Die Innovationen liegen seit Minuten alle über null. Was heißt das?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - -3
+          - 3
+        xLabel: Zeit
+        yLabel: Innovation
+        points:
+          - x: 0.7
+            y: 1.1
+          - x: 1.5
+            y: 1.9
+          - x: 2.4
+            y: 0.7
+          - x: 3.2
+            y: 1.4
+          - x: 4.1
+            y: 2.1
+          - x: 5
+            y: 1.2
+          - x: 5.8
+            y: 0.6
+          - x: 6.7
+            y: 1.7
+          - x: 7.5
+            y: 1.3
+          - x: 8.4
+            y: 2
+          - x: 9.3
+            y: 1
+    params:
+      options:
+        - label: Das Modell ist falsch oder der Sensor hat einen festen Fehler.
+          correct: true
+          feedback: Genau. Gute Innovationen springen zufällig um null.
+        - label: Der Filter arbeitet perfekt.
+          feedback: Dann sollte er im Schnitt gleich oft zu hoch und zu tief liegen.
+        - label: Das Rauschen ist gerade stark.
+          feedback: Rauschen hätte Werte auf beiden Seiten.
+    hints:
+      - Wie sähe reiner Zufall aus?
+      - Eine vorhersehbare Überraschung ist keine.
+    explanation: Im optimalen Filter sind die Innovationen **weißes Rauschen**. Ein Muster darin ist verschenkte Information.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Bei mehreren Größen werden P, Q und R zu [[Matrizen]]. Dann schätzt der Filter auch Größen, die kein Sensor [[misst]], zum Beispiel das Tempo.
+      distractors:
+        - Wellen
+        - sendet
+    explanation: Das klappt, wenn das System beobachtbar ist. Ort und Tempo hängen im Modell zusammen, darum verrät das eine das andere.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: match
+    prompt: Regeln und Schätzen sind Spiegelbilder. Was gehört zusammen?
+    params:
+      pairs:
+        - left: steuerbar
+          right: beobachtbar
+        - left: wo der Eingriff wirkt (B)
+          right: was der Sensor sieht (C)
+        - left: Kosten des Eingriffs
+          right: Rauschen des Sensors
+        - left: rechnet rückwärts in der Zeit
+          right: rechnet vorwärts in der Zeit
+      leftTitle: optimal regeln
+      rightTitle: optimal schätzen
+    hints:
+      - Lenken und Sehen sind Gegenstücke.
+      - "Teurer Eingriff: wenig tun. Schlechter Sensor: wenig …"
+    explanation: "Das ist Kalmans **Dualität**: Beide lösen dieselbe Riccati-Gleichung, nur mit vertauschten Rollen und transponiertem A."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Warum ist der Filter optimal? Ordne den Beweis für gaußsches Rauschen.
+    params:
+      items:
+        - label: Vorhersage und Messung sind zusammen gaußverteilt.
+        - label: Dann ist auch der Zustand bei bekannter Messung gaußverteilt.
+        - label: Sein Mittelwert ist Vorhersage plus K mal Innovation.
+        - label: Dieser Mittelwert hat das kleinste mittlere Fehlerquadrat.
+        - label: "Im nächsten Takt ist wieder alles gaußverteilt: von vorn."
+    hints:
+      - Zuerst die gemeinsame Verteilung.
+      - Der letzte Schritt schließt den Kreis.
+    explanation: "Lineare Systeme halten Glockenkurven in Form. Darum reichen zwei Zahlen pro Takt: Mittelwert und Varianz."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: choice
+    prompt: Das Rauschen ist **nicht** gaußsch, aber unkorreliert und mit bekannter Varianz. Was gilt noch?
+    params:
+      options:
+        - label: Er ist der beste lineare Schätzer.
+          correct: true
+          feedback: Richtig. Nur ein nichtlinearer könnte ihn noch schlagen.
+        - label: Er ist immer noch der beste von allen.
+          feedback: Das gilt nur bei Glockenkurven. Bei groben Ausreißern gibt es Besseres.
+        - label: Er ist wertlos.
+          feedback: Nein, Mittelwert und Varianz stimmen weiterhin.
+    hints:
+      - Seine Formel ist linear in den Messwerten.
+    explanation: "Linear und Gauß: der beste überhaupt. Nur linear: der beste unter den linearen."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: Das Separationsprinzip. Fülle die Lücken.
+    params:
+      text: Schätze den Zustand mit dem [[Kalman-Filter]]. Regle dann so, als wäre die Schätzung [[wahr]]. Zusammen ist das optimal.
+      distractors:
+        - Tiefpass
+        - zufällig
+    explanation: "Du darfst Regler und Filter getrennt entwerfen. Das gilt für lineare Systeme, gaußsches Rauschen und quadratische Kosten: kurz **LQG**."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: LQR mit vollem Zustand garantiert 60° Reserve. Wie viel garantiert LQG, also Filter plus Regler?
+    params:
+      options:
+        - label: Gar nichts
+          correct: true
+          feedback: So ist es. John Doyle zeigte das 1978 mit einem kleinen Gegenbeispiel.
+        - label: Auch 60°
+          feedback: Das dachte man lange. Aber der Filter vertraut seinem Modell blind.
+        - label: 30°, also die Hälfte
+          feedback: Eine feste Untergrenze gibt es überhaupt nicht.
+    hints:
+      - Optimal für das Modell heißt nicht robust gegen Modellfehler.
+    explanation: Beide Teile sind optimal, das Ganze kann trotzdem fast instabil sein. Daraus entstand die robuste Regelung (H∞).
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Hier treffen sich beide Hälften des Kurses: Ein instabiles System vergrößert jeden Fehler pro Takt um den Faktor 8. Der Regler bekommt seine Messwerte über einen Kanal. Wie viele Bits pro Takt braucht er mehr als?"
+    params:
+      unit: Bit
+    answer:
+      value: 3
+    hints:
+      - Jedes Bit halbiert die Unsicherheit.
+      - log₂ 8.
+    explanation: "Das ist das **Datenraten-Theorem**: Die Bitrate muss größer sein als die Summe von log₂|λ| über alle instabilen Eigenwerte λ."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was ist bekannt, was ist offen?
+    params:
+      cards:
+        - text: Sehen zwei Regler Verschiedenes, können nichtlineare Gesetze die besten linearen schlagen.
+          right: true
+          why: Das zeigte Witsenhausen 1968 mit nur zwei Schritten.
+        - text: Das genaue Optimum von Witsenhausens Beispiel ist bekannt.
+          right: false
+          why: Man kennt gute Näherungen, aber keinen Beweis für das Optimum.
+        - text: Der erweiterte Kalman-Filter ist auch nichtlinear nachweislich optimal.
+          right: false
+          why: Er legt nur Tangenten an und kann sogar davonlaufen.
+        - text: Partikelfilter können auch Verteilungen mit mehreren Gipfeln verfolgen.
+          right: true
+          why: "Der Preis: In vielen Dimensionen braucht man riesige Schwärme."
+    explanation: Wer was wann weiß, ist die schwerste Frage der Regelung. Schwärme, Stromnetze und Fahrzeugkolonnen brauchen Antworten.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wie entscheidet ein Kalman-Filter, wie stark er auf eine Messung hört?"
+    params:
+      keywords:
+        - - unsicher
+          - eigene
+          - vorhersage
+          - modell
+          - schätzung
+          - vergleich
+        - - rausch
+          - sensor
+          - messung genau
+          - messfehler
+          - genauigkeit
+          - ungenau
+      min: 2
+      sample: Er vergleicht seine eigene Unsicherheit mit dem Rauschen des Sensors. Ist er selbst unsicher und der Sensor gut, hört er stark auf ihn.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c4", "c9"]

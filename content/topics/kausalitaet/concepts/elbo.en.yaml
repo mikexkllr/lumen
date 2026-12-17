@@ -1,0 +1,415 @@
+id: stats.causal.elbo
+type: concept
+title: "The tailor and the curve"
+summary: "Variational inference: replacing an impossible distribution with a simple one."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Not quite, but a good fit
+    body: |-
+      A tailor has only **one** pattern: the bell. He may move it and stretch it.
+  
+      The customer has an odd shape. The suit never fits perfectly, but **as well as possible**. This is how modern AI computes with uncertainty.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        fns:
+          - expr: 8*exp(-(x-3)**2/2.5)+3*exp(-(x-5.5)**2/4)
+            label: customer
+          - expr: 8*exp(-(x-3.6)**2/5)
+            label: suit
+            dashed: true
+            tone: accent
+
+  - kind: problem
+    id: c1
+    widget: curve
+    prompt: "Be the tailor: fit the bell as well as you can to the lopsided points."
+    params:
+      expr: a*exp(-(x - m)^2/(2*s^2))
+      params:
+        - id: a
+          min: 2
+          max: 10
+          step: 0.5
+          initial: 4
+        - id: m
+          min: 0
+          max: 8
+          step: 0.5
+          initial: 6
+        - id: s
+          min: 0.5
+          max: 3
+          step: 0.25
+          initial: 0.5
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 10
+      stars:
+        - x: 1
+          y: 1.5
+        - x: 2
+          y: 4.5
+        - x: 3
+          y: 7.8
+        - x: 4
+          y: 7.4
+        - x: 5
+          y: 5.2
+        - x: 7
+          y: 1
+      tolerance: 0.7
+    hints:
+      - Find the centre m first, then the height a.
+      - The highest points lie between 3 and 4.
+    explanation: “Compute a distribution” becomes “set three controls”. This is called **variational inference**.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Why is the original so hard? Two causes explain the data with 0.3 and 0.1. Divide 0.3 by the **sum**.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 3
+                text: "0.3"
+              - size: 1
+                text: "0.1"
+                tone: muted
+    answer:
+      value: 0.75
+    hints:
+      - 0.3 ÷ 0.4
+    explanation: 0.75. With two causes the sum is easy. With a thousand switches it would have 2¹⁰⁰⁰ terms. This sum is called the **evidence** p(x).
+
+  - kind: problem
+    id: c3
+    widget: choice
+    prompt: MCMC wanders around and collects samples. What does the tailor do instead?
+    params:
+      options:
+        - label: He solves an optimisation problem.
+          correct: true
+        - label: He just wanders faster.
+          feedback: He does not draw from the original at all. What is he turning?
+        - label: He computes the evidence exactly.
+          feedback: That is precisely what he wants to avoid.
+    hints:
+      - He adjusts controls until the fit is best.
+    explanation: Optimising is much faster, but some **error** remains. MCMC is slow, but exact in the long run.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: How do you measure “fits badly”? With the **KL divergence**. The target is 75% to 25%. x is your share. Find the valley!
+    params:
+      mode: valley
+      min: 0.05
+      max: 0.95
+      tries: 6
+      tolerance: 0.05
+      expr: x*ln(x/0.75) + (1 - x)*ln((1 - x)/0.25)
+    hints:
+      - With a perfect fit the distance is 0.
+      - Which share would be exactly right?
+    explanation: The valley is at 0.75 with depth 0. KL is **never negative** and is zero only for a perfect fit.
+
+  - kind: explain
+    id: c5
+    body: |-
+      The problem: to measure KL you would need the original. We do not know it.
+  
+      The trick: the unknown evidence is a **fixed** length. It splits into a part we can compute, the **ELBO**, and the rest, KL.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - total: log p(x)
+            parts:
+              - size: 7
+                text: ELBO
+              - size: 3
+                text: KL
+                tone: muted
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: We have log p(x) = ELBO + KL. Let log p(x) = −3 and KL = 0.5. How large is the ELBO?
+    answer:
+      value: -3.5
+    hints:
+      - Subtract 0.5 from −3.
+    explanation: "−3 − 0.5 = −3.5. The ELBO never lies **above** the evidence. Hence the name: evidence lower bound."
+
+  - kind: problem
+    id: c7
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: The evidence is [[fixed]]. If the ELBO grows, the KL divergence must [[shrink]]. So it is enough to [[maximise]] the ELBO.
+      distractors:
+        - grow
+        - minimise
+        - unknown
+    explanation: This is how you adapt to an original you have **never seen**.
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: This is how the tailor’s shop works.
+    params:
+      items:
+        - label: Choose a simple family, such as bells.
+        - label: Start with any bell.
+        - label: Compute the slope of the ELBO.
+        - label: Turn the controls a little uphill.
+        - label: Stop when the ELBO hardly grows any more.
+    hints:
+      - Before turning you need to know which way.
+    explanation: This is **gradient ascent**, the same principle as in training neural networks.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: The original has two peaks, the tailor only **one** bell. What does minimising KL(q ‖ p) usually give?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        fns:
+          - expr: 7*exp(-(x-2.5)**2/0.8)+7*exp(-(x-7.5)**2/0.8)
+    params:
+      options:
+        - label: The bell sits on one of the two peaks.
+          correct: true
+        - label: One wide bell over both
+          feedback: It would also lie over the empty valley. There KL(q ‖ p) punishes especially hard.
+        - label: A narrow bell in the valley
+          feedback: How likely is the original there?
+    hints:
+      - Where q is large, p must not be almost zero.
+    explanation: This is called **mode seeking**. The second peak is missing, and nothing in the ELBO warns you.
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: Given enough time it always becomes exact.
+          right: false
+          why: Only if the original belongs to the family.
+        - text: KL(q ‖ p) and KL(p ‖ q) are equal.
+          right: false
+          why: KL is not a true distance. The direction matters.
+        - text: Variational inference replaces integration with optimisation.
+          right: true
+        - text: You can compute the ELBO without knowing p(x).
+          right: true
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Derive the decomposition.
+    params:
+      items:
+        - label: $\log p(x)=E_q[\log p(x)]$
+        - label: $=E_q\left[\log\frac{p(x,z)}{p(z\mid x)}\right]$
+        - label: $=E_q\left[\log\frac{p(x,z)}{q(z)}+\log\frac{q(z)}{p(z\mid x)}\right]$
+        - label: $=\text{ELBO}+\text{KL}(q\,\Vert\,p(z\mid x))$
+        - label: $\ge\text{ELBO}$
+    hints:
+      - log p(x) does not depend on z. So you may put the average E_q in front.
+      - Then q(z) is inserted top and bottom.
+    explanation: The last step uses only KL ≥ 0. That follows from **Jensen’s inequality**.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Check it: p(x,z) is 0.3 and 0.1, your q is ½ and ½. ELBO = ½ · ln(0.6) + ½ · ln(0.2). Use ln 0.6 ≈ −0.51 and ln 0.2 ≈ −1.61."
+    answer:
+      value: -1.06
+      tolerance: 0.006
+    hints:
+      - Add the two logarithms and halve the result.
+    explanation: −1.06. The evidence is ln 0.4 ≈ −0.92. The gap of 0.14 is exactly KL(q ‖ p).
+    difficulty: 2
+
+  - kind: explain
+    id: d3
+    depth: 2
+    body: |-
+      With many variables one usually tailors each **separately**: q(z) = q₁(z₁) · q₂(z₂) · …
+  
+      This is called **mean field**. It is fast but blind to connections between the variables.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        points:
+          - x: 1
+            y: 1.4
+          - x: 1.8
+            y: 1.6
+          - x: 2.4
+            y: 3
+          - x: 3.1
+            y: 2.8
+          - x: 3.7
+            y: 4.2
+          - x: 4.3
+            y: 4
+          - x: 4.8
+            y: 5.3
+          - x: 5.3
+            y: 4.8
+          - x: 5.9
+            y: 6.3
+          - x: 6.5
+            y: 6.1
+          - x: 7.1
+            y: 7.5
+          - x: 7.8
+            y: 7.3
+          - x: 8.5
+            y: 8.8
+        circles:
+          - x: 5
+            y: 5
+            r: 1.5
+            label: q
+            tone: accent
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Two variables with variance 1 and correlation ρ = 0.8. Mean field gives each the variance 1 − ρ². How large is it?
+    answer:
+      value: 0.36
+      tolerance: 0.001
+    hints:
+      - 0.8 · 0.8 = 0.64
+    explanation: 0.36 instead of 1. Mean field acts as if it knew **far more** than it does. This overconfidence is its greatest weakness.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: How do you pull on a control with chance behind it? You write z = μ + σ · [[ε]]. The chance now sits in [[fixed]] noise. So you can [[differentiate]] with respect to μ and σ.
+      distractors:
+        - x
+        - roll dice
+        - unknown
+    explanation: This **reparameterisation trick** from 2013 made variational autoencoders possible, which generate images.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: In the autoencoder every bell N(μ, σ²) costs ½ (μ² + σ² − 1 − ln σ²) relative to N(0, 1). How much for μ = 1 and σ = 1?
+    answer:
+      value: 0.5
+    hints:
+      - ln 1 = 0
+      - ½ · (1 + 1 − 1 − 0)
+    explanation: 0.5. This term keeps the bells close to the centre. The other part of the ELBO rewards good reconstruction.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: What can you rely on, and where is **research** going on?
+    params:
+      buckets:
+        - id: b1
+          label: Proven
+        - id: b2
+          label: Open
+      items:
+        - label: ELBO ≤ log p(x)
+          bucket: b1
+        - label: How large the error is
+          bucket: b2
+        - label: KL ≥ 0
+          bucket: b1
+        - label: A warning for missing peaks
+          bucket: b2
+    hints:
+      - The ELBO does **not** reveal its distance from the evidence.
+    explanation: A test from 2018 uses weights to check whether q is too narrow (a Pareto k̂ above 0.7 is a warning). A complete safety net is still missing.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: how can you adapt to a distribution that you cannot even compute?"
+    params:
+      keywords:
+        - - simple
+          - bell
+          - family
+          - pattern
+          - tailor
+        - - elbo
+          - lower bound
+          - bound
+          - can compute
+        - - maxim
+          - optimi
+          - larger
+          - uphill
+          - kl
+          - smaller
+          - fixed
+      sample: You take a simple family, such as bells, and maximise the ELBO. That you can compute. Because the evidence is fixed, the KL divergence gets smaller.
+    difficulty: 3
+
+srs:
+  cards_from: ["c6", "c7", "d2"]

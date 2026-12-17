@@ -1,0 +1,537 @@
+id: ee.information.typical
+type: concept
+title: "Wie klein geht es?"
+summary: "Warum sich manche Daten packen lassen, andere nicht, und wo die genaue Grenze liegt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Wie klein geht es?
+    body: Eine ZIP-Datei ist kleiner als das Original. Trotzdem fehlt kein einziges Bit. Was lässt sich gut packen? Rate erst, dann deck auf.
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 📄
+            front: Ein langer Text
+            back: Schrumpft oft auf weniger als die Hälfte. Viele Muster kehren wieder.
+          - icon: 📷
+            front: Ein JPEG-Foto
+            back: Schrumpft kaum noch. Es ist schon gepackt.
+          - icon: 🎲
+            front: Reiner Zufall
+            back: Schrumpft gar nicht. Es gibt nichts Überflüssiges.
+
+  - kind: problem
+    id: c1
+    widget: estimate
+    prompt: Eine gezinkte Münze zeigt in 90 % der Würfe Kopf. Wie viele Bits brauchst du im Mittel, um 100 Würfe zu speichern?
+    visual:
+      widget: distribution
+      interactive: true
+      params:
+        items:
+          - label: Kopf
+            weight: 9
+          - label: Zahl
+            weight: 1
+        sample:
+          - 1
+          - 10
+          - 100
+    params:
+      min: 0
+      max: 100
+      unit: Bit
+    answer:
+      value: 47
+      tolerance: 13
+    explanation: Rund 47 statt 100. Warum genau 47? Das findest du jetzt heraus.
+
+  - kind: problem
+    id: c2
+    widget: order
+    prompt: Was überrascht dich mehr? Sortiere.
+    params:
+      items:
+        - label: Morgen geht die Sonne auf.
+        - label: Eine Münze zeigt Kopf.
+        - label: Ein Würfel zeigt die 6.
+        - label: Sechs Richtige im Lotto.
+      startLabel: kaum
+      endLabel: sehr
+    hints:
+      - Je seltener, desto überraschender.
+      - Kopf kommt in 1 von 2 Fällen, die 6 in 1 von 6.
+    explanation: Seltenes trägt viel Information. Sicheres trägt keine.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: "Jede Halbierung der Chance zählt 1 Bit: ½ → 1 Bit, ¼ → 2 Bit. Wie viel ist eine Chance von 1 zu {{n}} wert?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 8
+                text: ½
+              - size: 4
+                text: ¼
+              - size: 2
+                text: ⅛
+              - size: 2
+                tone: muted
+    params:
+      unit: Bit
+    answer:
+      value: "{{k}}"
+    hints:
+      - Wie oft musst du 1 halbieren?
+      - "1 : 2 : 2 : 2 …"
+    explanation: Man schreibt dafür −log₂ p. Das ist die Überraschung in Bit.
+    variants:
+      params:
+        k: int[3,7]
+      derive:
+        n: 2 ** k
+      defaults:
+        k: 4
+
+  - kind: explain
+    id: c4
+    title: "Entropie: der Schnitt der Überraschung"
+    body: |-
+      Kopf kommt ständig und überrascht kaum. Zahl ist selten und überrascht stark.
+  
+      Der Mittelwert der Überraschung heißt **Entropie** H. Sie misst, wie viel Neues ein Wurf im Schnitt bringt.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - Chance
+          - Überraschung
+        rows:
+          - - Kopf
+            - 0,9
+            - 0,15 Bit
+          - - Zahl
+            - 0,1
+            - 3,32 Bit
+        rowHead: true
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: "Rechne die Entropie aus: 0,9 · 0,15 + 0,1 · 3,32. Auf zwei Stellen."
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - Chance
+          - Überraschung
+        rows:
+          - - Kopf
+            - 0,9
+            - 0,15 Bit
+          - - Zahl
+            - 0,1
+            - 3,32 Bit
+        rowHead: true
+    params:
+      unit: Bit
+    answer:
+      value: 0.47
+      tolerance: 0.01
+    hints:
+      - 0,9 · 0,15 = 0,135.
+      - 0,135 + 0,332.
+    explanation: H ≈ 0,47 Bit pro Wurf. Für 100 Würfe also rund 47 Bit.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: Das Bild zeigt die Entropie für jede Chance p auf Kopf. Wann brauchst du gar kein Bit?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 1.1
+        xLabel: p
+        yLabel: H
+        fns:
+          - expr: -(x*log2(x+0.000001)+(1-x)*log2(1.000001-x))
+    params:
+      options:
+        - label: Bei p = 0 und bei p = 1
+          correct: true
+          feedback: "Genau: Dann steht das Ergebnis vorher fest."
+        - label: Bei p = ½
+          feedback: Dort ist die Kurve am höchsten, also brauchst du am meisten.
+        - label: Nie
+          feedback: Schau, wo die Kurve die Grundlinie berührt.
+    hints:
+      - Such die Stellen mit Höhe null.
+      - Was bedeutet p = 1 für den nächsten Wurf?
+    explanation: Was sicher ist, muss niemand speichern. Am meisten kostet die faire Münze.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: Du wirfst die gezinkte Münze 100-mal. Welche Folge ist als einzelne am wahrscheinlichsten?
+    params:
+      options:
+        - label: 100-mal Kopf
+          correct: true
+          feedback: Stimmt. Und trotzdem siehst du sie fast nie.
+        - label: Eine mit 10-mal Zahl
+          feedback: Eine bestimmte davon ist seltener. Aber es gibt sehr viele von ihnen.
+        - label: 50-mal Kopf, 50-mal Zahl
+          feedback: Das passt zu einer fairen Münze.
+    hints:
+      - Jede Zahl senkt die Chance der Folge.
+      - Vergleiche 0,9 · 0,9 mit 0,9 · 0,1.
+    explanation: 100-mal Kopf hat die Chance 0,9¹⁰⁰. Das ist nur etwa 1 zu 38 000.
+
+  - kind: explain
+    id: c8
+    title: Die typische Menge
+    body: |-
+      Fast jede lange Folge hat etwa 10 % Zahl. Solche Folgen heißen **typisch**.
+  
+      Von 2¹⁰⁰ Folgen sind nur rund 2⁴⁷ typisch. Alle anderen darfst du beim Packen fast vergessen.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        axes: false
+        grid: false
+        numbers: false
+        circles:
+          - x: 5
+            y: 5
+            r: 4.5
+            label: "alle: 2¹⁰⁰"
+            tone: muted
+          - x: 6.5
+            y: 3.6
+            r: 0.9
+            label: "typisch: 2⁴⁷"
+            tone: accent
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: Du gibst jeder der 2⁴⁷ typischen Folgen eine Nummer. Wie viele Bits hat die Nummer?
+    params:
+      unit: Bit
+    answer:
+      value: 47
+    hints:
+      - Mit 3 Bits zählst du 2³ = 8 Dinge ab.
+      - Mit wie vielen Bits also 2⁴⁷?
+    explanation: "Das ist der ganze Trick: nur die typischen Folgen nummerieren."
+
+  - kind: problem
+    id: c10
+    widget: cloze
+    prompt: Shannons Satz von 1948. Fülle die Lücken.
+    params:
+      text: Mit langen Blöcken kommst du beliebig nah an die [[Entropie]] heran. Darunter geht [[Information]] verloren.
+      distractors:
+        - Frequenz
+        - Spannung
+        - Wärme
+    hints:
+      - Welche Größe hast du gerade berechnet?
+    explanation: Das ist der Quellencodierungssatz. Er nennt eine Grenze, die kein Programm je unterbietet.
+
+  - kind: problem
+    id: c11
+    widget: numeric
+    prompt: Kein Codewort darf der Anfang eines anderen sein. Länge 1 belegt den halben Baum, Länge 2 ein Viertel. Wie viel belegen die Längen 1, 2, 3 und 3 zusammen?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: r
+            label: •
+          - id: a
+            label: "0"
+            tone: accent
+          - id: b
+            label: "1"
+          - id: c
+            label: "10"
+            tone: accent
+          - id: d
+            label: "11"
+          - id: e
+            label: "110"
+            tone: accent
+          - id: f
+            label: "111"
+            tone: accent
+        edges:
+          - from: r
+            to: a
+          - from: r
+            to: b
+          - from: b
+            to: c
+          - from: b
+            to: d
+          - from: d
+            to: e
+          - from: d
+            to: f
+    answer:
+      value: 1
+    hints:
+      - ½ + ¼ + …
+      - Länge 3 belegt ein Achtel.
+    explanation: ½ + ¼ + ⅛ + ⅛ = 1. Der Baum ist genau voll.
+
+  - kind: problem
+    id: c12
+    widget: swipe
+    prompt: Gibt es einen Code mit diesen Wortlängen? Der Baum darf höchstens voll sein.
+    params:
+      cards:
+        - text: 1, 2, 2
+          right: true
+          why: ½ + ¼ + ¼ = 1
+        - text: 1, 1, 2
+          right: false
+          why: ½ + ½ + ¼ ist mehr als 1.
+        - text: 1, 2, 3, 3, 3
+          right: false
+          why: ½ + ¼ + ⅜ = 1⅛
+        - text: 2, 2, 2, 2
+          right: true
+          why: Viermal ein Viertel.
+        - text: 2, 2, 2, 3, 3
+          right: true
+          why: ¾ + ¼ = 1
+      left: geht nicht
+      right: geht
+    explanation: "Das ist die Ungleichung von Kraft: Die Summe aller 2 hoch minus Länge ist höchstens 1."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Warum sind fast alle Folgen typisch? Ordne den Beweis.
+    params:
+      items:
+        - label: "Die Zeichen sind unabhängig: p(Folge) ist ein Produkt."
+        - label: Der Logarithmus macht daraus eine Summe von Überraschungen.
+        - label: "Gesetz der großen Zahlen: Summe durch n geht gegen H."
+        - label: Also hat fast jede Folge die Chance ≈ 2⁻ⁿᴴ.
+        - label: "Alle Chancen ergeben 1: Es sind etwa 2ⁿᴴ Folgen."
+    hints:
+      - Erst ein Produkt, dann eine Summe.
+      - Die Anzahl folgt ganz zum Schluss aus der Chance.
+    explanation: Das ist die asymptotische Gleichverteilung, kurz AEP. Typische Folgen sind alle fast gleich wahrscheinlich.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Pack immer zwei Würfe zusammen: 0,81 · 1 + 0,09 · 2 + 0,09 · 3 + 0,01 · 3 = 1,29 Bit pro Paar. Wie viel ist das pro Wurf?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - Paar
+          - Chance
+          - Code
+        rows:
+          - - Kopf, Kopf
+            - 0,81
+            - "0"
+          - - Kopf, Zahl
+            - 0,09
+            - "10"
+          - - Zahl, Kopf
+            - 0,09
+            - "110"
+          - - Zahl, Zahl
+            - 0,01
+            - "111"
+    params:
+      unit: Bit
+    answer:
+      value: 0.645
+      tolerance: 0.005
+    hints:
+      - Ein Paar sind zwei Würfe.
+      - "1,29 : 2"
+    explanation: Schon Zweierblöcke sparen ein Drittel. Bis zur Grenze 0,47 fehlt noch ein Stück.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: choice
+    prompt: Codewörter haben ganze Längen. Dabei verlierst du durch Aufrunden weniger als 1 Bit. Warum helfen lange Blöcke?
+    params:
+      options:
+        - label: Das eine Bit verteilt sich auf viele Zeichen.
+          correct: true
+          feedback: Genau. Bei 100 Zeichen ist es nur noch ein Hundertstel pro Zeichen.
+        - label: Lange Blöcke haben kleinere Entropie.
+          feedback: "Nein, sie wächst sogar mit: n Zeichen haben n · H."
+        - label: Lange Blöcke kommen öfter vor.
+          feedback: Jeder einzelne ist sogar viel seltener.
+    hints:
+      - Das Aufrunden passiert einmal pro Block.
+      - Wie viel ist das pro Zeichen?
+    explanation: "Für Blöcke der Länge n gilt: H ≤ Bits pro Zeichen < H + 1/n."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Du willst höchstens 0,01 Bit pro Zeichen verschenken. Wie lang muss der Block sein, damit 1/n = 0,01 ist?
+    params:
+      unit: Zeichen
+    answer:
+      value: 100
+    hints:
+      - "1 : n = 0,01."
+      - Ein Hundertstel.
+    explanation: "Der Preis: Eine Huffman-Tabelle hätte dann 2¹⁰⁰ Zeilen. Darum rechnet man mit arithmetischer Codierung statt mit Tabellen."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Für welche Chancen trifft schon ein einfacher Code die Entropie genau?
+    params:
+      options:
+        - label: ½, ¼, ⅛, ⅛
+          correct: true
+          feedback: "Ja: Die Überraschungen 1, 2, 3, 3 sind selbst schon ganze Längen."
+        - label: ⅓, ⅓, ⅓
+          feedback: log₂ 3 ≈ 1,58 ist keine ganze Länge.
+        - label: 0,9 und 0,1
+          feedback: Die Überraschung 0,15 Bit lässt sich nicht mit einem ganzen Bit treffen.
+    hints:
+      - Wann ist −log₂ p eine ganze Zahl?
+      - Such reine Zweierpotenzen.
+    explanation: Nur wenn jede Chance eine Zweierpotenz ist, entsteht kein Rundungsverlust.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: In echten Texten hängen Buchstaben voneinander ab. Wann gilt der Satz trotzdem?
+    params:
+      options:
+        - label: Wenn die Quelle stationär und ergodisch ist
+          correct: true
+          feedback: Richtig. Das ist der Satz von Shannon, McMillan und Breiman.
+        - label: Nie, er braucht unabhängige Zeichen
+          feedback: Der einfache Beweis braucht sie. Es gibt aber einen stärkeren.
+        - label: Immer, ganz ohne Voraussetzung
+          feedback: Eine Quelle, die ihre Regeln ständig ändert, hat gar keine feste Entropierate.
+    hints:
+      - Die Regeln der Quelle dürfen sich nicht ändern.
+      - Ein langes Stück muss für das Ganze typisch sein.
+    explanation: "Stationär: Die Statistik bleibt gleich. Ergodisch: Ein einziger langer Verlauf zeigt sie vollständig. H wird zur Entropierate."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Mit Verlust geht es kleiner. Für eine Gauß-Quelle gilt: R = ½ · log₂(σ²/D). Der erlaubte Fehler D ist 64-mal kleiner als σ². Wie viele Bits pro Wert?"
+    params:
+      unit: Bit
+    answer:
+      value: 3
+    hints:
+      - log₂ 64 = 6.
+      - Davon die Hälfte.
+    explanation: "Das ist die Rate-Distortion-Theorie: Jedes Bit mehr viertelt den Fehler. JPEG und MP3 leben von diesem Handel."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: "Grenzen des Packens: Stimmt das?"
+    params:
+      cards:
+        - text: Ein guter Packer verkleinert jede Datei.
+          right: false
+          why: Es gibt weniger kurze Dateien als lange. Zwei müssten dasselbe Ergebnis haben.
+        - text: Das kürzeste Programm für einen Text lässt sich immer berechnen.
+          right: false
+          why: Diese Länge heißt Kolmogorow-Komplexität. Sie ist nicht berechenbar.
+        - text: Wie viele Bits ein Buchstabe Englisch wirklich trägt, weiß niemand genau.
+          right: true
+          why: Schätzungen liegen um 1 Bit.
+        - text: Entropie gehört zu einer Quelle, nicht zu einer einzelnen Datei.
+          right: true
+    explanation: "Gute Sprachmodelle sind darum auch gute Packer: Wer besser vorhersagt, braucht weniger Bits."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum kann man 100 Würfe der gezinkten Münze in etwa 47 Bits packen?"
+    params:
+      keywords:
+        - - typisch
+          - fast alle
+          - die meisten
+          - ähnlich
+          - etwa 10
+          - entropie
+          - überraschung
+        - - nummer
+          - abzähl
+          - weniger folgen
+          - nur 2
+          - durchnummer
+          - bits reichen
+          - selten
+      min: 1
+      sample: Fast alle Folgen haben rund 10-mal Zahl. Davon gibt es nur etwa 2⁴⁷. Ihre Nummer braucht 47 Bits.
+    difficulty: 3
+
+srs:
+  cards_from: ["c5", "c9", "d4"]

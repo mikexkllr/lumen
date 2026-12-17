@@ -1,0 +1,508 @@
+id: ai.research.attention
+type: concept
+title: "Attention in Zahlen"
+summary: "Query, Key und Value nachrechnen und verstehen, wozu die Wurzel gut ist."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Eine Bibliothek aus Wörtern
+    body: Stell dir eine Bibliothek vor, in der jedes Wort zugleich sucht und gefunden wird. Deck die drei Karten auf.
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: flow
+        cards:
+          - icon: 🔎
+            front: Query
+            back: Was suche ich? Der Wunschzettel eines Wortes.
+          - icon: 🏷️
+            front: Key
+            back: Woran erkennt man mich? Das Schild am Regal.
+          - icon: 📖
+            front: Value
+            back: Was steht bei mir drin? Der Inhalt des Buches.
+      alt: "Drei Karten: Query, Key und Value"
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: Wie gut passt der Query (2, 1) zum Key (3, 2)? Nimm gleiche Plätze mal und zähl zusammen.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 3
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 2
+              - 1
+            label: Query
+            arrow: true
+            tone: a
+          - from:
+              - 0
+              - 0
+            to:
+              - 3
+              - 2
+            label: Key
+            arrow: true
+            tone: b
+    answer:
+      value: 8
+    hints:
+      - 2 · 3 und 1 · 2.
+    explanation: 2 · 3 + 1 · 2 = 8. Zeigen beide Pfeile in eine ähnliche Richtung, wird die Zahl groß.
+
+  - kind: problem
+    id: c2
+    widget: distribution
+    prompt: "Ein Wort hat vier Treffer: 24, 16, 8 und 0. Die Vektoren haben 64 Zahlen. Stell den Teiler auf **√64**."
+    body: Der Temperatur-Regler ist hier der Teiler.
+    params:
+      mode: tokens
+      items:
+        - label: Wort 1
+          logit: 24
+        - label: Wort 2
+          logit: 16
+        - label: Wort 3
+          logit: 8
+        - label: Wort 4
+          logit: 0
+      temperature:
+        min: 1
+        max: 16
+        step: 1
+        initial: 1
+      sample:
+        - 1
+      showCounts: false
+    check:
+      predicate: temperature == 8
+    hints:
+      - Welche Zahl mal sich selbst ist 64?
+    explanation: Ohne Teiler bekam Wort 1 fast 100 %. Geteilt durch 8 sind es noch 64 %, und die anderen zählen wieder mit.
+
+  - kind: explain
+    id: c3
+    title: Die ganze Formel
+    body: "Jetzt steht alles in einer Zeile: vergleichen, teilen, Anteile bilden, mischen. Das ist **Scaled Dot-Product Attention**."
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \text{softmax}\left(\frac{QK^\top}{\sqrt{d}}\right) V
+        note: "Q: Fragen · K: Schilder · V: Inhalte · d: Länge der Vektoren"
+
+  - kind: problem
+    id: c4
+    widget: order
+    prompt: In welcher Reihenfolge rechnet Attention?
+    params:
+      items:
+        - label: Jeden Query mit jedem Key vergleichen
+        - label: Durch √d teilen
+        - label: Mit Softmax Anteile bilden
+        - label: Die Values mit den Anteilen mischen
+    hints:
+      - Lies die Formel von innen nach außen.
+    explanation: Die ersten drei Schritte klären, **wohin** ein Wort schaut. Erst der letzte holt den Inhalt.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: Ein Text hat 1000 Tokens, und jedes schaut auf jedes. Wie viele Felder hat die Tabelle der Anteile?
+    visual:
+      widget: figure
+      params:
+        scene: shapes
+        items:
+          - shape: square
+            w: 1000
+            labels:
+              w: 1000 Tokens
+              h: 1000 Tokens
+    answer:
+      value: 1000000
+    hints:
+      - Zeilen mal Spalten.
+    explanation: 1000 · 1000 = 1 Million. Bei doppelt so langem Text sind es schon 4 Millionen.
+
+  - kind: problem
+    id: c6
+    widget: pixels
+    prompt: Beim Vorhersagen darf kein Wort in die Zukunft schauen. Zeile schaut auf Spalte. Färbe alle **verbotenen** Felder.
+    params:
+      cells:
+        - .....
+        - .....
+        - .....
+        - .....
+        - .....
+      labels:
+        - - 1→1
+          - 1→2
+          - 1→3
+          - 1→4
+          - 1→5
+        - - 2→1
+          - 2→2
+          - 2→3
+          - 2→4
+          - 2→5
+        - - 3→1
+          - 3→2
+          - 3→3
+          - 3→4
+          - 3→5
+        - - 4→1
+          - 4→2
+          - 4→3
+          - 4→4
+          - 4→5
+        - - 5→1
+          - 5→2
+          - 5→3
+          - 5→4
+          - 5→5
+    answer:
+      pattern:
+        - .####
+        - ..###
+        - ...##
+        - ....#
+        - .....
+    hints:
+      - Wort 1 darf nur sich selbst sehen.
+      - Verboten ist alles, wo die zweite Zahl größer ist.
+    explanation: Diese **kausale Maske** setzt die Treffer auf minus unendlich. Nach dem Softmax steht dort genau 0.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Warum gerade die Wurzel? Ein Treffer ist die Summe aus 64 Produkten. Jedes schwankt mit Varianz 1, und Varianzen addieren sich. Wie groß ist die **Standardabweichung**?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -20
+          - 20
+        y:
+          - 0
+          - 0.45
+        numbers: false
+        fns:
+          - expr: 0.4*exp(0 - x**2/2)
+            label: ein Produkt
+          - expr: 0.05*exp(0 - x**2/128)*3
+            label: Summe aus 64
+            tone: warn
+    answer:
+      value: 8
+    hints:
+      - Die Varianz der Summe ist 64.
+      - Die Standardabweichung ist die Wurzel daraus.
+    explanation: √64 = 8. Teilt man durch √d, haben die Treffer wieder die übliche Größe 1, egal wie lang die Vektoren sind.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Softmax leitet Lernsignale mit dem Faktor p · (1 − p) weiter. Wie groß ist er bei p = 0,9?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 0.3
+        xLabel: p
+        yLabel: Signal
+        fns:
+          - expr: x*(1 - x)
+    answer:
+      value: 0.09
+      tolerance: 0.0005
+    hints:
+      - 1 − 0,9 = 0,1.
+    explanation: 0,9 · 0,1 = 0,09. Bei p = 0,5 wären es 0,25. Ist sich Softmax zu sicher, kommt kaum noch ein Lernsignal durch.
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Ohne √d wird Softmax bei langen Vektoren fast zum Schalter
+          right: true
+          why: Die Treffer werden riesig, und der größte bekommt fast alles.
+        - text: Teilen durch √d ändert, welches Wort am besten passt
+          right: false
+          why: Alle Treffer werden durch dieselbe Zahl geteilt. Die Reihenfolge bleibt.
+        - text: Die Values bestimmen, wohin ein Wort schaut
+          right: false
+          why: Das tun Query und Key. Der Value ist nur der Inhalt.
+        - text: Die Anteile einer Zeile ergeben zusammen 1
+          right: true
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Attention vergleicht n · n Paare, jedes mit d Rechnungen. Was macht sie **viermal** so teuer?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \text{Kosten} \sim n \cdot n \cdot d
+    params:
+      options:
+        - label: Doppelt so lange Vektoren
+          feedback: Das d kommt nur einmal vor. Das verdoppelt die Kosten.
+        - label: Doppelt so viele Schichten
+          feedback: Dann rechnet man alles zweimal, nicht viermal.
+        - label: Ein doppelt so langer Text
+          correct: true
+    hints:
+      - Welche Größe kommt zweimal vor?
+    explanation: 2n · 2n = 4 · n · n. Darum sind sehr lange Texte teuer.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Jeder [[Query]] wird mit jedem [[Key]] verglichen. Softmax macht daraus [[Anteile]]. Damit werden die [[Values]] gemischt.
+      distractors:
+        - Fehler
+        - Schichten
+    hints:
+      - Wer sucht, und wer wird gefunden?
+    explanation: Mehr steckt nicht dahinter. Der Rest ist viel davon, gleichzeitig und übereinander.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: rewrite
+    prompt: Was passiert, wenn man die Wörter **mischt**? P vertauscht die Zeilen. Zieh P ganz nach vorn.
+    params:
+      start: σ ( P Q [ P K ] ᵀ ) P V
+      target: P σ ( Q Kᵀ ) V
+      maxMoves: 6
+      rules:
+        - name: Transponieren dreht die Reihenfolge um
+          from: "[ P K ] ᵀ"
+          to: Kᵀ Pᵀ
+        - name: Softmax je Zeile verträgt Mischen
+          from: σ ( P *x Pᵀ )
+          to: P σ ( *x ) Pᵀ
+        - name: Mischen und zurückmischen
+          from: Pᵀ P
+          to: ""
+    hints:
+      - Löse zuerst die eckige Klammer auf.
+      - Dann steht P am Anfang und Pᵀ am Ende der runden Klammer.
+    explanation: Gemischte Wörter geben genau die gemischte Ausgabe. Ohne Positionsangabe hört Attention also nicht auf die **Reihenfolge**.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Viele Modelle drehen Query und Key je Platz um einen festen Winkel (**RoPE**). Hier sind es 10° je Platz. Query auf Platz 7, Key auf Platz 4: Wie weit sind sie gegeneinander verdreht?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+        marked:
+          - 3
+          - 6
+        pointers:
+          - at: 3
+            label: Key
+          - at: 6
+            label: Query
+    params:
+      unit: °
+    answer:
+      value: 30
+    hints:
+      - 70° und 40°.
+    explanation: "Es zählt nur der Abstand: 3 Plätze, 30°. Auf Platz 107 und 104 wäre es dasselbe."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "Beim Schreiben merkt sich ein Modell alle Keys und Values: 2 · 32 Schichten · 4096 Zahlen · 8192 Tokens · 2 Byte. Wie viele **Gigabyte** sind das?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧱
+            label: 2 · 32
+            sub: Schichten
+          - icon: 🔢
+            label: "4096"
+            sub: Zahlen
+          - icon: 📄
+            label: "8192"
+            sub: Tokens
+          - icon: 💾
+            label: 2 Byte
+        sep: ·
+    params:
+      unit: GB
+    answer:
+      value: 4.3
+      tolerance: 0.06
+    hints:
+      - Ein Gigabyte sind 1 000 000 000 Byte.
+      - 64 · 4096 ist 262 144.
+    explanation: Das sind 4 294 967 296 Byte, rund 4,3 GB für ein einziges Gespräch. Dieser **KV-Cache** begrenzt oft, wie lang ein Text sein darf.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Statt eines breiten Blicks nutzt man viele schmale **Köpfe**. Ein Vektor mit 512 Zahlen wird auf 8 Köpfe verteilt. Wie viele Zahlen bekommt jeder?
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: Vektor
+            parts:
+              - size: 1
+                n: 8
+            total: "512"
+    answer:
+      value: 64
+    hints:
+      - Teile 512 durch 8.
+    explanation: "512 : 8 = 64. Acht Köpfe kosten also kaum mehr als einer, können aber auf acht Dinge zugleich achten."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Beweise: Der Treffer hat Varianz d. Annahme: Alle Einträge von q und k sind unabhängig, mit Mittelwert 0 und Varianz 1."
+    params:
+      items:
+        - label: "Schreib den Treffer als Summe: $q \\cdot k = \\sum_i q_i k_i$"
+        - label: Jedes Produkt hat Mittelwert $E[q_i]\,E[k_i] = 0$
+        - label: Also ist seine Varianz $E[q_i^2]\,E[k_i^2] = 1$
+        - label: Die d Produkte sind unabhängig, ihre Varianzen addieren sich zu $d$
+        - label: Teilen durch $\sqrt{d}$ macht daraus Varianz 1
+    hints:
+      - Erst ein einzelnes Produkt verstehen, dann die Summe.
+    explanation: Die Annahme gilt nur am Anfang des Trainings. Danach sind Query und Key nicht mehr unabhängig.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Q und K haben je 1000 Zeilen, aber nur 64 Spalten. Welchen **Rang** hat die Tabelle $QK^\top$ höchstens?
+    visual:
+      widget: figure
+      params:
+        scene: shapes
+        items:
+          - shape: rect
+            w: 64
+            h: 300
+            caption: Q
+          - shape: rect
+            w: 300
+            h: 64
+            caption: Kᵀ
+        scale: "true"
+    answer:
+      value: 64
+    hints:
+      - Ein Produkt hat nie mehr Rang als sein schmalster Faktor.
+    explanation: Die Million Treffer steckt in nur 64 Richtungen. Schnelle Näherungen nutzen das aus. Softmax kann den Rang aber wieder erhöhen.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was weiß die Forschung?
+    params:
+      cards:
+        - text: Genaue Attention geht bestimmt auch in linearer Zeit
+          right: false
+          why: Gilt eine verbreitete Vermutung (SETH), bleibt es im schlimmsten Fall beinahe quadratisch.
+        - text: Sind alle Treffer klein, gibt es schnelle Näherungen
+          right: true
+          why: Alman und Song zeigten 2023, wo die Grenze liegt.
+        - text: Die Anteile erklären sicher, warum ein Modell so antwortet
+          right: false
+          why: Darüber wird seit 2019 gestritten. Andere Anteile führen manchmal zur selben Antwort.
+      left: falsch
+      right: stimmt
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum man die Treffer durch √d teilt.
+    params:
+      keywords:
+        - - groß
+          - riesig
+          - wachsen
+          - wächst
+          - Varianz
+          - schwank
+        - - Softmax
+          - Schalter
+          - Anteil
+          - scharf
+          - zu sicher
+          - ein Wort
+        - - lernen
+          - Lernsignal
+          - Gradient
+          - Training
+          - Steigung
+      min: 2
+      sample: Lange Vektoren machen die Treffer groß. Dann wird Softmax fast zum Schalter, und es kommt kaum ein Lernsignal durch. Teilen durch √d verhindert das.
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c8", "d3"]

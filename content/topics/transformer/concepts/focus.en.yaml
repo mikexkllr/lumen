@@ -1,0 +1,251 @@
+id: ai.transformers.focus
+type: concept
+title: "What does a word pay attention to?"
+summary: "Rebuild attention step by step with Lux."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Find the word that decides
+    say: |-
+      A “mouse” can be an animal or lie on your desk.
+  
+      Which word tells you which one is meant here?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - The
+          - mouse
+          - needs
+          - power
+        marked:
+          - 1
+      interactive: true
+    choices:
+      - label: The
+        reply: “The” fits both mice. Keep looking.
+      - label: power
+        correct: true
+        reply: Yes. Your eye jumps straight to it. That is exactly what the AI should learn too.
+      - label: needs
+        reply: An animal needs things too. What exactly is needed?
+    nudges:
+      - Swap each word in your head. When does the computer mouse turn into an animal?
+
+  - kind: talk
+    id: c2
+    goal: Match question and key
+    say: |-
+      “Mouse” sends out a **question**, the other words hold up a **key**. They are all arrows.
+  
+      Same direction means: it fits!
+    watch:
+      - when: state.points.frage.x == 0 - state.points.frage.y && state.points.frage.x < 0
+        say: Now the mouse attends almost only to “The”. That does not help much.
+    task:
+      widget: graph
+      prompt: Turn the “question” arrow exactly in the direction of “power”.
+      params:
+        x:
+          - -3
+          - 7
+        y:
+          - -2
+          - 5
+        points:
+          - id: o
+            x: 0
+            y: 0
+            label: "0"
+            draggable: false
+          - id: strom
+            x: 3
+            y: 1
+            label: power
+            draggable: false
+          - id: die
+            x: -1
+            y: 3
+            label: The
+            draggable: false
+          - id: frage
+            x: 1
+            y: 4
+            label: question
+        segments:
+          - - o
+            - strom
+          - - o
+            - die
+          - - o
+            - frage
+      check:
+        predicate: state.points.frage.x == 3*state.points.frage.y && state.points.frage.y >= 1
+      explanation: The arrow (6, 2) points like (3, 1). For every step up it goes three to the right.
+      hints:
+        - The “power” arrow goes 3 to the right and 1 up.
+        - "You may make it longer: 6 to the right, 2 up."
+    nudges:
+      - The “power” arrow goes 3 to the right and 1 up.
+      - "You may make it longer: 6 to the right, 2 up."
+    done: This is measured with the **dot product**. It is large for the same direction and 0 at a right angle.
+
+  - kind: talk
+    id: c3
+    goal: Work out a dot product
+    say: "Let us check: question (3, 1), key of “power” (3, 1). Multiply matching places, then add."
+    task:
+      widget: numeric
+      prompt: What is the dot product?
+      answer:
+        value: 10
+      explanation: 3 · 3 + 1 · 1 = 10. With “The” (−1, 3) you would get 0.
+      hints:
+        - 3 · 3 and 1 · 1.
+    nudges:
+      - 3 · 3 and 1 · 1.
+    done: "10 for “power”, but 0 for “The”: 3 · (−1) + 1 · 3 = 0."
+
+  - kind: talk
+    id: c4
+    goal: Make the gaze sharp or wide
+    say: |-
+      The matches become shares. Together they always make 100%.
+  
+      Turn the slider: does the gaze get sharp or wide?
+    watch:
+      - when: temperature >= 6
+        say: Now the mouse looks everywhere and nowhere properly.
+    task:
+      widget: distribution
+      prompt: Set it so that “power” gets about half (45 to 55%).
+      params:
+        mode: tokens
+        context: mouse attends to
+        items:
+          - label: power
+            logit: 4
+          - label: needs
+            logit: 2
+          - label: mouse
+            logit: 1
+          - label: The
+            logit: 0
+        temperature:
+          min: 0.5
+          max: 8
+          step: 0.5
+          initial: 0.5
+        sample:
+          - 1
+        showCounts: false
+      check:
+        predicate: prob(0) >= 0.45 && prob(0) <= 0.55
+      explanation: With a divisor of 2.5 or 3, “power” gets about half.
+      hints:
+        - At the start “power” gets almost everything. Move to the right.
+        - Try values around 3.
+    nudges:
+      - At the start “power” gets almost everything. Move to the right.
+      - Try values around 3.
+    done: The slider divides all matches by a number. Transformers divide by **√d** so the gaze does not get too narrow.
+
+  - kind: talk
+    id: c5
+    goal: Mix the contents
+    say: |-
+      Now “mouse” collects content: 80% from “power” and 20% from “The”.
+  
+      “Power” carries the value 10 for technology, “The” carries 0.
+    task:
+      widget: numeric
+      prompt: How much technology is in “mouse” afterwards?
+      answer:
+        value: 8
+      explanation: 0.8 · 10 + 0.2 · 0 = 8. Now the mouse belongs on the desk.
+      hints:
+        - What is 80% of 10?
+    nudges:
+      - What is 80% of 10?
+    done: The word has changed without anyone replacing it.
+
+  - kind: talk
+    id: c6
+    goal: See that everything is recomputed
+    say: |-
+      “Mia gave Lena water because she was thirsty.” Here “she” attends to Lena.
+  
+      I swap one word: “… because she was **kind**.”
+    choices:
+      - label: “she” now attends to Mia.
+        correct: true
+        reply: Yes! One single word redirects the gaze.
+      - label: It stays with Lena.
+        reply: "Who was kind here: the one who gives or the one who drinks?"
+      - label: “she” attends to the water.
+        reply: Water cannot be kind. Who else could it be?
+    nudges:
+      - "Ask yourself: who was kind?"
+    done: So the shares are not fixed anywhere. They are worked out anew in **every** sentence.
+
+  - kind: talk
+    id: c7
+    goal: Attention in your own words
+    say: All of this is called **attention**. Explain it to me so that a child would understand.
+    ask:
+      keywords:
+        - - word
+          - token
+        - - important
+          - fit
+          - attend
+          - look
+          - tell
+          - help
+          - relevant
+          - question
+        - - take
+          - mix
+          - collect
+          - meaning
+          - information
+          - content
+          - context
+          - understand
+      min: 2
+      sample: Each word looks at which other words help it and takes meaning from them.
+    nudges:
+      - What does a word look for in the others? And what does it take away?
+      - Think of “mouse” and “power”.
+    done: It hardly gets clearer. Now only the technical terms are missing.
+
+  - kind: talk
+    id: c8
+    goal: Match the technical terms
+    say: In research our three parts have names of their own.
+    task:
+      widget: match
+      prompt: Match them up.
+      params:
+        pairs:
+          - left: Query
+            right: What am I looking for?
+          - left: Key
+            right: How can I be found?
+          - left: Value
+            right: What do I pass on?
+          - left: Softmax
+            right: Turns it into shares
+      explanation: Query meets key, softmax turns it into shares, and the values get mixed.
+      hints:
+        - The query is the question, the key is what it is compared with.
+    nudges:
+      - The query is the question, the key is what it is compared with.
+    done: Every large language model reads with these four parts.

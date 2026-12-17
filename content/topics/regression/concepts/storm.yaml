@@ -1,0 +1,222 @@
+id: stats.regression.storm
+type: concept
+title: "Kurven im Datensturm"
+summary: "Leg Geraden und Kurven durch echte Messpunkte – auch blind."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Kurven im Datensturm
+    body: |-
+      Jeder Stern ist eine Messung. Such die Kurve, die allen **nah genug** kommt.
+  
+      Erst mit einer Geraden, dann blind, zum Schluss mit Kurven aus der echten Welt.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 8
+        y:
+          - 0
+          - 8
+        numbers: false
+        points:
+          - x: 1
+            y: 1.4
+          - x: 2
+            y: 3.1
+          - x: 3.5
+            y: 3.6
+          - x: 5
+            y: 5.7
+          - x: 6.5
+            y: 6.2
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: Leg die Gerade durch die drei Sterne.
+    params:
+      expr: m*x + b
+      params:
+        - id: m
+          min: -2
+          max: 2
+          step: 0.25
+          initial: 0
+        - id: b
+          min: -4
+          max: 6
+          step: 0.5
+          initial: 4
+      x:
+        - 0
+        - 8
+      y:
+        - -2
+        - 8
+      stars:
+        - x: 0
+          y: -1
+        - x: 2
+          y: 1
+        - x: 6
+          y: 5
+      tolerance: 0.3
+    hints:
+      - Wo schneidet die Gerade die y-Achse? Das ist b.
+      - Von x = 2 bis x = 6 steigt sie um 4.
+    explanation: "b ist der Start bei x = 0, m die **Steigung**: pro Schritt nach rechts geht es 1 nach oben."
+
+  - kind: problem
+    id: c3
+    widget: curve
+    prompt: Echte Daten wackeln. Komm allen fünf Sternen nah genug.
+    params:
+      expr: m*x + b
+      params:
+        - id: m
+          min: -2
+          max: 2
+          step: 0.1
+          initial: 1
+        - id: b
+          min: 0
+          max: 10
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 10
+      stars:
+        - x: 1
+          y: 7.6
+        - x: 2
+          y: 7.4
+        - x: 4
+          y: 5.2
+        - x: 5
+          y: 5
+        - x: 7
+          y: 2.9
+      tolerance: 0.65
+    hints:
+      - Die Gerade muss fallen.
+      - Pro Schritt sinkt sie um knapp 1. Bei x = 0 liegt sie über 8.
+    explanation: Keine Gerade trifft alle genau. Die Reste heißen **Residuen**. Gute Geraden halten sie klein und gemischt.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: "Jetzt blind: x ist die Steigung, die Höhe ist der **Gesamtfehler**. Finde die beste Steigung."
+    params:
+      mode: valley
+      min: 0
+      max: 4
+      tries: 7
+      tolerance: 0.1
+      expr: (1 - x)**2 + (3 - 2*x)**2 + (4 - 3*x)**2
+    hints:
+      - Geh immer bergab.
+      - Je flacher der Strich, desto näher bist du am Tal.
+    explanation: Bei Geraden bildet der Gesamtfehler immer eine Schüssel mit **einem** Tal, hier bei 19/14 ≈ 1,36. So lernen auch Maschinen.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: "Ein Ball fliegt. Eine Gerade passt hier nicht: Nimm eine Parabel."
+    params:
+      expr: a*(x - b)^2 + c
+      params:
+        - id: a
+          min: -2
+          max: 2
+          step: 0.25
+          initial: 1
+        - id: b
+          min: 0
+          max: 8
+          step: 0.5
+          initial: 1
+        - id: c
+          min: 0
+          max: 10
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 10
+      stars:
+        - x: 0
+          y: 1
+        - x: 2
+          y: 6.9
+        - x: 4
+          y: 9.1
+        - x: 6
+          y: 7.1
+        - x: 8
+          y: 0.9
+      tolerance: 0.4
+    hints:
+      - Der höchste Punkt liegt bei x = b auf der Höhe c.
+      - a muss negativ sein, sonst ist die Parabel nach oben offen.
+    explanation: Auch das ist Regression. Die **Physik** gibt die Form vor, die Daten legen die Zahlen fest.
+
+  - kind: problem
+    id: c6
+    widget: curve
+    prompt: "Finale: Kaffee kühlt ab. x in Minuten, y in Grad. Wie warm ist das Zimmer?"
+    params:
+      expr: a*exp(-k*x) + c
+      params:
+        - id: a
+          min: 20
+          max: 80
+          step: 5
+          initial: 30
+        - id: k
+          min: 0.02
+          max: 0.3
+          step: 0.02
+          initial: 0.24
+        - id: c
+          min: 0
+          max: 50
+          step: 5
+          initial: 40
+      x:
+        - 0
+        - 50
+      y:
+        - 0
+        - 100
+      stars:
+        - x: 0
+          y: 81
+        - x: 5
+          y: 55.5
+        - x: 10
+          y: 42.5
+        - x: 20
+          y: 27.5
+        - x: 45
+          y: 20.5
+      tolerance: 2.5
+    hints:
+      - Am Ende ist der Kaffee so warm wie das Zimmer. Das ist c.
+      - Am Anfang gilt y = a + c.
+    explanation: "c = 20: Das Zimmer hat 20 Grad, obwohl niemand es gemessen hat. Ein gutes Modell verrät **Verborgenes**."

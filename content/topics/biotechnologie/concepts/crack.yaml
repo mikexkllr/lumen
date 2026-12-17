@@ -1,0 +1,136 @@
+id: bio.biotech.crack
+type: concept
+title: "Gen-Detektive"
+summary: "Knack unbekannte Sequenzen, finde den Fehler und repariere ihn mit der Genschere."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Gen-Detektive
+    body: |-
+      Im Labor liegt eine unbekannte DNA. Du legst eine **Sonde** daneben, ein kurzes Stück mit deiner Vermutung.
+  
+      Das Gerät meldet, wie viele Buchstaben am richtigen Platz sitzen und wie viele nur vertauscht sind.
+
+  - kind: problem
+    id: c2
+    widget: codebreak
+    prompt: Knack die drei Buchstaben.
+    params:
+      symbols:
+        - A
+        - C
+        - G
+        - T
+      secret:
+        - 2
+        - 0
+        - 3
+      tries: 8
+    hints:
+      - Nimm im ersten Versuch drei verschiedene Buchstaben.
+      - Jeder neue Versuch sollte zu allen alten Antworten passen.
+    explanation: Es gibt 4³ = 64 solche Wörter. Jede Antwort streicht viele davon.
+
+  - kind: problem
+    id: c3
+    widget: hunt
+    prompt: "Ein Gen hat 250 Buchstaben, einer ist falsch. Der Test sagt: weiter links oder weiter rechts."
+    params:
+      mode: number
+      min: 1
+      max: 250
+      tries: 9
+    hints:
+      - Teste in der Mitte.
+      - Jeder Test sollte die Strecke halbieren, die noch übrig ist.
+    explanation: Acht Halbierungen reichen für 255 Stellen, zwölf für mehr als 4000. Halbieren schlägt Durchsuchen.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: Tausch das alte Gen im Plasmid gegen ein neues.
+    params:
+      start: C G A A T T C Alt G A A T T C T
+      target: C G A A T T C Neu G A A T T C T
+      maxLength: 20
+      rules:
+        - name: EcoRI schneidet
+          from: G A A T T C
+          to: G ✂ A A T T C
+        - name: Stück dazwischen fällt heraus
+          from: ✂ *x ✂
+          to: ✂
+        - name: Neues Gen einkleben
+          from: G ✂ A A T T C
+          to: G A A T T C Neu G A A T T C
+      maxMoves: 7
+    hints:
+      - Das alte Gen liegt zwischen zwei Schnittstellen.
+      - Schneide zweimal. Dann fällt das Stück heraus.
+    explanation: EcoRI lässt überstehende Enden zurück. Gleiche Enden kleben zusammen, auch wenn die DNA von einem anderen Lebewesen kommt.
+
+  - kind: problem
+    id: c5
+    widget: codebreak
+    prompt: Drei Sonden sind schon gemessen. Nur eine Folge passt zu allen!
+    params:
+      symbols:
+        - A
+        - C
+        - G
+        - T
+      secret:
+        - 2
+        - 0
+        - 3
+        - 1
+      clues:
+        - - 2
+          - 2
+          - 2
+          - 0
+        - - 3
+          - 0
+          - 3
+          - 0
+        - - 2
+          - 1
+          - 0
+          - 3
+      tries: 2
+    hints:
+      - Die dritte Sonde enthält schon alle vier Buchstaben.
+      - In TATA sitzen zwei am richtigen Platz. Kombiniere das mit der dritten Sonde.
+    explanation: Gute Messungen ersetzen viele Versuche. So setzen Computer auch ganze Genome aus Schnipseln zusammen.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: "Finale: Ein Tippfehler macht aus CAG ein Stoppsignal, TAG. Repariere ihn!"
+    params:
+      start: A T G T A G C T G G
+      target: A T G C A G C T G G
+      rules:
+        - name: "Cas9: schneidet 3 vor ? G G"
+          from: ?a ?b ?c ?n G G
+          to: ✂ ?a ?b ?c ?n G G
+        - name: Buchstabe links vom Schnitt weg
+          from: ?x ✂
+          to: ✂
+        - name: C nach Vorlage einsetzen
+          from: ✂
+          to: C ✂
+        - name: Enden verkleben
+          from: ✂
+          to: ""
+      maxMoves: 8
+    hints:
+      - Der Schnitt sitzt genau rechts neben dem falschen T.
+      - Schneiden, T weg, C hinein, verkleben.
+    explanation: Cas9 schneidet nur, die Reparatur macht die Zelle. Ohne Vorlage fehlen danach oft einzelne Buchstaben.

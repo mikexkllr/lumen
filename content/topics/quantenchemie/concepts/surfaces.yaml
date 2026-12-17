@@ -1,0 +1,462 @@
+id: chem.quantum.surfaces
+type: concept
+title: "Die Landschaft der Reaktionen"
+summary: "Moleküle wandern durch Täler und über Pässe. Wie Forschende diese Landkarte berechnen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Berge und Täler aus Energie
+    body: |-
+      Jede Form eines Moleküls hat eine Energie. Zusammen ergibt das eine Landschaft: die **Potentialfläche**.
+  
+      In den Tälern sitzen stabile Moleküle. Kipp die Landschaft mit dem Regler.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: x^4 - 2*x^2 - t*x
+        x:
+          - -2
+          - 2
+        y:
+          - -2.6
+          - 2.6
+        showCoordinates: false
+        sliders:
+          - id: t
+            label: Neigung
+            min: -1
+            max: 1
+            step: 0.1
+            initial: 0
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: Eine Reaktion führt vom Tal A ins Tal C. Was ist Punkt B?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -2
+          - 2
+        numbers: false
+        fns:
+          - expr: x**4-2*x*x-0.3*x
+        points:
+          - x: -0.96
+            y: -0.71
+            label: A
+            tone: e
+          - x: -0.08
+            y: 0.01
+            label: B
+            tone: bad
+          - x: 1.04
+            y: -1.31
+            label: C
+            tone: ok
+        xLabel: Weg der Reaktion
+        yLabel: Energie
+    params:
+      options:
+        - label: Der Übergangszustand.
+          correct: true
+        - label: Ein stabiles Zwischenprodukt.
+          feedback: Das säße in einem Tal. Rollt eine Kugel von B weg?
+        - label: Ein Katalysator.
+          feedback: Der ist ein Stoff, kein Punkt auf der Karte.
+    hints:
+      - Stell dir eine Kugel vor, die genau auf B liegt.
+    explanation: B ist der höchste Punkt auf dem leichtesten Weg. Seine Höhe über A ist die **Aktivierungsenergie**.
+
+  - kind: problem
+    id: c2
+    widget: hunt
+    prompt: "So finden Programme die Form eines Moleküls: Sie gehen bergab. Finde die Bindungslänge von HCl."
+    params:
+      mode: valley
+      min: 80
+      max: 300
+      unit: pm
+      tries: 8
+      tolerance: 6
+      expr: 431*((1-exp(-0.0187*(x-127)))**2-1)
+    hints:
+      - Links vom Tal ist es steil, rechts flach.
+    explanation: Die Bindung ist 127 pm lang. Bei großen Molekülen läuft dieselbe Suche durch Hunderte Richtungen gleichzeitig.
+
+  - kind: explain
+    id: c3
+    title: Die Kuh und die Mücken
+    body: |-
+      Warum gibt es so eine Karte überhaupt? Kerne sind schwer und träge, Elektronen leicht und flink.
+  
+      Die Elektronen folgen sofort, wie Mücken einer Kuh. Das ist die **Born–Oppenheimer-Näherung**.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🐄
+            label: Kern
+            sub: "1836"
+          - icon: 🪰
+            label: Elektron
+            sub: "1"
+        sep: ":"
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Die Karte hat viele Richtungen. N Atome können ihre Form auf 3N − 6 Arten ändern. Auf wie viele bei Methan, CH₄?
+    visual:
+      widget: figure
+      params:
+        scene: molecule
+        formula: CH4
+    answer:
+      value: 9
+    hints:
+      - Methan hat 5 Atome.
+      - 3 · 5 − 6
+    explanation: 15 − 6 = 9. Die 6 abgezogenen sind Verschieben und Drehen. Sie ändern die Form nicht.
+
+  - kind: problem
+    id: c5
+    widget: match
+    prompt: Übersetze die Landkarte in Chemie.
+    params:
+      pairs:
+        - left: Tal
+          right: stabiles Molekül
+        - left: Pass
+          right: Übergangszustand
+        - left: Pfad über den Pass
+          right: Reaktionsweg
+        - left: Höhe des Passes
+          right: Aktivierungsenergie
+    hints:
+      - Wo bleibt eine Kugel liegen?
+    explanation: Wer die Karte kennt, kennt Tempo und Ziel einer Reaktion.
+
+  - kind: problem
+    id: c6
+    widget: buckets
+    prompt: "An einem ebenen Punkt prüft man jede Richtung: + heißt bergauf, − heißt bergab. Ein Pass fällt in **genau einer** Richtung ab. Sortiere!"
+    params:
+      buckets:
+        - id: b1
+          label: Tal
+        - id: b2
+          label: Pass
+        - id: b3
+          label: keins davon
+      items:
+        - label: + + +
+          bucket: b1
+        - label: + + −
+          bucket: b2
+        - label: − + +
+          bucket: b2
+        - label: + − −
+          bucket: b3
+        - label: − − −
+          bucket: b3
+    hints:
+      - Zähl nur die Minuszeichen.
+    explanation: "So prüfen Programme, ob sie wirklich einen Übergangszustand gefunden haben: genau eine negative Krümmung."
+
+  - kind: problem
+    id: c7
+    widget: slider
+    prompt: "Die einfachste Reaktion: Ein H-Atom stößt auf H₂ und tauscht den Partner. Stell den Berg so hoch wie die gestrichelte Rechnung."
+    params:
+      expr: h*exp(0 - x^2)
+      target:
+        expr: 40*exp(0 - x^2)
+      x:
+        - -3
+        - 3
+      y:
+        - 0
+        - 80
+      showCoordinates: false
+      sliders:
+        - id: h
+          label: Höhe (kJ/mol)
+          min: 10
+          max: 70
+          step: 5
+          initial: 10
+    answer:
+      matchTarget: true
+    hints:
+      - Zieh, bis beide Kurven übereinanderliegen.
+    explanation: Rund 40 kJ/mol. Beide Täler liegen gleich hoch, denn vorher und nachher gibt es H und H₂.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Bei 25 °C macht ein um 5,7 kJ/mol niedrigerer Pass die Reaktion 10-mal so schnell. Ein Enzym senkt ihn um 17,1 kJ/mol. Wie viel Mal so schnell wird sie?
+    answer:
+      value: 1000
+      tolerance: 5
+    hints:
+      - 17,1 ist dreimal 5,7.
+    explanation: 10 · 10 · 10 = 1000. Kleine Höhen, riesige Wirkung.
+
+  - kind: problem
+    id: c9
+    widget: estimate
+    prompt: Über den Pass geht es in rund 100 **Femtosekunden**. Angenommen, eine Femtosekunde dauerte eine ganze Sekunde. Wie viele Millionen Jahre würde dann eine echte Sekunde dauern?
+    params:
+      min: 1
+      max: 10000
+      scale: log
+    answer:
+      value: 32
+      within: 60
+    hints:
+      - In einer Sekunde stecken 10¹⁵ Femtosekunden.
+      - Ein Jahr hat rund 32 Millionen Sekunden.
+    explanation: Rund 32 Millionen Jahre! Ahmed Zewail filmte solche Reaktionen mit Laserblitzen. Nobelpreis 1999.
+
+  - kind: explain
+    id: c10
+    title: Mehr als der beste Weg
+    body: |-
+      Moleküle fahren die Straße nicht brav entlang. Sie kommen mit Schwung, prallen ab oder kehren um.
+  
+      Darum lässt man Tausende Kugeln über die berechnete Karte rollen. Das ist **Reaktionsdynamik**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -2
+          - 2.2
+        numbers: false
+        fns:
+          - expr: x**4-2*x*x
+        points:
+          - x: -1.5
+            y: 0.7
+            tone: e
+          - x: -1.2
+            y: -0.65
+            tone: e
+          - x: 1.35
+            y: -0.17
+            tone: ok
+        lines:
+          - from:
+              - -0.9
+              - 0.9
+            to:
+              - 0.6
+              - 0.9
+            arrow: true
+            tone: ok
+          - from:
+              - -0.3
+              - 1.6
+            to:
+              - -1.3
+              - 1.6
+            arrow: true
+            tone: bad
+
+  - kind: problem
+    id: c11
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Ein Übergangszustand lässt sich nicht in Flaschen füllen.
+          right: true
+          why: Er lebt nur Femtosekunden.
+        - text: Jede Kugel, die den Pass erreicht, kommt auch an.
+          right: false
+          why: Manche kehren um.
+        - text: Die Karte gilt ohne jede Näherung.
+          right: false
+          why: Sie beruht auf Born und Oppenheimer.
+        - text: Ein Katalysator öffnet einen niedrigeren Pass.
+          right: true
+      left: Nein
+      right: Ja
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Henry Eyring fand 1935: $k = \\frac{k_B T}{h} \\cdot e^{-\\Delta G^\\ddagger / RT}$. Der vordere Teil ist $6{,}2 \\cdot 10^{12}$ pro Sekunde. Bei 80 kJ/mol ist der hintere $9{,}7 \\cdot 10^{-15}$. Wie groß ist k?"
+    params:
+      unit: 1/s
+    answer:
+      value: 0.06
+      tolerance: 0.002
+    hints:
+      - 6,2 · 9,7 ≈ 60 und 10¹² · 10⁻¹⁵ = 10⁻³
+    explanation: "0,06 pro Sekunde: Nach etwa 12 Sekunden hat die Hälfte reagiert. So wird aus einer berechneten Höhe ein messbares Tempo."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Woher kommt diese Formel? Ordne die Schritte.
+    params:
+      items:
+        - label: Startstoffe und Pass stehen im schnellen Gleichgewicht
+        - label: "Anteil auf dem Pass: $e^{-\\Delta G^\\ddagger / RT}$"
+        - label: Wer oben ist, rollt mit der Rate $\frac{k_B T}{h}$ hinüber
+        - label: Niemand kehrt um
+        - label: "Multiplizieren: $k = \\frac{k_B T}{h} \\cdot e^{-\\Delta G^\\ddagger / RT}$"
+      startLabel: Annahme
+      endLabel: Ergebnis
+    hints:
+      - Erst hinauf, dann hinüber, zuletzt das Produkt der beiden Teile.
+    explanation: Das ist die **Theorie des Übergangszustands**. »Niemand kehrt um« stimmt nicht ganz. Daher rechnet man oft einen Korrekturfaktor hinein.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Schweres Wasserstoff (D) sitzt tiefer im Tal als leichtes (H). Beim Brechen der Bindung fehlen ihm 4,8 kJ/mol. Wie viel Mal so schnell ist H bei 25 °C? Rechne $e^{4{,}8/2{,}48}$.
+    answer:
+      value: 6.9
+      tolerance: 0.15
+    hints:
+      - "4,8 : 2,48 ≈ 1,94"
+    explanation: Rund 7-mal. Dieser **kinetische Isotopeneffekt** verrät, ob im langsamsten Schritt eine Bindung zu H bricht.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Bei einem Enzym aus Sojabohnen ist H nicht 7-mal, sondern rund 80-mal so schnell wie D. Was passiert da?
+    params:
+      options:
+        - label: Das H-Teilchen tunnelt durch den Berg.
+          correct: true
+        - label: Das Enzym ist besonders heiß.
+          feedback: Wärme verkleinert den Unterschied sogar. Denk an H als Welle.
+        - label: D reagiert gar nicht.
+          feedback: Doch, nur viel langsamer. Was kann eine leichte Welle besser als eine schwere?
+    hints:
+      - Auch ein Proton ist eine Welle. Was macht eine Welle an einer dünnen Wand?
+    explanation: Beim **Tunneln** zählt die Masse enorm. Wie Enzyme das genau nutzen, wird noch untersucht.
+    difficulty: 2
+
+  - kind: explain
+    id: x1
+    depth: 3
+    title: Wenn die Karte reißt
+    body: |-
+      Manchmal berühren sich zwei Landschaften in einem Punkt, wie zwei Trichter. Das ist eine **konische Durchschneidung**.
+  
+      Dort versagt Born–Oppenheimer. Angeregte Moleküle fallen in Femtosekunden hindurch. So beginnt das Sehen in deinem Auge.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -2.2
+          - 2.2
+        numbers: false
+        fns:
+          - expr: abs(x)
+            label: angeregt
+            tone: bad
+          - expr: -abs(x)
+            label: Grundzustand
+            tone: ok
+        points:
+          - x: 0
+            y: 0
+            tone: e
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Zwei Bedingungen müssen zugleich stimmen, damit sich die Flächen treffen. Benzol hat 3 · 12 − 6 = 30 Richtungen. In wie vielen kann sich der Treffpunkt noch frei verschieben?
+    answer:
+      value: 28
+    hints:
+      - Jede Bedingung nimmt eine Richtung weg.
+    explanation: 30 − 2 = 28. Es ist also kein einzelner Punkt, sondern ein riesiger **Saum**. Darum sind solche Trichter häufig statt selten.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Gelöst oder noch offen?
+    params:
+      cards:
+        - text: Die Reaktion H + H₂ genau berechnen
+          right: false
+          why: Rechnung und Messung stimmen hervorragend überein.
+        - text: Starke Korrelation schnell und verlässlich
+          right: true
+          why: Etwa bei Metallen in Enzymen.
+        - text: Quantenbewegung aller Kerne in großen Molekülen
+          right: true
+        - text: Die Form von Wasser berechnen
+          right: false
+        - text: Ob Quantencomputer der Chemie wirklich helfen
+          right: true
+          why: Ein praktischer Vorteil ist noch nicht gezeigt.
+      left: Gelöst
+      right: Offen
+    explanation: Die Gleichung kennt man seit 1926. Sie gut genug zu lösen, bleibt die Kunst.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux eine chemische Reaktion als Wanderung durch eine Landschaft.
+    params:
+      keywords:
+        - - Tal
+          - Täler
+          - unten
+          - Mulde
+        - - Pass
+          - Berg
+          - Übergang
+          - Hügel
+          - hinüber
+          - Gipfel
+        - - Energie
+          - Höhe
+          - Aktivierung
+          - Schwung
+          - hoch
+      sample: Das Molekül startet in einem Tal. Mit genug Energie kommt es über den Pass in das nächste Tal.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c6", "c8", "d1"]

@@ -1,0 +1,218 @@
+id: logic.propositional.explosion
+type: concept
+title: "Lux is the Pope"
+summary: "A single contradiction lets you prove anything. Find out why."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      I claim: **if 1 = 2, then I am the Pope.**
+  
+      Do you think I can prove it?
+    board:
+      widget: figure
+      params:
+        scene: formula
+        tex: 1 = 2
+      interactive: true
+    choices:
+      - label: No, that is nonsense.
+        reply: The claim 1 = 2 is nonsense, true. But wait and see what follows from it.
+      - label: Yes, with a trick.
+        reply: No trick, just logic. Watch closely.
+
+  - kind: talk
+    id: c2
+    goal: Take the false assumption seriously
+    say: |-
+      The Pope and I are **two** people.
+  
+      Now suppose that 1 = 2 really is true. How many people are we then?
+    task:
+      widget: numeric
+      prompt: How many people are we?
+      answer:
+        value: 1
+      explanation: If 2 is the same as 1, two people are one person.
+      hints:
+        - Replace the 2 by what it is supposed to equal.
+    nudges:
+      - Replace the 2 by what it is supposed to equal.
+    done: One person! So I am the Pope. They tell this story about the logician **Bertrand Russell**.
+
+  - kind: talk
+    id: c3
+    goal: Discover the “or” rule
+    say: |-
+      That was with numbers. Does it work with pure logic? Play on the board: “rain” is true.
+  
+      For which statements B is “rain **or** B” true then?
+    board:
+      widget: gates
+      params:
+        inputs:
+          - id: a
+            label: rain
+            value: 1
+            fixed: true
+          - id: b
+            label: B
+        gates:
+          - id: g
+            type: OR
+            in:
+              - a
+              - b
+        outputs:
+          - id: q
+            from: g
+            label: rain ∨ B
+      alt: An OR gate, rain is fixed on
+      interactive: true
+    watch:
+      - when: inputs.b == 1
+        say: B is true now. Has anything changed at the lamp?
+    choices:
+      - label: For any statement at all.
+        correct: true
+        reply: Exactly. As long as it rains, the “or” does not care about B.
+      - label: Only for true statements.
+        reply: Switch B off. Does the lamp go out?
+      - label: Only for statements about the weather.
+        reply: The board has no idea what B is about.
+    nudges:
+      - Switch B on and off and watch the lamp.
+
+  - kind: talk
+    id: c4
+    goal: Name the detective’s rule
+    say: |-
+      Second rule, every detective knows it: it was the cook **or** the gardener. It was **not** the cook.
+  
+      Who was it?
+    choices:
+      - label: The gardener
+        correct: true
+        reply: Of course. Cross out one option, and it has to be the other.
+      - label: The cook
+        reply: We have just crossed that one out.
+      - label: We cannot know.
+        reply: "Read it again: it was certainly one of the two."
+
+  - kind: talk
+    id: c5
+    goal: Derive any B from A and not A
+    say: |-
+      Now for the contradiction: **A** and **not A** are both supposed to hold.
+  
+      You have just our two rules. Turn them into B.
+    task:
+      widget: rewrite
+      prompt: "Prove B. It says: “Lux is the Pope.”"
+      params:
+        start: A ¬ A
+        target: B
+        maxMoves: 5
+        rules:
+          - name: Add an or
+            from: ^ ?x
+            to: ( ?x ∨ B )
+          - name: Detective’s rule
+            from: ( ?x ∨ ?y ) ¬ ?x
+            to: ?y
+      explanation: A turns into “A or B”. Not A crosses out the A. What is left is B.
+      hints:
+        - Start with the “or” rule.
+        - When “A or B” stands next to “not A”, the detective’s rule applies.
+    nudges:
+      - Start with the “or” rule.
+      - When “A or B” stands next to “not A”, the detective’s rule applies.
+    done: Two steps, and I am the Pope. No numbers needed.
+
+  - kind: talk
+    id: c6
+    goal: "Generalise: everything follows"
+    say: |-
+      Look at B once more. Our proof did **not** use what B means at all.
+  
+      So which statements could you prove from a contradiction?
+    ask:
+      keywords:
+        - - alle
+          - alles
+          - jede
+          - egal
+          - beliebig
+          - irgend
+          - sämtliche
+          - unendlich
+          - was ich will
+          - was man will
+          - all
+          - every
+          - any
+          - whatever
+          - anything
+          - infinite
+          - no matter
+          - what i want
+          - what you want
+          - you like
+      sample: All of them. You can put any statement in for B, even false ones.
+    nudges:
+      - Try “the moon is made of cheese” for B. Does any step change?
+      - Is there a statement for which it would not work?
+    done: "Logicians call it **ex falso quodlibet**: from a falsehood, whatever you like follows."
+
+  - kind: talk
+    id: c7
+    goal: Judge if-then statements with a false premise
+    say: |-
+      That is why an “if” with a false start is always true. Only **true** in front and **false** behind breaks the promise.
+  
+      Sort these statements!
+    task:
+      widget: swipe
+      prompt: Is the whole statement true or false?
+      params:
+        cards:
+          - text: If 1 = 2, then the moon is made of cheese.
+            right: true
+          - text: If 2 > 1, then the moon is made of cheese.
+            right: false
+            why: "True in front, false behind: promise broken."
+          - text: If the moon is made of cheese, then 2 > 1.
+            right: true
+          - text: If 2 > 1, then 3 > 2.
+            right: true
+        left: "false"
+        right: "true"
+      hints:
+        - Look at the part after “if” first. If it is false, you are done.
+        - Exactly one statement is false.
+    nudges:
+      - Look at the part after “if” first. If it is false, you are done.
+      - Exactly one statement is false.
+
+  - kind: talk
+    id: c8
+    goal: See why consistency matters
+    say: |-
+      Last question. A **single** contradiction hides in the basic rules of mathematics.
+  
+      Why would that be so bad?
+    choices:
+      - label: Then every statement would be provable, every false one too.
+        correct: true
+        reply: Exactly. A proof would be worthless. That is why basic rules must be **consistent**.
+      - label: Then exactly one statement would be false.
+        reply: "If only it stopped there! Think of B: what were we able to prove?"
+      - label: Then nothing could be proved any more.
+        reply: Rather the opposite. How many statements followed from A and not A?

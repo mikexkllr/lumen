@@ -1,0 +1,518 @@
+id: logic.foundations.cardinals
+type: concept
+title: "Gleich viele, ohne zu zählen"
+summary: "Vergleiche unendliche Mengen: Bijektionen, der Satz von Cantor–Schröder–Bernstein und die Kardinalzahlen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Zählen ohne Zahlen
+    body: |-
+      Im Kino ist jeder Platz besetzt, und niemand steht. Du weißt sofort: **gleich viele** Menschen und Plätze. Ganz ohne Zählen.
+  
+      Mit diesem einen Gedanken maß Georg Cantor das Unendliche.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧍
+            n: 5
+            label: Menschen
+          - icon: 💺
+            n: 5
+            label: Plätze
+        sep: ↔
+
+  - kind: problem
+    id: c1
+    widget: pixels
+    prompt: Gib jedem Kind genau einen Platz. Kein Platz darf doppelt vergeben sein.
+    body: Jede Zeile ist ein Kind, jede Spalte ein Platz.
+    params:
+      labels:
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+    check:
+      predicate: on == 4 && sum(row(0)) == 1 && sum(row(1)) == 1 && sum(row(2)) == 1 && sum(row(3)) == 1 && sum(col(0)) == 1 && sum(col(1)) == 1 && sum(col(2)) == 1 && sum(col(3)) == 1
+    hints:
+      - In jeder Zeile genau ein Feld.
+      - Und auch in jeder Spalte genau eins.
+    explanation: Jede Zeile und jede Spalte hat genau ein Feld. So sieht eine perfekte Zuordnung aus.
+
+  - kind: explain
+    id: c2
+    title: Bijektion
+    body: |-
+      Hat bei einer Zuordnung jeder **genau einen** Partner, heißt sie **Bijektion**.
+  
+      Zwei Mengen haben dieselbe **Mächtigkeit**, wenn es eine Bijektion zwischen ihnen gibt. Das gilt auch für unendliche Mengen.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - n
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - …
+          - - 2n
+            - "2"
+            - "4"
+            - "6"
+            - "8"
+            - …
+
+  - kind: problem
+    id: c3
+    widget: buckets
+    prompt: Jede ganze Zahl n bekommt ein Ziel unter den ganzen Zahlen. Was passiert?
+    body: "$\\lfloor x \\rfloor$ heißt: abrunden."
+    params:
+      buckets:
+        - id: b1
+          label: Bijektion
+        - id: b2
+          label: Ziele bleiben leer
+        - id: b3
+          label: Ziele doppelt besetzt
+      items:
+        - label: $n \mapsto n + 1$
+          bucket: b1
+        - label: $n \mapsto 2n$
+          bucket: b2
+        - label: $n \mapsto -n$
+          bucket: b1
+        - label: $n \mapsto \lfloor n/2 \rfloor$
+          bucket: b3
+        - label: $n \mapsto n^3$
+          bucket: b2
+        - label: $n \mapsto \lfloor n/3 \rfloor$
+          bucket: b3
+    hints:
+      - Setz n = 0, 1, 2 und −1 ein.
+      - "Bei $2n$: Wer landet auf der 3?"
+    explanation: Verschieben und Spiegeln treffen jedes Ziel genau einmal. $2n$ lässt ungerade Zahlen aus, Abrunden wirft mehrere auf dasselbe Ziel.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Die Regel $x \mapsto 5x$ streckt die Strecke (0, 1) auf (0, 5). Welches x landet auf der 2?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 5
+        step: 1
+        marks:
+          - at: 2
+            label: "2"
+        ranges:
+          - from: 0
+            to: 1
+            label: (0, 1)
+    answer:
+      value: 0.4
+      tolerance: 0.001
+    hints:
+      - Such x mit 5x = 2.
+    explanation: "2 : 5 = 0,4. Jedes Ziel hat genau einen Start. Also sind eine kurze und eine lange Strecke gleich mächtig."
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: Die Kurve lebt nur zwischen 0 und 1. Sie trifft **jede** Höhe genau einmal. Was folgt?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - -8
+          - 8
+        fns:
+          - expr: 1/(1 - x) - 1/x
+        caption: y = 1/(1 − x) − 1/x
+    params:
+      options:
+        - label: Zwischen 0 und 1 liegen so viele Zahlen wie auf der ganzen Zahlengeraden.
+          correct: true
+        - label: Die Zahlengerade hat mehr Punkte.
+          feedback: Jede Höhe hat genau einen Partner unten. Bleibt jemand übrig?
+        - label: Zwischen 0 und 1 liegen nur abzählbar viele Zahlen.
+          feedback: Über das Abzählen sagt die Kurve nichts. Sie vergleicht zwei Mengen.
+    hints:
+      - Eine Kurve, die jede Höhe genau einmal trifft, ist eine Bijektion.
+    explanation: Die Kurve steigt von −∞ bis +∞. Sie paart jeden Punkt der Strecke (0, 1) mit genau einer reellen Zahl.
+
+  - kind: explain
+    id: c6
+    title: Zweimal hineinpassen genügt
+    body: |-
+      Eine Bijektion zu finden ist oft mühsam. Leichter ist eine **Injektion**: Jeder bekommt seinen eigenen Platz, und Plätze dürfen leer bleiben.
+  
+      **Satz von Cantor–Schröder–Bernstein:** Passt A in B und B in A, dann sind A und B gleich mächtig.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: a
+            label: A
+            x: 20
+            y: 50
+          - id: b
+            label: B
+            x: 80
+            y: 50
+        edges:
+          - from: a
+            to: b
+            label: passt hinein
+          - from: b
+            to: a
+            label: passt hinein
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Passt [0, 1] **mit** beiden Randpunkten in (0, 1) **ohne** Rand? Die Regel $x \mapsto \frac{x}{2} + \frac{1}{4}$ drückt alles zusammen. Wo landet die 1?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 1
+        step: 0.25
+        marks:
+          - at: 0
+            dot: closed
+          - at: 1
+            dot: closed
+            label: "?"
+        ranges:
+          - from: 0
+            to: 1
+    answer:
+      value: 0.75
+      tolerance: 0.001
+    hints:
+      - Setz x = 1 ein.
+    explanation: 1/2 + 1/4 = 0,75. Alles liegt nun zwischen 0,25 und 0,75 und damit sicher in (0, 1).
+
+  - kind: problem
+    id: c8
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "(0, 1) liegt in [0, 1]. Umgekehrt passt [0, 1] verkleinert in (0, 1). Nach dem Satz gibt es also eine [[Bijektion]]: Beide Mengen sind [[gleich]] mächtig, obwohl die eine zwei Punkte [[mehr]] hat."
+      distractors:
+        - Lücke
+        - verschieden
+        - weniger
+    explanation: Im Unendlichen dürfen Punkte fehlen, ohne dass es »weniger« werden.
+
+  - kind: problem
+    id: c9
+    widget: tiles
+    prompt: "Reißverschluss: Verschränke die Ziffern von 0,27 und 0,81 zu **einer** Zahl. Beginn mit 0,27. Was steht hinter dem Komma?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 1
+        points:
+          - x: 0.27
+            y: 0.81
+            label: P
+        caption: P = (0,27 | 0,81)
+    params:
+      tiles:
+        - "1"
+        - "2"
+        - "7"
+        - "8"
+    answer:
+      sequence:
+        - "2"
+        - "8"
+        - "7"
+        - "1"
+    hints:
+      - Nimm abwechselnd eine Ziffer von jeder Zahl.
+    explanation: 0,27 und 0,81 werden zu 0,2871. So bekommt jeder Punkt im Quadrat eine eigene Zahl auf der Strecke.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Das Quadrat passt mit dem Reißverschluss in die Strecke. Die Strecke passt sowieso ins Quadrat. Was folgt?
+    params:
+      options:
+        - label: Quadrat und Seite haben gleich viele Punkte.
+          correct: true
+        - label: Das Quadrat hat mehr Punkte, denn es hat Fläche.
+          feedback: Fläche misst etwas anderes als Mächtigkeit. Frag den Satz von eben.
+        - label: Nichts, denn 0,1999… = 0,2 stört.
+          feedback: "Gut aufgepasst! Aber einigt euch auf eine Schreibweise: Dann bleibt es eine Injektion."
+    hints:
+      - Zweimal hineinpassen genügt.
+    explanation: 1877 schrieb Cantor darüber an Dedekind, er **sehe** es, aber er **glaube** es nicht.
+
+  - kind: problem
+    id: c11
+    widget: swipe
+    prompt: "Blitzrunde: Stimmt das?"
+    params:
+      cards:
+        - text: Es gibt so viele Brüche wie natürliche Zahlen.
+          right: true
+        - text: (0, 1) hat weniger Punkte als (0, 100).
+          right: false
+          why: Strecken um den Faktor 100 ist eine Bijektion.
+        - text: Die Ebene hat mehr Punkte als eine Gerade.
+          right: false
+          why: "Der Reißverschluss zeigt: gleich viele."
+        - text: Es gibt mehr reelle als natürliche Zahlen.
+          right: true
+        - text: Eine unendliche Menge kann so groß sein wie ein echter Teil von ihr.
+          right: true
+    explanation: Länge, Fläche und Dichte zählen hier nicht. Es zählt nur, ob es eine perfekte Paarung gibt.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "Beweise den Satz von Cantor: Jede Menge M hat mehr Teilmengen als Elemente. Bring die Schritte in Ordnung."
+    params:
+      items:
+        - label: Nimm irgendeine Abbildung $f$ von $M$ in die Potenzmenge $P(M)$.
+        - label: "Bilde $D = \\{x \\in M : x \\notin f(x)\\}$."
+        - label: Angenommen, $D = f(d)$ für ein $d$ in $M$.
+        - label: Dann ist $d \in D$ genau dann, wenn $d \notin D$.
+        - label: Das ist unmöglich, also trifft $f$ die Menge $D$ nie.
+    hints:
+      - D enthält alle, die nicht in ihrer eigenen Menge liegen.
+      - Die Annahme kommt erst, wenn D gebaut ist.
+    explanation: Keine Abbildung von M trifft alle Teilmengen. Umgekehrt passt M hinein, mit $x \mapsto \{x\}$. Also gilt $|M| < |P(M)|$.
+    difficulty: 2
+
+  - kind: explain
+    id: d2
+    depth: 2
+    title: Namen für das Unendliche
+    body: |-
+      Unendliche Größen heißen **Kardinalzahlen**. Die kleinste ist **ℵ₀** (Aleph null), die Größe von ℕ. Danach kommt **ℵ₁**.
+  
+      Jede reelle Zahl lässt sich als Folge von 0 und 1 schreiben. Darum hat ℝ die Größe $\mathfrak{c} = 2^{\aleph_0}$.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \aleph_0 < \aleph_1 \le 2^{\aleph_0} = \mathfrak{c}
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: Beweise $\mathfrak{c} \cdot \mathfrak{c} = \mathfrak{c}$. Das ist der Reißverschluss in Formeln.
+    params:
+      start: c · c
+      target: c
+      maxMoves: 8
+      rules:
+        - name: Definition
+          from: c
+          to: 2^ ℵ₀
+          both: true
+        - name: Potenzen mal
+          from: 2^ ?x · 2^ ?y
+          to: 2^ ( ?x + ?y )
+        - name: Verschränken
+          from: ( ℵ₀ + ℵ₀ )
+          to: ℵ₀
+    hints:
+      - Schreib zuerst beide c als Potenz.
+      - Zum Schluss geht die Definition rückwärts.
+    explanation: "ℵ₀ + ℵ₀ = ℵ₀, denn gerade und ungerade Zahlen füllen zusammen ℕ. Daraus folgt: Die Ebene ist so groß wie die Gerade."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: buckets
+    prompt: Wie groß ist die Menge?
+    params:
+      buckets:
+        - id: b1
+          label: $\aleph_0$
+        - id: b2
+          label: $\mathfrak{c}$
+        - id: b3
+          label: $2^{\mathfrak{c}}$
+      items:
+        - label: alle Computerprogramme
+          bucket: b1
+        - label: Punkte im Würfel
+          bucket: b2
+        - label: alle Teilmengen von ℝ
+          bucket: b3
+        - label: alle Folgen aus 0 und 1
+          bucket: b2
+        - label: alle Funktionen ℝ → ℝ
+          bucket: b3
+        - label: alle **stetigen** Funktionen ℝ → ℝ
+          bucket: b2
+        - label: alle ganzzahligen Polynome
+          bucket: b1
+    hints:
+      - Endliche Texte kann man der Länge nach auflisten.
+      - Eine stetige Funktion liegt fest, sobald du ihre Werte an allen Brüchen kennst.
+    explanation: "Stetige Funktionen: $\\mathfrak{c}^{\\aleph_0} = 2^{\\aleph_0 \\cdot \\aleph_0} = \\mathfrak{c}$. Beliebige Funktionen: $\\mathfrak{c}^{\\mathfrak{c}} = 2^{\\mathfrak{c}}$."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: √2 löst die Gleichung x² − 2 = 0. Nullstellen ganzzahliger Polynome heißen **algebraisch**, alle anderen Zahlen **transzendent**. Was weißt du nun?
+    params:
+      options:
+        - label: Fast alle reellen Zahlen sind transzendent.
+          correct: true
+        - label: Es gibt nur wenige transzendente Zahlen, etwa π und e.
+          feedback: Die kennen wir mit Namen. Aber zähl mal die algebraischen.
+        - label: Es gibt gleich viele von beiden.
+          feedback: Es gibt abzählbar viele Polynome, und jedes hat endlich viele Nullstellen.
+    hints:
+      - Wie viele ganzzahlige Polynome gibt es?
+    explanation: ℵ₀ Polynome mit je endlich vielen Nullstellen ergeben ℵ₀ algebraische Zahlen. Cantor zeigte das 1874, ohne eine transzendente Zahl zu suchen.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: swipe
+    prompt: In ZFC **beweisbar**?
+    params:
+      cards:
+        - text: $\aleph_0 + \aleph_1 = \aleph_1$
+          right: true
+        - text: $2^{\aleph_1} > \aleph_1$
+          right: true
+        - text: $\aleph_1 \cdot \aleph_1 = \aleph_2$
+          right: false
+          why: "Unendliche Kardinalzahlen: κ · κ = κ."
+        - text: Aus $\kappa < \lambda$ folgt $2^{\kappa} < 2^{\lambda}$.
+          right: false
+          why: Es ist widerspruchsfrei, dass $2^{\aleph_0} = 2^{\aleph_1}$ gilt.
+      left: nein
+      right: ja
+    explanation: Summe und Produkt unendlicher Kardinalzahlen sind einfach das Maximum. Beim Potenzieren bleibt dagegen erstaunlich viel offen.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "Sind zwei Mengen immer vergleichbar, also $|A| \\le |B|$ oder $|B| \\le |A|$? Friedrich Hartogs zeigte 1915: Das ist über ZF gleichwertig zum [[Auswahlaxiom]]. Ohne dieses Axiom kann es Mengen geben, die [[nebeneinander]] stehen: Keine passt [[injektiv]] in die andere."
+      distractors:
+        - Unendlichkeitsaxiom
+        - surjektiv
+    explanation: Zu jeder Menge gibt es eine wohlgeordnete, die nicht hineinpasst. Sind alle vergleichbar, passt also die Menge in sie hinein und erbt deren Ordnung.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "**Partitionsprinzip:** Gibt es eine Surjektion von A auf B, dann auch eine Injektion von B nach A. Mit Auswahlaxiom ist das leicht. Gilt auch die **Umkehrung**: Folgt aus dem Prinzip das Auswahlaxiom?"
+    params:
+      options:
+        - label: Ja, das zeigte schon Zermelo.
+          feedback: "Zermelo zeigte 1904: Auswahl liefert Wohlordnungen. Das ist etwas anderes."
+        - label: Nein, Cohen fand ein Gegenmodell.
+          feedback: Cohen fand Modelle ohne Auswahl. Dass in einem davon das Prinzip gilt, hat niemand gezeigt.
+        - label: Das gilt als offen.
+          correct: true
+    hints:
+      - Die Frage ist über hundert Jahre alt.
+    explanation: Sie gilt als eine der ältesten offenen Fragen der Mengenlehre.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum hat ein Quadrat genauso viele Punkte wie seine Seite?"
+    params:
+      keywords:
+        - - reißverschluss
+          - verschränk
+          - abwechselnd
+          - ziffern
+          - misch
+          - verzahn
+          - interleav
+          - in turn
+          - alternat
+          - digits
+          - mix
+        - - eigene zahl
+          - genau ein
+          - eindeutig
+          - partner
+          - passt
+          - injekt
+          - bijekt
+          - zurück
+          - jeder punkt
+          - exactly one
+          - unique
+          - partner
+          - fits
+          - inject
+          - biject
+          - back
+          - every point
+      min: 2
+      sample: Jeder Punkt hat zwei Zahlen. Ich verschränke ihre Ziffern zu einer einzigen Zahl. So bekommt jeder Punkt eine eigene Zahl auf der Strecke, und umgekehrt passt die Strecke ins Quadrat.
+    hints:
+      - Was machst du mit den Ziffern der beiden Koordinaten?
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c10", "d1", "d4"]

@@ -1,0 +1,248 @@
+id: cs.theory.diagonal
+type: concept
+title: "More questions than programs"
+summary: "Build a question with Lux that no program in the world can answer."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      A program can answer many questions: is 7 a prime? Is 12 even?
+  
+      What do you think: is there a program for **every** question about numbers?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: ❓
+            label: question
+          - icon: 💻
+            label: program
+          - icon: ✅
+            label: yes or no
+      interactive: true
+    choices:
+      - label: Yes, you just have to find it.
+        reply: Then there would have to be at least as many programs as questions. Let us count!
+      - label: No, some questions are too hard.
+        reply: Quite possible. But is that our fault or the programs’?
+      - label: There are infinitely many programs. That is enough.
+        reply: There really are infinitely many. Whether that is enough we will check now.
+
+  - kind: talk
+    id: c2
+    goal: Notice that all programs can be listed one after another
+    say: |-
+      In the end every program is just a text of 0s and 1s.
+  
+      With one symbol there are 2 texts, with two symbols 4. How many are there with **at most three** symbols?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - length
+          - texts
+        rows:
+          - - "1"
+            - 0, 1
+          - - "2"
+            - 00, 01, 10, 11
+          - - "3"
+            - "?"
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How many texts with at most 3 symbols?
+      answer:
+        value: 14
+      explanation: 2 + 4 + 8 = 14.
+      hints:
+        - With three symbols there are twice as many as with two.
+        - "Add up all lengths: 2 + 4 + …"
+    nudges:
+      - With three symbols there are twice as many as with two.
+      - "Add up all lengths: 2 + 4 + …"
+    done: "For every length there are only finitely many. So you can **number** all programs: number 1, number 2, and so on."
+
+  - kind: talk
+    id: c3
+    goal: See a question as a row of yes and no
+    say: |-
+      Now the questions. A question about numbers is nothing but a row of yes and no.
+  
+      Paint the row for “Is this a prime?”. Yes means coloured.
+    task:
+      widget: pixels
+      prompt: Colour the primes.
+      params:
+        labels:
+          - - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - 7
+            - 8
+            - 9
+      answer:
+        pattern:
+          - ..##.#.#..
+      explanation: "Primes have exactly two divisors: 2, 3, 5 and 7."
+      hints:
+        - Primes are only divisible by 1 and themselves.
+        - There are four of them. 1 does not count, 2 does.
+    nudges:
+      - Primes are only divisible by 1 and themselves.
+      - There are four of them. 1 does not count, 2 does.
+    done: The row goes on forever to the right. Every pattern you can paint is a **question**.
+
+  - kind: talk
+    id: c4
+    goal: Find a new row by trial and error
+    say: |-
+      Here are five programs, one below the other. Each row shows its answers.
+  
+      In the **empty** row at the bottom, paint a question that none of the five answers.
+    task:
+      widget: pixels
+      prompt: Paint a row at the bottom that does not appear above.
+      params:
+        cells:
+          - "#.#.#"
+          - .....
+          - .##.#
+          - "##..#"
+          - "#...#"
+          - .....
+        locked:
+          - xxxxx
+          - xxxxx
+          - xxxxx
+          - xxxxx
+          - xxxxx
+          - .....
+      check:
+        predicate: pattern[5] != pattern[0] && pattern[5] != pattern[1] && pattern[5] != pattern[2] && pattern[5] != pattern[3] && pattern[5] != pattern[4]
+      explanation: Five squares allow 32 patterns. Only five of them are taken.
+      hints:
+        - It must not stay completely empty. Look at the second row.
+        - How about five coloured squares?
+    nudges:
+      - It must not stay completely empty. Look at the second row.
+      - How about five coloured squares?
+    done: With five programs that is easy. But there are **infinitely many**, and comparing takes forever. We need a trick.
+
+  - kind: talk
+    id: c5
+    goal: Flip the diagonal
+    say: |-
+      The trick: in the first square do the **opposite** of row 1. In the second square the opposite of row 2. And so on.
+  
+      Do that for all five.
+    task:
+      widget: pixels
+      prompt: Square 1 against row 1, square 2 against row 2 …
+      params:
+        cells:
+          - "#.#.#"
+          - .....
+          - .##.#
+          - "##..#"
+          - "#...#"
+          - .....
+        locked:
+          - xxxxx
+          - xxxxx
+          - xxxxx
+          - xxxxx
+          - xxxxx
+          - .....
+      answer:
+        pattern:
+          - "#.#.#"
+          - .....
+          - .##.#
+          - "##..#"
+          - "#...#"
+          - .#.#.
+      explanation: "The diagonal reads: full, empty, full, empty, full. Flipped: empty, full, empty, full, empty."
+      hints:
+        - Row 1 is coloured in square 1. So your square 1 stays empty.
+        - "Look diagonally down: row 2 in square 2, row 3 in square 3 …"
+    nudges:
+      - Row 1 is coloured in square 1. So your square 1 stays empty.
+      - "Look diagonally down: row 2 in square 2, row 3 in square 3 …"
+    done: This works without comparing a single row in full.
+
+  - kind: talk
+    id: c6
+    goal: Explain why the new row is on no list
+    say: |-
+      Now imagine the list of **all** programs, endlessly long. You build your row in the same way.
+  
+      Could it happen to be the same as program number 1000?
+    ask:
+      keywords:
+        - - no
+          - differ
+          - opposite
+          - unlike
+          - flip
+          - revers
+          - not the same
+          - not equal
+          - diagonal
+          - place 1000
+          - square 1000
+          - thousand
+      sample: No. In square 1000 it has exactly the opposite of program 1000.
+    nudges:
+      - What did you put into square 1000?
+      - Compare just this one square with program 1000.
+    done: Exactly. It differs from every program in **one** place. That is enough.
+
+  - kind: talk
+    id: c7
+    goal: Understand that adding rows is never enough
+    say: |-
+      Someone shouts: “Then I will just add your new row to the list. Done!”
+  
+      What do you say?
+    choices:
+      - label: Right, then the list is complete.
+        reply: Try using the trick on the new list.
+      - label: Then I will build another new one.
+        correct: true
+        reply: Yes! New list, new diagonal, new row. It never ends.
+    nudges:
+      - What happens if you flip the diagonal of the longer list?
+
+  - kind: talk
+    id: c8
+    goal: "Draw the conclusion: most questions cannot be solved"
+    say: |-
+      So: the programs all fit on one list. The questions fit on **no** list.
+  
+      What follows from this?
+    choices:
+      - label: Only a single question has no program.
+        reply: You could easily add one. There are still too many left for any list.
+      - label: Almost all questions have no program.
+        correct: true
+        reply: That is it. What programs can do is just a tiny island in a sea of questions.
+      - label: We need better computers.
+        reply: Their programs are texts, too. So they fit on a list.
+    nudges:
+      - Take away all questions that have a program. How many remain?
+    done: The trick is called **diagonalisation**. Georg Cantor found it in 1891, and Alan Turing used it for machines in 1936.

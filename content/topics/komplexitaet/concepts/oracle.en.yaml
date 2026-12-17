@@ -1,0 +1,252 @@
+id: cs.complexity.oracle
+type: concept
+title: "The oracle that has to be wrong"
+summary: "Can one program see through all others? Build the counterexample with Lux."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Imagine an **oracle**. You give it a program, and it tells you whether the program will ever finish or run forever.
+  
+      Can such a thing be built?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: p
+            label: program
+            icon: 📄
+          - id: o
+            label: oracle
+            icon: 🔮
+          - id: a
+            label: stops?
+      interactive: true
+    choices:
+      - label: Sure, with enough computing power.
+        reply: Sounds reasonable. Let us start with easy cases.
+      - label: For some programs yes, for all no.
+        reply: A fine distinction! Keep it in mind.
+      - label: No, that can never work.
+        reply: Bold. But how do you show that something is impossible forever?
+
+  - kind: talk
+    id: c2
+    goal: Notice that many cases are easy
+    say: |-
+      Be the oracle yourself. Here are four small programs.
+  
+      Does it stop or run forever?
+    task:
+      widget: swipe
+      prompt: Does the program stop?
+      params:
+        cards:
+          - text: Count down from 10 to 0.
+            right: true
+            why: After ten steps it is over.
+          - text: Look for the first prime above 100.
+            right: true
+            why: "It comes right away: 101."
+          - text: "While 1 = 1 is true: wait."
+            right: false
+            why: 1 = 1 is always true.
+          - text: Start at 1, count up to 0.
+            right: false
+            why: It only goes up. The 0 never comes.
+        left: runs forever
+        right: stops
+      hints:
+        - Play through a few steps of each program.
+    nudges:
+      - Play through a few steps of each program.
+    done: Four out of four. Perhaps such an oracle is not hard after all?
+
+  - kind: talk
+    id: c3
+    goal: "The first surprise: a tiny program nobody can see through"
+    say: |-
+      Number five: it looks for an even number from 4 on that is **not** the sum of two primes. If it finds one, it stops.
+  
+      Does it ever stop?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - number
+          - sum
+        rows:
+          - - "4"
+            - 2 + 2
+          - - "6"
+            - 3 + 3
+          - - "8"
+            - 3 + 5
+          - - "10"
+            - 3 + 7
+          - - …
+            - "?"
+      interactive: true
+    choices:
+      - label: Yes, soon.
+        reply: Everything up to four quintillion has been checked, and nothing was found. Is that a proof?
+      - label: No, never.
+        reply: Almost everyone suspects so. But can you prove it?
+      - label: Nobody knows.
+        correct: true
+        reply: Exactly. This is Goldbach’s conjecture from 1742. A real oracle would settle it in an instant.
+    nudges:
+      - It has worked for every number ever checked. Is that enough for all of them?
+
+  - kind: talk
+    id: c4
+    goal: "Understand the trick: do the opposite"
+    say: |-
+      Suppose there is an oracle that is always right. Then I build the program **Spite**: it asks the oracle about itself and does the opposite.
+  
+      The oracle says: “Spite stops.” What does Spite do?
+    choices:
+      - label: It stops.
+        reply: Then it would have obeyed. But Spite always does the opposite.
+      - label: It runs forever.
+        correct: true
+        reply: Yes, out of pure spite. And so the oracle got it wrong.
+    nudges:
+      - Spite listens to the answer and then does exactly the other thing.
+
+  - kind: talk
+    id: c5
+    goal: "Try it out: no answer of the oracle can be right"
+    say: |-
+      Perhaps that was just bad luck. Use the switch to set what the oracle says about Spite: 1 means “stops”.
+  
+      When does the lamp “right” light up?
+    board:
+      widget: gates
+      params:
+        inputs:
+          - id: O
+            label: oracle
+        gates:
+          - id: n
+            type: NOT
+            in:
+              - O
+          - id: x
+            type: XOR
+            in:
+              - O
+              - n
+          - id: e
+            type: NOT
+            in:
+              - x
+        outputs:
+          - id: T
+            from: n
+            label: Spite stops
+          - id: R
+            from: e
+            label: right
+      interactive: true
+    watch:
+      - when: inputs.O == 1
+        say: "Oracle: “stops”. Spite turns it around and runs forever. The lamp stays dark."
+    choices:
+      - label: For “stops”
+        reply: Set the switch to 1 and look at the lamp.
+      - label: For “runs forever”
+        reply: Then Spite stops at once. Does that fit the answer?
+      - label: For neither
+        correct: true
+        reply: That is it. Whatever the oracle says, Spite makes it wrong.
+    nudges:
+      - Try both positions of the switch.
+
+  - kind: talk
+    id: c6
+    goal: "Say the contradiction: such an oracle does not exist"
+    say: |-
+      We had assumed that our oracle is **always** right.
+  
+      What do you conclude?
+    ask:
+      keywords:
+        - - not exist
+          - no such
+          - cannot be
+          - can’t
+          - cannot
+          - impossible
+          - exist
+          - wrong
+          - mistake
+          - contradict
+          - not always
+          - lie
+          - error
+          - not possible
+      sample: An oracle that is always right cannot exist.
+    nudges:
+      - It is always wrong about Spite. Does that fit our assumption?
+      - If an assumption leads to nonsense, then the assumption is …
+    done: Yes. Such an oracle does **not** exist, on no computer in the world. Alan Turing showed this in 1936.
+
+  - kind: talk
+    id: c7
+    goal: Understand that the proof hits every oracle
+    say: |-
+      A programmer does not give up: “Then I will build oracle 2. It knows Spite and answers that one correctly by hand.”
+  
+      Does that save her?
+    choices:
+      - label: Yes, Spite was the only problem.
+        reply: Spite asked the old oracle. What if a new program asks oracle 2?
+      - label: No, then I build Spite 2.
+        correct: true
+        reply: Exactly. Spite 2 asks oracle 2 and does the opposite. That works against any oracle.
+    nudges:
+      - What could you do with oracle 2 as a building block?
+
+  - kind: talk
+    id: c8
+    goal: "Draw the line: text and limited time can be checked, behaviour forever cannot"
+    say: |-
+      Does that mean programs can say nothing about programs? No!
+  
+      Which of these works for **every** program?
+    task:
+      widget: swipe
+      prompt: Can a program decide this for every program?
+      params:
+        cards:
+          - text: Does it ever print “Hello”?
+            right: false
+            why: Then you could solve the halting problem as well.
+          - text: Does it have more than 100 lines?
+            right: true
+            why: That is just text. Counting is enough.
+          - text: Is it done after 1000 steps?
+            right: true
+            why: Simply run it for 1000 steps.
+          - text: Do two programs always do the same?
+            right: false
+            why: This leads to the halting problem, too.
+        left: impossible
+        right: possible
+      hints:
+        - Is it enough to look at the text or to wait for a fixed time?
+        - With “ever” and “always” you might have to wait forever.
+    nudges:
+      - Is it enough to look at the text or to wait for a fixed time?
+      - With “ever” and “always” you might have to wait forever.
+    done: "That is the border: what a program does **eventually** cannot be predicted for all of them by any program."

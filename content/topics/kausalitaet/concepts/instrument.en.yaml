@@ -1,0 +1,389 @@
+id: stats.causal.instrument
+type: concept
+title: "Follow the lottery"
+summary: "Instrumental variables: measuring an effect although nobody sticks to the plan."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: A lottery nobody obeys
+    body: |-
+      A school gives out places on a support course by lottery. Not all winners turn up. And a few losers sneak in.
+  
+      Is the lottery worthless now? No. You simply follow **the lottery** instead of the people.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: z
+            label: lottery
+            tone: accent
+            x: 10
+            y: 78
+          - id: t
+            label: course
+            x: 48
+            y: 78
+          - id: y
+            label: grade
+            x: 90
+            y: 78
+          - id: u
+            label: ambition
+            tone: muted
+            x: 70
+            y: 14
+        edges:
+          - from: z
+            to: t
+          - from: t
+            to: y
+          - from: u
+            to: t
+            dashed: true
+          - from: u
+            to: y
+            dashed: true
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: Why not simply compare everyone who **attended** the course with everyone else?
+    params:
+      options:
+        - label: Those who attend are often more ambitious too.
+          correct: true
+        - label: The course is too small.
+          feedback: Even with a million children the problem would remain. Who decides whether someone attends?
+        - label: Grades cannot be compared.
+          feedback: They can. But what sets the groups apart **beforehand**?
+    hints:
+      - Look at ambition in the picture. Where do its arrows point?
+    explanation: Ambition is a **confounder**, and nobody measured it. Only the lottery knows nothing about it.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: In the test, winners score 74 points on average, losers 70. How much does winning the **lottery** bring?
+    answer:
+      value: 4
+    hints:
+      - 74 minus 70. Never mind who actually attended.
+    explanation: 4 points. This comparison is fair, because the lottery is pure chance. It is called **intention to treat**.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Of the winners 60% attended the course, of the losers 10%. By how many points does the lottery raise attendance?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        max: 100
+        items:
+          - label: winners
+            value: 60
+            text: 60%
+          - label: losers
+            value: 10
+            text: 10%
+            tone: muted
+    params:
+      unit: "%"
+    answer:
+      value: 50
+    hints:
+      - 60 minus 10.
+    explanation: So the lottery only moves **half** of the children. Even so, scores rose by 4 on average.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Only this half can have caused the 4 points. How much does the course bring **them**?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \frac{74-70}{0.6-0.1}
+    answer:
+      value: 8
+    hints:
+      - Divide 4 by 0.5.
+    explanation: "4 ÷ 0.5 = 8. The effect of the lottery divided by the movement it causes: this is the **Wald estimator**."
+
+  - kind: explain
+    id: c5
+    body: |-
+      An **instrument** is a push from outside. It nudges people into treatment but has nothing to do with anything else.
+  
+      You measure two things: how hard it pushes, and what then happens to the outcome.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: z
+            label: push Z
+            tone: accent
+          - id: t
+            label: treatment T
+          - id: y
+            label: outcome Y
+
+  - kind: problem
+    id: c6
+    widget: match
+    prompt: Three conditions turn a push into an instrument. What means what?
+    params:
+      pairs:
+        - left: relevance
+          right: It really pushes.
+        - left: independence
+          right: It is as good as random.
+        - left: exclusion
+          right: It acts only through T.
+    hints:
+      - Exclusion **excludes** other paths.
+    explanation: Only relevance can be checked in the data. The other two have to be **argued** for.
+
+  - kind: problem
+    id: c7
+    widget: buckets
+    prompt: The lottery meets four kinds of people. Who moves **because of** the lottery?
+    params:
+      buckets:
+        - id: b1
+          label: Follows it
+        - id: b2
+          label: Unmoved
+        - id: b3
+          label: Contrarian
+      items:
+        - label: Attends only with a ticket
+          bucket: b1
+        - label: Always attends
+          bucket: b2
+        - label: Never attends
+          bucket: b2
+        - label: Attends only without a ticket
+          bucket: b3
+    hints:
+      - Imagine each person once with a ticket and once without.
+    explanation: "The technical terms: **complier**, always-taker, never-taker and defier. Usually one assumes there are no defiers."
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: 60% of winners and 10% of losers attended. There are no contrarians. What percentage **never** attends?
+    params:
+      unit: "%"
+    answer:
+      value: 40
+    hints:
+      - Look at the winners who stay away all the same.
+    explanation: 40% stay away even with a ticket. 10% always come. That leaves 50% **compliers**, exactly the denominator from before.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Who do the 8 points apply to?
+    params:
+      options:
+        - label: Those who follow the lottery
+          correct: true
+        - label: All children in the school
+          feedback: The lottery tells you nothing about children who never attend.
+        - label: Everyone on the course
+          feedback: That includes those who always attend. Does the lottery move them?
+    hints:
+      - Who caused the change?
+    explanation: "That is why the number is called **LATE**: local average treatment effect. For other people the effect may differ."
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Does the push work as an instrument?
+    params:
+      cards:
+        - text: A draft lottery – effect of service on wages
+          right: true
+          why: This is how Joshua Angrist studied the Vietnam War in 1990.
+        - text: The wish to live healthily – effect of exercise
+          right: false
+          why: The wish also changes food, sleep and smoking.
+        - text: Hair colour – effect of a medicine
+          right: false
+          why: It pushes nobody. Relevance is missing.
+        - text: A voucher sent at random – effect of a language course
+          right: true
+      left: no
+      right: yes
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Prove the **LATE theorem** by Imbens and Angrist (1994). Z is the lottery, T(z) attendance under lottery result z.
+    params:
+      items:
+        - label: Z is random and acts only through T.
+        - label: So the numerator is $E[Y(T(1))-Y(T(0))]$.
+        - label: If T(1) = T(0), the bracket is zero.
+        - label: Without defiers only compliers remain.
+        - label: Numerator $=P(C)\cdot E[Y(1)-Y(0)\mid C]$
+        - label: The denominator is $P(C)$. It cancels.
+    hints:
+      - Start with the assumptions about the lottery.
+      - First the unmoved people drop out, then the defiers.
+    explanation: "All four assumptions are used: randomness, exclusion, no defiers and P(C) > 0. This earned a **Nobel Prize** in 2021."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: What if there are contrarians after all? 30% compliers with effect +2, 10% defiers with effect +6. What is the average effect of the lottery?
+    answer:
+      value: 0
+    hints:
+      - Defiers stay away **because of** the ticket. Their effect counts as negative.
+      - 0.3 · 2 − 0.1 · 6
+    explanation: Zero, although the course helps **everyone**! That is why the theorem stands or falls with the assumption “no defiers” (monotonicity).
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: slider
+    prompt: "The lottery secretly has a direct effect too: b points. x is the share of compliers. Set b = 1 and look at what happens on the left."
+    params:
+      expr: b/x
+      sliders:
+        - id: b
+          label: direct effect
+          min: 0
+          max: 2
+          step: 0.25
+          initial: 0
+      x:
+        - 0.02
+        - 1
+      y:
+        - 0
+        - 20
+    answer:
+      values:
+        b: 1
+    hints:
+      - Move the slider to 1.
+    explanation: The curve is the **error** b ÷ x. If the instrument hardly pushes, a tiny leak turns into a huge mistake.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: A **weak instrument** moves only 5% of people. It secretly has a direct effect of 1 point. By how many points is the estimate off?
+    answer:
+      value: 20
+    hints:
+      - Divide 1 by 0.05.
+    explanation: 1 ÷ 0.05 = 20. Beware of small denominators! An F-statistic below 10 is a warning sign, though recent work demands far more.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: In the US, people born in January could leave school earlier. The 1991 study used 329,000 men. What bothered the critics?
+    params:
+      options:
+        - label: The quarter shifts schooling by only a tenth of a year.
+          correct: true
+        - label: The sample was too small.
+          feedback: 329,000 is a lot. How hard does the instrument push?
+        - label: Birthdays cannot be measured.
+          feedback: They can, they are on record.
+    hints:
+      - How large is the denominator here?
+    explanation: In 1995 Bound, Jaeger and Baker showed that **randomly made-up** birth quarters gave almost the same numbers. Big data do not rescue a weak instrument.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Every second child wins. 50% are compliers, 10% always attend. What percentage of the children **on the course** are compliers? To one decimal.
+    params:
+      unit: "%"
+    answer:
+      value: 71.4
+      tolerance: 0.06
+    hints:
+      - On the course are all who always attend and the compliers **with** a ticket.
+      - 25 out of 35
+    explanation: 25 ÷ (25 + 10) ≈ 71.4%. Nobody knows **who** is a complier. But their share and their average can be computed.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: What is research still debating, and what is settled?
+    params:
+      buckets:
+        - id: b1
+          label: Settled
+        - id: b2
+          label: Debated
+      items:
+        - label: LATE applies only to compliers
+          bucket: b1
+        - label: When LATE helps a country
+          bucket: b2
+        - label: Exclusion cannot be tested directly
+          bucket: b1
+        - label: How strong an instrument must be
+          bucket: b2
+    hints:
+      - What follows from the proof, and what is a matter of standards?
+    explanation: "In 2010 Angus Deaton objected that LATE often answers a question nobody asked. Guido Imbens replied: “Better LATE than nothing.”"
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: how do you measure the effect of a course when many people ignore the lottery?"
+    params:
+      keywords:
+        - - lottery
+          - draw
+          - winners
+          - random
+          - instrument
+        - - divid
+          - ratio
+          - share
+          - fraction
+          - half
+        - - complier
+          - follow
+          - moved
+          - because
+          - attendance
+      sample: You compare winners and losers of the lottery. You divide the gap by the share of children who attend because of it. That is the effect for the compliers.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c6", "d1"]

@@ -1,0 +1,289 @@
+id: bio.theory.eve
+type: concept
+title: "Die Mutter aller Mütter"
+summary: "Alle heutigen Menschen stammen über ihre Mütter von einer Frau ab. War sie die erste?"
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Deine **Mitochondrien** hast du nur von deiner Mutter. Sie hat sie von ihrer Mutter, und so weiter.
+  
+      Alle Menschen heute landen so bei derselben Frau. Was heißt das?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: du
+          - id: b
+            label: deine Mutter
+          - id: c
+            label: ihre Mutter
+          - id: d
+            label: …
+          - id: e
+            label: "?"
+      interactive: true
+    choices:
+      - label: Sie war die erste Frau.
+        reply: Viele denken das. Aber auch sie hatte eine Mutter. Behalte das im Kopf.
+      - label: Sie war damals die einzige Frau.
+        reply: Das klingt logisch. Wir bauen das nach und schauen, ob es stimmen muss.
+      - label: Das ist reine Statistik.
+        reply: Kühn! Dann müsste es auch in einer kleinen Spielwelt passieren.
+
+  - kind: talk
+    id: c2
+    goal: Linien rückwärts bis zur gemeinsamen Ahnin verfolgen
+    say: Hier ist eine kleine Welt. Unten leben drei Kinder von heute. Jede Linie führt zur Mutter.
+    task:
+      widget: network
+      prompt: Geh von Ada zu Mia, über ihre jüngste gemeinsame Ahnin.
+      params:
+        mode: path
+        start: A
+        end: M
+        aspect: 0.8
+        nodes:
+          - id: U
+            x: 30
+            y: 8
+            label: Uma
+          - id: V
+            x: 72
+            y: 8
+            label: Vera
+          - id: R
+            x: 16
+            y: 48
+            label: Rosa
+          - id: S
+            x: 46
+            y: 48
+            label: Sina
+          - id: T
+            x: 82
+            y: 48
+            label: Tara
+          - id: A
+            x: 16
+            y: 90
+            label: Ada
+          - id: M
+            x: 46
+            y: 90
+            label: Mia
+          - id: L
+            x: 82
+            y: 90
+            label: Lea
+        edges:
+          - a: U
+            b: R
+          - a: U
+            b: S
+          - a: V
+            b: T
+          - a: R
+            b: A
+          - a: S
+            b: M
+          - a: T
+            b: L
+      check:
+        predicate: complete
+      explanation: "Ada, Rosa, Uma, Sina, Mia: Bei Uma treffen sich die Linien."
+      hints:
+        - Steig von Ada aus immer zur Mutter hinauf.
+        - Wo trifft dich die Linie von Mia?
+    nudges:
+      - Steig von Ada aus immer zur Mutter hinauf.
+      - Wo trifft dich die Linie von Mia?
+    done: Zwei Linien wurden zu einer. Rückwärts werden es immer weniger, nie mehr.
+
+  - kind: talk
+    id: c3
+    goal: Die Chance auf ein Treffen berechnen
+    say: Jetzt mit Zufall. Ein Dorf hat in jeder Generation zehn Mütter. Jedes Mädchen hat eine zufällige davon.
+    task:
+      widget: numeric
+      prompt: Wie groß ist die Chance, dass zwei Mädchen dieselbe Mutter haben?
+      params:
+        unit: "%"
+      answer:
+        value: 10
+      explanation: Die Erste hat irgendeine Mutter. Die Zweite trifft genau diese mit 1 zu 10.
+      hints:
+        - Die Mutter der Ersten steht fest. Wie viele Möglichkeiten hat die Zweite?
+        - 1 von 10 sind wie viel Prozent?
+    nudges:
+      - Die Mutter der Ersten steht fest. Wie viele Möglichkeiten hat die Zweite?
+      - 1 von 10 sind wie viel Prozent?
+    done: Sonst gehen beide Linien eine Generation weiter zurück und versuchen es wieder.
+
+  - kind: talk
+    id: c4
+    goal: Die mittlere Wartezeit erfahren
+    say: |-
+      Probier es aus. Jede Ziehung ist eine Generation zurück.
+  
+      Wie lange dauert es im Mittel, bis sich zwei Linien treffen?
+    board:
+      widget: distribution
+      params:
+        mode: chance
+        items:
+          - label: dieselbe
+            weight: 1
+          - label: andere
+            weight: 9
+        sample:
+          - 1
+          - 10
+          - 100
+      interactive: true
+    watch:
+      - when: draws >= 100
+        say: Etwa jede zehnte Ziehung ist ein Treffer. Wie weit liegen Treffer also auseinander?
+    choices:
+      - label: Etwa 2 Generationen
+        reply: Zieh ein paarmal. Wie oft kommt der Treffer wirklich?
+      - label: Etwa 10 Generationen
+        correct: true
+        reply: "Ja. Eine Chance von 1 zu 10 heißt: im Mittel zehnmal warten."
+      - label: Etwa 100 Generationen
+        reply: So lange dauert es selten. Zähl die Treffer bei 100 Ziehungen.
+    nudges:
+      - Zieh 100-mal und zähl die Treffer.
+    done: Bei N Müttern dauert es im Mittel N Generationen. Irgendwann trifft es jedes Paar.
+
+  - kind: talk
+    id: c5
+    goal: Verstehen, dass andere Linien nur abreißen
+    say: |-
+      Im Dorf leben noch neun andere Mütter, als sich die letzten Linien treffen.
+  
+      Warum stammt heute niemand über die Mütterlinie von ihnen ab?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: m
+            label: Vera
+          - id: s
+            label: Sohn
+          - id: t
+            label: Tochter
+          - id: e
+            label: kein Kind
+        edges:
+          - from: m
+            to: s
+          - from: m
+            to: t
+          - from: t
+            to: e
+      interactive: true
+    choices:
+      - label: Ihre Linie brach irgendwann ab.
+        correct: true
+        reply: Genau. Hat eine Frau nur Söhne oder keine Kinder, endet die Mütterlinie. Andere Gene von ihr können trotzdem in uns stecken.
+      - label: Sie waren krank.
+        reply: "Das braucht es gar nicht. Schau auf das Bild: Wo endet die Linie der Mütter?"
+      - label: Es gab sie gar nicht.
+        reply: Im Dorf standen doch zehn Mütter.
+    nudges:
+      - Was geben Söhne nicht weiter?
+
+  - kind: talk
+    id: c6
+    goal: Den Irrtum in eigenen Worten aufklären
+    say: |-
+      Eine Zeitung schreibt: »Forscher finden die erste Frau der Welt.«
+  
+      Was antwortest du?
+    ask:
+      keywords:
+        - - andere Frauen
+          - viele Frauen
+          - mehr Frauen
+          - nicht allein
+          - nicht die einzige
+          - hatte eine Mutter
+          - selbst eine Mutter
+          - auch eine Mutter
+          - Vorfahren
+          - nicht die erste
+        - - Linie
+          - Linien
+          - Treffpunkt
+          - treffen
+          - trifft
+          - Zufall
+          - abgerissen
+          - abgebrochen
+          - ausgestorben
+          - Töchter
+          - Söhne
+          - gemeinsame
+          - stammen
+      sample: Sie war nicht die erste. Damals lebten viele andere Frauen, nur brachen deren Mütterlinien ab.
+    nudges:
+      - Denk an das Dorf mit den zehn Müttern.
+      - Was macht diese Frau besonders, und was nicht?
+    done: "Sie ist nur der Treffpunkt aller Linien. Schätzungen sagen: vor rund 100 000 bis 200 000 Jahren, in Afrika."
+
+  - kind: talk
+    id: c7
+    goal: Den gemeinsamen Ahnen als bewegliches Ziel sehen
+    say: |-
+      Letzte Frage, und die ist gemein.
+  
+      Kann es passieren, dass in 10 000 Jahren eine **andere** Frau diesen Titel trägt?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: e
+            label: Eva heute
+          - id: a
+            label: Linie 1
+          - id: b
+            label: Linie 2
+          - id: c
+            label: Menschen
+          - id: d
+            label: Menschen
+        edges:
+          - from: e
+            to: a
+          - from: e
+            to: b
+          - from: a
+            to: c
+          - from: b
+            to: d
+      interactive: true
+    choices:
+      - label: Ja, eine jüngere
+        correct: true
+        reply: Richtig. Stirbt Linie 2 aus, treffen sich alle erst weiter unten in Linie 1. Der Titel wandert mit der Zeit.
+      - label: Ja, eine ältere
+        reply: Dafür müssten alte Linien wieder auftauchen. Können sie das?
+      - label: Nein, nie
+        reply: Stell dir vor, Linie 2 stirbt aus. Wo treffen sich dann alle?
+    nudges:
+      - Halte Linie 2 zu. Wer ist jetzt die jüngste gemeinsame Ahnin?

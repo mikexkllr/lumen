@@ -1,0 +1,243 @@
+id: ai.ml.tune
+type: concept
+title: "Wie lernt man aus Fehlern?"
+summary: "Sei mit Lux selbst die Maschine und dreh am Gewicht."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Einen Anfang wagen
+    say: |-
+      Eine Maschine soll vorhersagen, wie lange du mit dem Rad brauchst. Sie rechnet: Zeit = w · Strecke.
+  
+      Das w kennt sie nicht. Wie soll sie anfangen?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - Strecke
+          - Zeit
+        rows:
+          - - 1 km
+            - 4 min
+          - - 2 km
+            - 8 min
+          - - 3 km
+            - 12 min
+      interactive: true
+    choices:
+      - label: Mit irgendeiner Zahl
+        reply: Genau so machen es echte Maschinen. Sie fangen mit Zufall an.
+      - label: Sie soll mich fragen.
+        reply: Höflich! Aber dann hat sie nichts gelernt. Lassen wir sie raten.
+    done: Nehmen wir w = 2 und schauen, was passiert.
+
+  - kind: talk
+    id: c2
+    goal: Die erste Vorhersage machen
+    say: Das Gewicht ist 2. Du fährst 3 km. In Wahrheit dauert das 12 Minuten.
+    task:
+      widget: numeric
+      prompt: Wie viele Minuten sagt die Maschine voraus?
+      params:
+        unit: min
+      answer:
+        value: 6
+      explanation: Sie rechnet 2 · 3 = 6. Das sind 6 Minuten zu wenig.
+      hints:
+        - Zeit = w · Strecke. Setz beide Zahlen ein.
+    nudges:
+      - Zeit = w · Strecke. Setz beide Zahlen ein.
+    done: 6 statt 12. Die Maschine liegt **6 Minuten** daneben. Das ist ihr Fehler.
+
+  - kind: talk
+    id: c3
+    goal: Das Gewicht von Hand einstellen
+    say: Hilf ihr! Die Punkte sind echte Fahrten, die Linie ist ihre Vorhersage.
+    watch:
+      - when: w < 2
+        say: Oh, jetzt liegen die Punkte noch weiter weg.
+      - when: w > 4
+        say: Jetzt bist du übers Ziel hinaus.
+    task:
+      widget: slider
+      prompt: Dreh an w, bis die Linie durch alle Punkte läuft.
+      params:
+        expr: w*x
+        sliders:
+          - id: w
+            label: w
+            min: 0
+            max: 6
+            step: 0.5
+            initial: 2
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 16
+        markers:
+          - x: 1
+            y: 4
+          - x: 2
+            y: 8
+          - x: 3
+            y: 12
+      answer:
+        values:
+          w: 4
+      explanation: "Mit w = 4 stimmt jede Fahrt: 4, 8 und 12 Minuten."
+      hints:
+        - Die Punkte liegen über der Linie. Muss sie steiler oder flacher werden?
+        - 1 km dauert 4 Minuten.
+    nudges:
+      - Die Punkte liegen über der Linie. Muss sie steiler oder flacher werden?
+      - 1 km dauert 4 Minuten.
+    done: Perfekt. Du hast gesehen, wohin es geht. Die Maschine sieht das nicht.
+
+  - kind: talk
+    id: c4
+    goal: Den Fehler als Wegweiser lesen
+    say: |-
+      Die Maschine ist blind. Sie kennt nur ihren Fehler: **6 Minuten zu wenig**.
+  
+      Was sagt ihr das über w?
+    choices:
+      - label: w muss kleiner werden.
+        reply: Dann käme noch weniger heraus. Probier es mit w = 1.
+      - label: Gar nichts.
+        reply: "Doch! Überleg: Was passiert mit der Vorhersage, wenn w wächst?"
+      - label: w muss größer werden.
+        correct: true
+        reply: "Ja. Zu wenig heißt: rauf damit. Der Fehler zeigt die Richtung."
+    nudges:
+      - Die Vorhersage ist w mal 3. Sie soll größer werden.
+
+  - kind: talk
+    id: c5
+    goal: Einen Lernschritt rechnen
+    say: |-
+      Die Maschine macht nur einen kleinen Schritt: neues w = altes w + 0,1 · Fehler.
+  
+      Das alte w ist 2, der Fehler 6.
+    task:
+      widget: numeric
+      prompt: Wie groß ist das neue w?
+      answer:
+        value: 2.6
+        tolerance: 0.001
+      explanation: 0,1 · 6 = 0,6. Also 2 + 0,6 = 2,6.
+      hints:
+        - Rechne erst 0,1 · 6.
+        - Zähl das Ergebnis zur 2 dazu.
+    nudges:
+      - Rechne erst 0,1 · 6.
+      - Zähl das Ergebnis zur 2 dazu.
+    done: "Von 2 auf 2,6: ein Stück näher an 4. Noch ein paar Runden, und es sitzt."
+
+  - kind: talk
+    id: c6
+    goal: Einen guten Mittelweg finden
+    say: |-
+      Echte Fahrten schwanken: Ampeln, Wind, müde Beine.
+  
+      Kein w trifft alle Punkte. Was ist dann das beste?
+    watch:
+      - when: w < 3
+        say: Jetzt ist der erste Punkt zu weit weg.
+    task:
+      widget: slider
+      prompt: Such ein w, bei dem **kein** Punkt mehr als 2 Minuten von der Linie entfernt ist.
+      params:
+        expr: w*x
+        sliders:
+          - id: w
+            label: w
+            min: 0
+            max: 6
+            step: 0.5
+            initial: 5
+        x:
+          - 0
+          - 5
+        y:
+          - 0
+          - 16
+        markers:
+          - x: 1
+            y: 5
+          - x: 2
+            y: 6
+          - x: 3
+            y: 10
+          - x: 4
+            y: 11
+      answer:
+        values:
+          w: 3
+      explanation: Bei w = 3 liegen die Punkte 2, 0, 1 und 1 Minuten daneben. Kein anderes w auf dem Regler schafft das.
+      hints:
+        - Schau auf den Punkt ganz rechts. Dort macht w am meisten aus.
+        - Bei 4 km soll etwa 11 bis 13 herauskommen.
+    nudges:
+      - Schau auf den Punkt ganz rechts. Dort macht w am meisten aus.
+      - Bei 4 km soll etwa 11 bis 13 herauskommen.
+    done: Eine gute Maschine macht nicht **keine** Fehler, sondern möglichst kleine.
+
+  - kind: talk
+    id: c7
+    goal: Lernen in eigenen Worten erklären
+    say: "Jetzt erklär du es mir: Wie lernt eine Maschine aus ihren Fehlern?"
+    ask:
+      keywords:
+        - - Fehler
+          - falsch
+          - daneben
+          - Unterschied
+          - abweich
+        - - klein
+          - Schritt
+          - bisschen
+          - etwas
+          - Stück
+          - langsam
+        - - änder
+          - anpass
+          - dreh
+          - verstell
+          - Gewicht
+          - korrigier
+          - verbesser
+      min: 2
+      sample: Sie misst ihren Fehler und dreht das Gewicht einen kleinen Schritt in die richtige Richtung.
+    nudges:
+      - Was misst die Maschine? Und was verändert sie dann?
+      - Denk an unseren Schritt von 2 auf 2,6.
+    done: Besser hätte ich es nicht sagen können.
+
+  - kind: talk
+    id: c8
+    goal: Die ganze Schleife ordnen
+    say: Setz die Lernschleife zusammen.
+    task:
+      widget: order
+      prompt: Ordne eine Runde des Lernens.
+      params:
+        items:
+          - label: Etwas vorhersagen
+          - label: Mit der Wahrheit vergleichen
+          - label: Aus dem Fehler die Richtung ablesen
+          - label: Das Gewicht ein Stück drehen
+      explanation: Danach geht es von vorn los, viele tausend Male.
+      hints:
+        - Ohne Vorhersage gibt es nichts zu vergleichen.
+    nudges:
+      - Ohne Vorhersage gibt es nichts zu vergleichen.
+    done: Große Sprachmodelle lernen genauso, nur mit Milliarden Gewichten auf einmal.

@@ -1,0 +1,209 @@
+id: stats.sampling.soup
+type: concept
+title: "Reichen 1000 für ein ganzes Land?"
+summary: "Mit Lux herausfinden, warum es auf den Löffel ankommt und nicht auf den Topf."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Das eigene Bauchgefühl festhalten
+    say: |-
+      In Deutschland leben rund 84 Millionen Menschen. Eine Umfrage fragt 1000 davon.
+  
+      Das ist nicht mal einer von 80 000. Traust du dem Ergebnis?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: gefragt
+            value: 1
+            text: "1000"
+          - label: alle
+            value: 100
+            text: 84 Mio.
+        values: false
+      interactive: false
+    choices:
+      - label: Nein, viel zu wenige.
+        reply: Verständlich. Mal sehen, ob dein Misstrauen hält.
+      - label: Ja, das passt schon.
+        reply: Gut, aber warum? Den Grund finden wir jetzt.
+
+  - kind: talk
+    id: c2
+    goal: Das Suppenbild entdecken
+    say: |-
+      Du kochst Suppe: einen kleinen Topf für vier und einen Riesenkessel fürs ganze Dorf. Beide sind **gut umgerührt**.
+  
+      Brauchst du zum Probieren am Kessel einen größeren Löffel?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🍲
+            label: "Topf: 2 Liter"
+          - icon: 🥄
+            label: ein Löffel
+          - icon: 🛢️
+            label: "Kessel: 2000 Liter"
+      interactive: false
+    choices:
+      - label: Nein, derselbe Löffel reicht.
+        correct: true
+        reply: Ja. Wenn gut gerührt ist, schmeckt jeder Löffel nach dem ganzen Topf.
+      - label: Ja, einen viel größeren.
+        reply: Stell dir beide Suppen gut gerührt vor. Was wäre in einem großen Löffel anders als in einem kleinen?
+    nudges:
+      - Überall schwimmt gleich viel Salz.
+    done: "Der Löffel ist die Stichprobe. Umrühren heißt bei Umfragen: **per Los** auswählen."
+
+  - kind: talk
+    id: c3
+    goal: Erleben, wie große Stichproben ruhiger werden
+    say: |-
+      Aber wie groß muss der Löffel sein? In diesem Land wollen genau 40 % ein Tempolimit. Du darfst fragen.
+  
+      Frag mal 10 Leute, setz zurück, dann 1000. Wie weit liegst du daneben?
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: dafür
+            weight: 40
+          - label: dagegen
+            weight: 60
+        sample:
+          - 10
+          - 100
+          - 1000
+      interactive: true
+    watch:
+      - when: draws >= 1000
+        say: Vergleich den Strich mit dem Balken. Meistens fehlt nur ein Punkt oder zwei.
+      - when: draws == 10
+        say: Zehn Leute, und schon kann es wild danebenliegen. Setz zurück und frag andere zehn.
+    choices:
+      - label: Bei 1000 liegt man oft 10 Punkte daneben.
+        reply: Frag noch ein paarmal 1000. Wie weit geht der Strich wirklich weg?
+      - label: Bei 1000 sind es höchstens ein paar Punkte.
+        correct: true
+        reply: Genau. In 19 von 20 Fällen liegt man höchstens 3 Punkte daneben.
+      - label: Es macht keinen Unterschied.
+        reply: Vergleich zehn Mal zehn Leute mit zehn Mal tausend.
+    nudges:
+      - Setz zwischen den Versuchen zurück, sonst zählen die Antworten zusammen.
+
+  - kind: talk
+    id: c4
+    goal: Sehen, dass die Größe des Landes fast egal ist
+    say: |-
+      Jetzt der Test. Die Kurve zeigt den Fehler in Punkten, von links nach rechts werden **mehr Leute gefragt**.
+  
+      Der Regler macht das Land größer: von 10 000 bis 100 Millionen Menschen.
+    board:
+      widget: slider
+      params:
+        expr: 98*sqrt((10^n - x)/(10^n - 1)/x)
+        sliders:
+          - id: n
+            label: Nullen der Einwohnerzahl
+            min: 4
+            max: 8
+            step: 1
+            initial: 4
+        x:
+          - 50
+          - 2000
+        y:
+          - 0
+          - 15
+      interactive: true
+    watch:
+      - when: n == 5
+        say: Zehnmal so viele Menschen. Hast du gesehen, wie wenig sich die Kurve rührt?
+      - when: n >= 7
+        say: Tausendmal so viele Menschen, und die Kurve bleibt einfach liegen.
+    choices:
+      - label: Im großen Land wird der Fehler viel größer.
+        reply: Zieh den Regler langsam und schau auf die Kurve bei 1000.
+      - label: Die Größe des Landes ändert fast nichts.
+        correct: true
+        reply: Ja. Nur nach rechts sinkt der Fehler, also mit der Zahl der Befragten.
+    nudges:
+      - Beweg nur den Regler. Wandert die Kurve?
+
+  - kind: talk
+    id: c5
+    goal: Den Preis der Genauigkeit berechnen
+    say: |-
+      Es zählt also der Löffel. Bei 1000 Befragten liegt der Fehler bei etwa ± 3 Punkten.
+  
+      Für den **halben** Fehler brauchst du viermal so viele Leute. Wie viele sind das?
+    task:
+      widget: numeric
+      prompt: Befragte für ± 1,5 Punkte
+      answer:
+        value: 4000
+      explanation: 4 · 1000 = 4000. Genauigkeit wird schnell teuer.
+      hints:
+        - Nimm 1000 mal 4.
+    nudges:
+      - Nimm 1000 mal 4.
+    done: Darum hören die meisten Institute bei 1000 bis 2000 auf.
+
+  - kind: talk
+    id: c6
+    goal: Verzerrung in eigenen Worten erklären
+    say: |-
+      Und jetzt der Haken. Manchmal hilft auch der **größte** Löffel nicht.
+  
+      Denk an die Suppe: Wann schmeckt dein Löffel anders als der ganze Topf?
+    ask:
+      keywords:
+        - - umgerührt
+          - gerührt
+          - gemischt
+          - durchmischt
+          - boden
+          - abgesetzt
+          - oben
+          - zufällig
+          - los
+          - einseitig
+          - verzerrt
+          - nur eine gruppe
+          - gleiche leute
+          - ungleich
+          - klumpen
+      sample: "Wenn nicht umgerührt ist: Dann probierst du nur von oben, und unten liegt das Salz."
+    nudges:
+      - Was musst du vor dem Probieren unbedingt tun?
+      - Stell dir vor, das Salz liegt noch am Boden.
+    done: "Genau. Nicht umgerührt heißt: Nicht jeder hatte die gleiche Chance, gefragt zu werden. Das ist **Verzerrung**."
+
+  - kind: talk
+    id: c7
+    goal: Eine Umfrage beurteilen
+    say: |-
+      Du bist dran. Wie viele Menschen im Land essen kein Fleisch?
+  
+      Welcher Umfrage glaubst du am ehesten?
+    choices:
+      - label: 500 000 Klicks auf einem Grill-Portal
+        reply: Ein riesiger Löffel. Aber aus welchem Teil des Topfs?
+      - label: 1000 Menschen per Los aus dem Melderegister
+        correct: true
+        reply: Ja. Klein, aber gut umgerührt.
+      - label: 20 000 Gäste veganer Cafés
+        reply: Viele Leute. Aber wer geht dort überhaupt hin?
+      - label: 30 Menschen per Los aus dem Melderegister
+        reply: Gut umgerührt! Aber wie stark wackelt ein so kleiner Löffel?
+    nudges:
+      - "Zwei Dinge zählen: gut umgerührt und groß genug."

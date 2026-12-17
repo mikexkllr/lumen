@@ -1,0 +1,236 @@
+id: bio.nerves.fire
+type: concept
+title: "Ganz oder gar nicht"
+summary: "Stups eine Nervenzelle an und finde heraus, wann sie feuert."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Das Bild für »ganz oder gar nicht« finden
+    say: |-
+      Stell dir eine lange Reihe Dominosteine vor. Einmal stupst du den ersten sanft um, einmal mit voller Wucht.
+  
+      Fällt der letzte Stein beim zweiten Mal heftiger?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 👆
+            label: Stups
+          - icon: 🧱
+            n: 5
+            label: Reihe
+          - icon: ❓
+            label: letzter Stein
+      interactive: true
+    choices:
+      - label: Nein, genau gleich
+        correct: true
+        reply: Ja. Der letzte Stein spürt nur seinen Nachbarn. Deinen Finger kennt er nicht. Merk dir das Bild.
+      - label: Ja, viel heftiger
+        reply: Überleg, wer den letzten Stein umwirft. Dein Finger oder sein Nachbar?
+    nudges:
+      - Wer berührt den letzten Stein?
+
+  - kind: talk
+    id: c2
+    goal: Die Schwelle selbst finden
+    say: |-
+      Hier ist eine Nervenzelle. In Ruhe liegt ihre Spannung bei −70 mV. Mit a gibst du ihr einen Stups.
+  
+      Dreh langsam hoch. Ab welcher Spannung geht es richtig los?
+    board:
+      widget: slider
+      params:
+        expr: -70 + a*2*x*exp(1-2*x) + (100*exp(-((x-3)/0.6)^2) - 12*exp(-((x-5)/1)^2))/(1+exp(124-8*a))
+        sliders:
+          - id: a
+            label: "a: Stups in mV"
+            min: 0
+            max: 30
+            step: 1
+            initial: 4
+        x:
+          - 0
+          - 8
+        y:
+          - -90
+          - 50
+        markers: []
+        showCoordinates: false
+      interactive: true
+    watch:
+      - when: a >= 9
+        say: Ein kleiner Hügel, dann wieder Ruhe. Trau dich weiter.
+      - when: a >= 16
+        say: Da! Die Spannung schießt hoch bis +30 mV. Die Zelle **feuert**.
+      - when: a >= 26
+        say: Viel mehr Stups, aber der Ausschlag bleibt gleich. Wie beim Domino.
+    choices:
+      - label: Bei −70 mV
+        reply: Das ist die Ruhe. Da passiert noch nichts.
+      - label: Bei etwa −55 mV
+        correct: true
+        reply: "Richtig: −70 plus gut 15. Diese Grenze heißt **Schwelle**."
+      - label: Bei +30 mV
+        reply: So hoch kommt erst der Ausschlag selbst. Wie groß war der Stups, der ihn auslöste?
+    nudges:
+      - Finde das kleinste a, bei dem es knallt. Rechne dann −70 + a.
+
+  - kind: talk
+    id: c3
+    goal: Positive Rückkopplung als Ursache erkennen
+    say: |-
+      Warum so plötzlich? In der Hülle sitzen Tore für Natrium. Steigt die Spannung, gehen Tore auf. Durch offene Tore steigt die Spannung weiter.
+  
+      Was im Alltag facht sich genauso selbst an?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: a
+            label: Spannung steigt
+          - id: b
+            label: Tore gehen auf
+          - id: c
+            label: Na⁺ strömt ein
+      interactive: true
+    choices:
+      - label: Ein Thermostat
+        reply: Der macht das Gegenteil. Wird es warm, schaltet er ab.
+      - label: Ein Mikrofon vor der Box
+        correct: true
+        reply: Ja! Laut macht lauter, bis es pfeift. Das heißt **positive Rückkopplung**.
+      - label: Ein rollender Ball
+        reply: Der wird von selbst langsamer. Wir suchen etwas, das von selbst stärker wird.
+    nudges:
+      - Such etwas, bei dem mehr zu noch mehr führt.
+
+  - kind: talk
+    id: c4
+    goal: Aus der Pause eine Höchstzahl folgern
+    say: Und warum hört es wieder auf? Die Natrium-Tore schließen sich von selbst und brauchen dann eine Pause.
+    task:
+      widget: numeric
+      prompt: Ein Ausschlag samt Pause dauert hier 2 Millisekunden. Wie oft kann die Zelle höchstens pro Sekunde feuern?
+      answer:
+        value: 500
+      explanation: "Eine Sekunde hat 1000 Millisekunden. 1000 : 2 = 500."
+      hints:
+        - Eine Sekunde hat 1000 Millisekunden.
+        - Wie oft passen 2 in 1000?
+    nudges:
+      - Eine Sekunde hat 1000 Millisekunden.
+      - Wie oft passen 2 in 1000?
+    done: 500-mal pro Sekunde. Schneller geht es nicht, egal wie stark der Reiz ist.
+
+  - kind: talk
+    id: c5
+    goal: Die Stärke steckt in der Zahl der Signale
+    say: |-
+      Jetzt das Rätsel. Alle Ausschläge sind gleich groß.
+  
+      Wie erfährt dein Gehirn dann, ob dich jemand antippt oder kneift?
+    ask:
+      keywords:
+        - - öfter
+          - oft
+          - häufig
+          - Frequenz
+          - mehr Signale
+          - mehr Impulse
+          - mehr Ausschläge
+          - mehrmals
+          - mehrfach
+          - Anzahl
+          - wie viele
+          - pro Sekunde
+          - schneller hintereinander
+          - dichter
+          - Takt
+          - mehr Zellen
+          - mehrere Zellen
+          - mehr Nerven
+          - andere Nerven
+          - andere Zellen
+      sample: Bei starkem Reiz feuert die Zelle öfter, und es feuern mehr Zellen.
+    nudges:
+      - Die Höhe kann es nicht sein. Was kann sich sonst ändern?
+      - Zähl in Gedanken die Ausschläge in einer Sekunde.
+    done: Deine Nerven zählen also, statt lauter zu rufen. Außerdem feuern bei einem Kniff andere und mehr Zellen mit.
+
+  - kind: talk
+    id: c6
+    goal: Die Pause als Einbahnstraße erkennen
+    say: |-
+      Das Signal läuft das Axon entlang, Stück für Stück. Hier siehst du es von oben.
+  
+      Warum läuft es nie rückwärts?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - Ruhe
+          - Pause
+          - feuert
+          - bereit
+          - bereit
+        marked:
+          - 2
+        dim:
+          - 1
+        pointers:
+          - at: 3
+            label: als Nächstes
+      interactive: true
+    choices:
+      - label: Dahinter ist gerade Pause.
+        correct: true
+        reply: Genau. Wer eben gefeuert hat, kann nicht sofort wieder. So bleibt nur der Weg nach vorn.
+      - label: Das Axon leitet nur in eine Richtung.
+        reply: Nicht ganz. Reizt man es im Labor in der Mitte, läuft das Signal nach beiden Seiten.
+      - label: Hinten ist der Strom verbraucht.
+        reply: Verbraucht wird da fast nichts. Schau, was im Feld links vom Signal steht.
+    nudges:
+      - Was steht im Feld direkt hinter dem Signal?
+
+  - kind: talk
+    id: c7
+    goal: Das Alles-oder-nichts-Prinzip in eigenen Worten
+    say: |-
+      Fast geschafft. Erklär mir den Titel dieser Lektion.
+  
+      Was heißt »ganz oder gar nicht« bei einer Nervenzelle?
+    ask:
+      keywords:
+        - - Schwelle
+          - Grenze
+          - "-55"
+          - −55
+          - stark genug
+          - genug
+          - ab einem
+        - - gleich
+          - immer voll
+          - egal wie
+          - egal, wie
+          - nicht stärker
+          - nicht größer
+          - gar nicht
+          - nichts
+          - kein Signal
+      sample: Unter der Schwelle passiert nichts. Darüber feuert die Zelle immer gleich stark.
+    nudges:
+      - Was passiert unterhalb von −55 mV, was darüber?
+      - Wie groß ist der Ausschlag bei einem riesigen Stups?
+    done: Das sind die Nullen und Einsen deines Körpers. Daraus baut dein Gehirn Musik, Schmerz und diesen Gedanken.

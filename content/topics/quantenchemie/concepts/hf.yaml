@@ -1,0 +1,438 @@
+id: chem.quantum.hf
+type: concept
+title: "Raten mit Garantie"
+summary: "Wie Computer Moleküle berechnen, die niemand exakt lösen kann."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Ein Boden, den niemand durchbricht
+    body: |-
+      Schon für Helium gibt es keine fertige Formel. Zwei Elektronen stören sich gegenseitig. Also wird geraten.
+  
+      Das Schöne: Keine Vermutung landet **unter** der wahren Energie. Senk die Linie bis zum tiefsten Punkt.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: a + 0*x
+        target:
+          expr: x^2 - 3.375*x
+        x:
+          - 0.8
+          - 2.6
+        y:
+          - -3.2
+          - -1.6
+        showCoordinates: false
+        sliders:
+          - id: a
+            label: Linie
+            min: -3
+            max: -1.8
+            step: 0.05
+            initial: -2
+
+  - kind: problem
+    id: c1
+    widget: swipe
+    prompt: Die wahre Energie von Helium ist −2,90. Welche Werte kann eine geratene Welle liefern?
+    params:
+      cards:
+        - text: −2,75
+          right: true
+        - text: −3,10
+          right: false
+          why: Das läge unter der Wahrheit.
+        - text: −2,95
+          right: false
+          why: Auch knapp darunter ist unmöglich.
+        - text: −2,86
+          right: true
+        - text: −1,00
+          right: true
+          why: Schlecht geraten, aber erlaubt.
+      left: Unmöglich
+      right: Möglich
+
+  - kind: explain
+    id: c2
+    title: Tiefer ist besser
+    body: |-
+      Das ist das **Variationsprinzip**. Jede Vermutung liegt zu hoch oder trifft genau.
+  
+      Wer also tiefer kommt, hat besser geraten. So wird aus Raten eine Suche nach dem Tal.
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: -3
+        max: -2.6
+        step: 0.1
+        marks:
+          - at: -2.9
+            label: Wahrheit
+            tone: ok
+          - at: -2.75
+            label: erster Versuch
+          - at: -2.85
+            label: besser
+            tone: e
+
+  - kind: problem
+    id: c3
+    widget: hunt
+    prompt: Im Helium zieht der Kern mit 2. Aber wie viel davon spürt jedes Elektron wirklich? Such die tiefste Energie.
+    params:
+      mode: valley
+      min: 1
+      max: 2.4
+      tries: 8
+      tolerance: 0.05
+      expr: x*x - 3.375*x
+    hints:
+      - Das Tal ist symmetrisch. Nimm die Mitte zwischen zwei gleich hohen Punkten.
+    explanation: Das Tal liegt bei 27/16, also etwa 1,69, mit der Energie −2,85. Nur 2 % neben der Wahrheit!
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: Jedes Elektron spürt nur eine Ladung von 1,69 statt 2. Warum?
+    visual:
+      widget: figure
+      params:
+        scene: atom
+        symbol: He
+        shells:
+          - 2
+        nucleus: 2+
+    params:
+      options:
+        - label: Das andere Elektron verdeckt den Kern ein wenig.
+          correct: true
+        - label: Ein Teil des Kerns zerfällt.
+          feedback: Helium ist stabil. Was ist noch im Atom?
+        - label: Die Elektronen sind zu weit weg.
+          feedback: Auch weit weg zählt die ganze Ladung. Was liegt dazwischen?
+    hints:
+      - Was befindet sich manchmal zwischen Elektron und Kern?
+    explanation: Man nennt das **Abschirmung**. Sie erklärt, warum äußere Elektronen so locker sitzen.
+
+  - kind: explain
+    id: c5
+    title: Jeder sieht nur den Durchschnitt
+    body: |-
+      Bei vielen Elektronen vereinfacht man: Jedes sieht nur die **mittlere Wolke** der anderen. Das ist die Idee von **Hartree und Fock**.
+  
+      Aber die Wolke hängt selbst von den Elektronen ab. Henne und Ei! Also rechnet man im Kreis.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        directed: true
+        nodes:
+          - id: w
+            label: Wolke
+          - id: e
+            label: Elektronen
+
+  - kind: problem
+    id: c6
+    widget: order
+    prompt: Ordne die Runde eines Hartree–Fock-Programms.
+    params:
+      items:
+        - label: Eine Wolke raten
+        - label: Daraus das Kraftfeld berechnen
+        - label: Die Elektronen in diesem Feld verteilen
+        - label: Neue Wolke mit der alten vergleichen
+        - label: Aufhören, wenn sich nichts mehr ändert
+    hints:
+      - Ohne Wolke gibt es kein Kraftfeld.
+    explanation: Passt die Wolke zu sich selbst, heißt sie **selbstkonsistent**. Meist dauert das 10 bis 20 Runden.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: "So fühlt sich das an: neuer Wert = halber alter Wert + 3. Bei welchem Wert ändert sich nichts mehr?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 2
+          - 4
+          - 5
+          - 5.5
+          - 5.75
+          - …
+    answer:
+      value: 6
+    hints:
+      - "Rechne weiter: 5,875, dann 5,94 …"
+      - "Gesucht ist x = x : 2 + 3."
+    explanation: "6 : 2 + 3 = 6. Der Wert erzeugt sich selbst. Genau das sucht das Programm für die Wolke."
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Tauschst du zwei Elektronen, dreht sich das Vorzeichen der Welle um. Nun sitzen zwei gleiche Elektronen am selben Ort. Dann gilt ψ = −ψ. Wie groß ist ψ?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \psi(1,2) = -\psi(2,1)
+    answer:
+      value: 0
+    hints:
+      - Welche Zahl ist gleich ihrem Gegenteil?
+    explanation: Nur 0. Solche Paare gibt es also nie. Das ist das **Pauli-Prinzip**, und es baut das ganze Periodensystem.
+
+  - kind: explain
+    id: c9
+    title: Der blinde Fleck
+    body: |-
+      Hartree–Fock hat einen blinden Fleck. Echte Elektronen weichen sich **im selben Moment** aus, wie Menschen im Bahnhof.
+  
+      Was durch das Mitteln verloren geht, heißt **Korrelation**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        grid: false
+        numbers: false
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 5
+        points:
+          - x: 3
+            y: 2.5
+            tone: e
+            label: −
+          - x: 7
+            y: 2.5
+            tone: e
+            label: −
+        lines:
+          - from:
+              - 3
+              - 2
+            to:
+              - 2
+              - 0.8
+            arrow: true
+            tone: a
+          - from:
+              - 7
+              - 3
+            to:
+              - 8
+              - 4.2
+            arrow: true
+            tone: a
+        circles:
+          - x: 5
+            y: 2.5
+            r: 0.2
+            tone: bad
+            label: +
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: "Energie von Helium in **Hartree**, der Einheit der Quantenchemie: Hartree–Fock liefert −2,862, exakt sind −2,904. Wie viel fehlt?"
+    answer:
+      value: 0.042
+      tolerance: 0.001
+    hints:
+      - Bilde die Differenz der beiden Beträge.
+    explanation: 0,042, nur 1,4 %. Das klingt nach wenig. Gleich siehst du, warum es trotzdem zählt.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Jede geratene Energie liegt [[über]] der wahren oder trifft sie genau. Hartree–Fock rechnet mit der [[mittleren]] Wolke der anderen. Es fehlt die [[Korrelation]].
+      distractors:
+        - unter
+        - exakten
+        - Ladung
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Beweise das Variationsprinzip. Ordne die Schritte.
+    params:
+      items:
+        - label: "Zerlege die Vermutung in die wahren Zustände: $\\psi = \\sum_n c_n \\psi_n$"
+        - label: Ihre Energie ist das Mittel $E = \sum_n |c_n|^2 E_n$
+        - label: Kein $E_n$ ist kleiner als der tiefste Wert $E_0$
+        - label: Also gilt $E \ge E_0 \sum_n |c_n|^2$
+        - label: Die Anteile ergeben zusammen 1, also $E \ge E_0$
+    hints:
+      - Ein Durchschnitt ist nie kleiner als der kleinste Wert.
+    explanation: Der ganze Satz ist nur eine Aussage über Durchschnitte. Er braucht eine normierte Welle und eine tiefste Energie.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Eine Vermutung besteht zu 90 % aus dem Grundzustand (Energie −3) und zu 10 % aus einem angeregten Zustand (Energie −1). Welche Energie hat sie?
+    answer:
+      value: -2.8
+    hints:
+      - 0,9 · (−3) + 0,1 · (−1)
+    explanation: −2,7 − 0,1 = −2,8. Die Welle hat 10 % Fehler, die Energie nur 7 %. Darum sind Energien oft besser als die Wellen dahinter.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: 1 Hartree sind 2625,5 kJ/mol. Wie viel sind die fehlenden 0,042 Hartree bei Helium?
+    params:
+      unit: kJ/mol
+    answer:
+      value: 110
+      tolerance: 2
+    hints:
+      - 0,042 · 2625,5
+    explanation: Rund 110 kJ/mol. So stark ist eine schwache chemische Bindung. Für Chemie ist der kleine Fehler also riesig.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "Zwei Elektronen in den Orbitalen a und b beschreibt die **Slater-Determinante**: a(1)·b(2) [[−]] a(2)·b(1). Sind a und b gleich, kommt [[0]] heraus. Beim Tauschen von 1 und 2 wechselt das [[Vorzeichen]]."
+      distractors:
+        - +
+        - "1"
+        - Orbital
+    hints:
+      - Setz für b einfach a ein.
+    explanation: So steckt das Pauli-Prinzip schon in der Form der Welle. Niemand muss es extra fordern.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: Der Aufwand von Hartree–Fock wächst im einfachsten Fall mit N⁴. Das Molekül wird doppelt so groß. Wie viel Mal so lange rechnet der Computer?
+    answer:
+      value: 16
+    hints:
+      - 2 · 2 · 2 · 2
+    explanation: 2⁴ = 16. Moderne Programme überspringen winzige Beiträge und kommen viel günstiger weg.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Zieh H₂ in Gedanken auseinander. Beide Elektronen teilen sich weiter **ein** Orbital. Das einfache Hartree–Fock endet viel zu hoch. Warum?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0.5
+          - 8
+        y:
+          - -1.3
+          - 1.6
+        numbers: false
+        fns:
+          - expr: (1-exp(-1.2*(x-1.5)))**2-1
+            label: exakt
+            tone: ok
+          - expr: 1.95*(1-exp(-0.85*(x-1.45)))**2-0.93
+            label: Hartree–Fock
+            tone: bad
+        xLabel: Abstand
+        yLabel: Energie
+    params:
+      options:
+        - label: Zur Hälfte sitzen dann beide Elektronen am selben Atom.
+          correct: true
+        - label: Die Kerne stoßen sich dann stärker ab.
+          feedback: Mit dem Abstand wird ihre Abstoßung schwächer. Wo können die zwei Elektronen sein?
+        - label: Das Programm rechnet zu ungenau.
+          feedback: Auch mit perfekter Mathematik bleibt der Fehler. Er steckt im Ansatz.
+    hints:
+      - Jedes Elektron sitzt mit 50 % links und 50 % rechts, ohne das andere zu beachten.
+    explanation: Zur Hälfte entstünden H⁺ und H⁻. In Wahrheit nimmt jedes Atom eines mit. Solche Fälle heißen **stark korreliert**.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Exakt würde es, wenn man alle Verteilungen mischt. Wasser hat 10 Elektronen. Im kleinsten Modell gibt es 14 Plätze. Wie viele Verteilungen sind das?
+    answer:
+      value: 1001
+    hints:
+      - Wähle die 4 leeren Plätze aus 14.
+      - "14 · 13 · 12 · 11 : 24"
+    explanation: 1001 schon im kleinsten Modell. Die Zahl wächst **exponentiell**. Schon mittelgroße Moleküle sprengen jeden Computer.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Gilt für diese Methode die Garantie »nie unter der Wahrheit«?
+    params:
+      cards:
+        - text: Hartree–Fock
+          right: true
+          why: Sie sucht die beste einzelne Determinante.
+        - text: Alle Verteilungen mischen (Full CI)
+          right: true
+        - text: Störungstheorie (MP2)
+          right: false
+          why: Sie schätzt die Korrelation und kann zu tief landen.
+        - text: Coupled Cluster, CCSD(T)
+          right: false
+          why: Der »Goldstandard« ist genau, aber ohne Garantie.
+      left: Nein
+      right: Ja
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum man bei Molekülen raten darf und trotzdem etwas Sicheres weiß.
+    params:
+      keywords:
+        - - Energie
+          - Wert
+        - - nie
+          - über
+          - unter
+          - tief
+          - zu hoch
+          - Boden
+          - mindestens
+          - klein
+      sample: Jede geratene Welle hat eine Energie, die nie unter der wahren liegt. Die tiefste Vermutung ist also die beste.
+    difficulty: 3
+
+srs:
+  cards_from: ["c1", "c6", "d1", "d3"]

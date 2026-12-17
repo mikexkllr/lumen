@@ -1,0 +1,128 @@
+id: logic.propositional.rewrite
+type: concept
+title: "Formeln umbauen"
+summary: "Forme Aussagen um, ohne ihre Bedeutung zu ändern – mit De Morgan bis zur Kontraposition."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Formeln umbauen
+    body: |-
+      Eine Formel ist wie ein Satz aus Bausteinen. Jede **Regel** tauscht ein Stück aus, aber die Bedeutung bleibt.
+  
+      Tippe eine Regel an, bis das Ziel dasteht.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: ¬ heißt »nicht«. Räum das vierfache Nein auf.
+    params:
+      start: ¬ ¬ ¬ ¬ A
+      target: A
+      maxMoves: 4
+      rules:
+        - name: Doppeltes Nein
+          from: ¬ ¬ ?x
+          to: ?x
+    hints:
+      - Zwei Nein heben sich auf.
+      - Wende dieselbe Regel zweimal an.
+    explanation: "»Es ist nicht wahr, dass es nicht regnet« heißt einfach: Es regnet."
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: Zieh das Nein in die Klammer. ∧ heißt »und«, ∨ heißt »oder«.
+    params:
+      start: ¬ ( A ∧ ¬ ¬ B )
+      target: ( ¬ A ∨ ¬ B )
+      maxMoves: 5
+      rules:
+        - name: Doppeltes Nein
+          from: ¬ ¬ ?x
+          to: ?x
+        - name: De Morgan ∧
+          from: ¬ ( ?x ∧ ?y )
+          to: ( ¬ ?x ∨ ¬ ?y )
+        - name: De Morgan ∨
+          from: ¬ ( ?x ∨ ?y )
+          to: ( ¬ ?x ∧ ¬ ?y )
+    hints:
+      - Räum zuerst in der Klammer auf.
+      - Aus »und« wird beim Verneinen »oder«.
+    explanation: "»Nicht beides« heißt: Mindestens eins fehlt. Das Nein wandert hinein, und aus ∧ wird ∨."
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Jetzt verschachtelt: von außen nach innen."
+    params:
+      start: ¬ ( ( A ∨ B ) ∧ ( C ∨ D ) )
+      target: ( ( ¬ A ∧ ¬ B ) ∨ ( ¬ C ∧ ¬ D ) )
+      maxMoves: 6
+      rules:
+        - name: De Morgan ∧
+          from: ¬ ( ?x ∧ ?y )
+          to: ( ¬ ?x ∨ ¬ ?y )
+        - name: De Morgan ∨
+          from: ¬ ( ?x ∨ ?y )
+          to: ( ¬ ?x ∧ ¬ ?y )
+    hints:
+      - Das äußere Zeichen ist ∧. Fang damit an.
+      - Danach steht vor jeder Klammer ein eigenes Nein.
+    explanation: Das Nein kippt jedes Zeichen, durch das es wandert. So vereinfachen auch Programme lange Bedingungen.
+    difficulty: 2
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: ⇒ heißt »wenn – dann«. Was ist das Gegenteil von »Wenn A, dann B«?
+    params:
+      start: ¬ ( A ⇒ B )
+      target: ( A ∧ ¬ B )
+      maxMoves: 6
+      rules:
+        - name: Wenn–dann
+          from: ( *x ⇒ *y )
+          to: ( ¬ *x ∨ *y )
+        - name: De Morgan
+          from: ¬ ( *x ∨ *y )
+          to: ( ¬ *x ∧ ¬ *y )
+        - name: Doppeltes Nein
+          from: ¬ ¬ ?x
+          to: ?x
+    hints:
+      - Ersetz zuerst das ⇒ durch ein »oder«.
+      - Dann De Morgan, dann das doppelte Nein.
+    explanation: Ein Versprechen »Wenn A, dann B« ist nur dann gebrochen, wenn A eintritt und B ausbleibt.
+    difficulty: 2
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: "Finale: Zeig, dass beide Sätze dasselbe sagen."
+    params:
+      start: ( ¬ B ⇒ ¬ A )
+      target: ( A ⇒ B )
+      maxMoves: 8
+      rules:
+        - name: Wenn–dann
+          from: ( *x ⇒ *y )
+          to: ( ¬ *x ∨ *y )
+          both: true
+        - name: Doppeltes Nein
+          from: ¬ ¬ ?x
+          to: ?x
+        - name: Tauschen
+          from: ( *x ∨ *y )
+          to: ( *y ∨ *x )
+    hints:
+      - Mach aus dem ⇒ ein ∨ und räum das doppelte Nein weg.
+      - Nach dem Tauschen kannst du die erste Regel rückwärts benutzen.
+    explanation: "Das ist die **Kontraposition**: »Wenn die Straße trocken ist, regnet es nicht« sagt dasselbe wie »Wenn es regnet, ist die Straße nass«."
+    difficulty: 3

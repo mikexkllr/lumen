@@ -1,0 +1,256 @@
+id: chem.quantum.density
+type: concept
+title: "Reicht die Wolke?"
+summary: "Mit Lux einen Nobelpreis-Gedanken selbst nachdenken."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Die Größe der Wellenfunktion spüren
+    say: |-
+      Wasser hat 10 Elektronen. Jedes braucht drei Zahlen für seinen Ort. Die Welle hängt von allen zugleich ab.
+  
+      Von wie vielen Zahlen?
+    board:
+      widget: figure
+      params:
+        scene: molecule
+        formula: H2O
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Wie viele Zahlen sind es?
+      answer:
+        value: 30
+      explanation: 10 Elektronen mal 3 Richtungen sind 30.
+      hints:
+        - 10 mal 3
+    nudges:
+      - 10 mal 3
+    done: 30 Dimensionen! Mit nur zehn Messpunkten je Richtung bräuchtest du 10³⁰ Werte. Kein Speicher der Welt reicht dafür.
+
+  - kind: talk
+    id: c2
+    goal: Eine Vermutung wagen
+    say: |-
+      Die **Wolke** ist viel einfacher. Sie sagt nur, wie dicht die Elektronen an jedem Ort sind. Drei Zahlen genügen.
+  
+      Was glaubst du: Weiß die Wolke trotzdem alles?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Welle
+            value: 30
+          - label: Wolke
+            value: 3
+            tone: ok
+        caption: Dimensionen bei Wasser
+      interactive: true
+    choices:
+      - label: Nein, da geht viel verloren.
+        reply: Das dachten fast alle. Schauen wir, was man aus der Wolke noch herauslesen kann.
+      - label: Ja, vielleicht schon.
+        reply: Mutig! Dann suchen wir jetzt Beweise.
+
+  - kind: talk
+    id: c3
+    goal: Kernorte aus der Dichte lesen
+    say: |-
+      Das ist die Wolke entlang eines Moleküls. Sonst weißt du nichts.
+  
+      Schieb am Regler. Woran erkennst du, **wo** die Kerne sitzen?
+    board:
+      widget: slider
+      params:
+        expr: exp(0 - 2*abs(x + d)) + exp(0 - 2*abs(x - d))
+        x:
+          - -4
+          - 4
+        y:
+          - 0
+          - 2.2
+        showCoordinates: false
+        sliders:
+          - id: d
+            label: Abstand
+            min: 0.4
+            max: 3
+            step: 0.2
+            initial: 1
+      interactive: true
+    watch:
+      - when: d > 2
+        say: Die Kerne wandern auseinander. Und was wandert in der Wolke mit?
+    choices:
+      - label: An den spitzen Zacken.
+        correct: true
+        reply: Genau. Nur an einem Kern hat die Wolke eine echte Spitze. Überall sonst ist sie glatt.
+      - label: Im Tal dazwischen.
+        reply: Dort ist die Wolke dünn. Wo zieht ein Kern die Elektronen hin?
+    nudges:
+      - Kerne ziehen Elektronen an. Wo ist es am dichtesten?
+
+  - kind: talk
+    id: c4
+    goal: Die Kernladung aus der Steilheit der Spitze lesen
+    say: |-
+      Die Spitze verrät noch mehr. Je mehr Ladung der Kern hat, desto **steiler** fällt sie ab.
+  
+      Gestrichelt ist eine unbekannte Wolke. Welche Ladung hat ihr Kern?
+    task:
+      widget: slider
+      prompt: Stell die Ladung ein, bis beide Kurven gleich sind.
+      params:
+        expr: exp(0 - 2*z*abs(x))
+        target:
+          expr: exp(0 - 6*abs(x))
+        x:
+          - -1.5
+          - 1.5
+        y:
+          - 0
+          - 1.2
+        showCoordinates: false
+        sliders:
+          - id: z
+            label: Ladung
+            min: 1
+            max: 6
+            step: 1
+            initial: 1
+      answer:
+        values:
+          z: 3
+      explanation: Bei Ladung 3 passen beide Kurven. Das ist Lithium.
+      hints:
+        - Deine Kurve ist noch zu breit? Dann braucht der Kern mehr Ladung.
+        - Element Nummer 3
+    nudges:
+      - Deine Kurve ist noch zu breit? Dann braucht der Kern mehr Ladung.
+      - Element Nummer 3
+    done: "Lithium! Diese Regel fand Tosio **Kato** 1957: Die Steilheit an der Spitze ist genau das Doppelte der Ladung."
+
+  - kind: talk
+    id: c5
+    goal: Das Integral der Dichte ist die Elektronenzahl
+    say: |-
+      Und wie viele Elektronen sind es? Zerschneide die Wolke in Stücke und zähl zusammen.
+  
+      Wie viele Elektronen hat diese?
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 1.5
+                text: 1,5
+                tone: a
+              - size: 3.5
+                text: 3,5
+                tone: e
+              - size: 3.5
+                text: 3,5
+                tone: e
+              - size: 1.5
+                text: 1,5
+                tone: a
+            total: "?"
+      interactive: true
+    task:
+      widget: numeric
+      prompt: Wie viele Elektronen sind in der ganzen Wolke?
+      answer:
+        value: 10
+      explanation: 1,5 + 3,5 + 3,5 + 1,5 = 10.
+      hints:
+        - Zähl alle vier Stücke zusammen.
+    nudges:
+      - Zähl alle vier Stücke zusammen.
+
+  - kind: talk
+    id: c6
+    goal: "Die Schlussfolgerung selbst ziehen: Die Dichte legt alles fest"
+    say: |-
+      Aus der Wolke kennst du jetzt: die Orte der Kerne, ihre Ladungen und die Zahl der Elektronen.
+  
+      Was folgt daraus für das Molekül?
+    ask:
+      keywords:
+        - - alles
+          - ganze
+          - komplett
+          - vollständig
+          - jede
+          - eindeutig
+          - fest
+          - bestimmt
+          - welches Molekül
+          - berechn
+          - ausrechn
+          - bekannt
+      sample: Damit ist das ganze Molekül bekannt. Man kann alles berechnen.
+    nudges:
+      - Fehlt dir noch eine Angabe, um das Molekül aufzuschreiben?
+      - Wenn nichts fehlt, dann weißt du …
+    done: Wow, genau das ist es. Die Wolke weiß **alles**. Dieses Argument wird dem Chemiker E. Bright Wilson zugeschrieben.
+
+  - kind: talk
+    id: c7
+    goal: Den Schluss von der Dichte auf alle Eigenschaften ordnen
+    say: Halten wir deine Gedankenkette fest.
+    task:
+      widget: order
+      prompt: Was folgt woraus?
+      params:
+        items:
+          - label: Die Wolke
+          - label: Kerne, Ladungen, Elektronenzahl
+          - label: Die Gleichung des Moleküls
+          - label: Die Welle aller Elektronen
+          - label: Energie, Farbe, Magnetismus …
+        startLabel: gegeben
+        endLabel: gefolgert
+      explanation: Die einfache Wolke bestimmt am Ende sogar die riesige Welle.
+      hints:
+        - Die Gleichung brauchst du vor ihrer Lösung.
+    nudges:
+      - Die Gleichung brauchst du vor ihrer Lösung.
+
+  - kind: talk
+    id: c8
+    goal: Existenz ist nicht dasselbe wie eine Anleitung
+    say: |-
+      Pierre Hohenberg und Walter Kohn bewiesen das 1964 allgemein. Es gibt also eine Formel: Wolke hinein, Energie heraus.
+  
+      Sagt ihr Beweis auch, **wie** diese Formel aussieht?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: c
+            label: Wolke
+          - id: f
+            label: "?"
+            tone: bad
+          - id: e
+            label: Energie
+      interactive: true
+    choices:
+      - label: Nein, nur dass es sie gibt.
+        correct: true
+        reply: Ja, und darum wird bis heute geforscht. Die exakte Formel kennt niemand.
+      - label: Ja, sonst wäre es kein Beweis.
+        reply: Man kann wissen, dass ein Schlüssel existiert, ohne ihn zu haben. Wie ist es hier?
+    nudges:
+      - Du weißt auch, dass es eine milliardste Primzahl gibt. Kennst du sie?

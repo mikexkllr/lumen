@@ -1,0 +1,493 @@
+id: ee.information.state
+type: concept
+title: "Zustand und Steuerbarkeit"
+summary: "Was du über ein System wissen musst, wohin du es lenken kannst und was der beste Eingriff ist."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: "Der Zustand: alles, was zählt"
+    body: Du willst wissen, was in der nächsten Sekunde passiert. Welche Zahlen brauchst du dafür? Rate, dann deck auf.
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 🚗
+            front: Ein Auto
+            back: Ort und Tempo. Der Ort allein reicht nicht.
+          - icon: 🌡️
+            front: Ein Zimmer
+            back: Die Temperatur. Wie sie früher war, ist egal.
+          - icon: 🔋
+            front: Ein Kondensator
+            back: Seine Spannung. Sie ist sein ganzes Gedächtnis.
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: Ein Foto zeigt ein Auto auf der Straße. Weißt du, wo es in einer Sekunde ist?
+    visual:
+      widget: figure
+      params:
+        scene: motion
+        rows:
+          - bodies:
+              - icon: 🚗
+    params:
+      options:
+        - label: Nein, das Tempo fehlt.
+          correct: true
+          feedback: Genau. Parkt es oder rast es? Das Foto verrät es nicht.
+        - label: Ja, der Ort reicht.
+          feedback: Und wenn es mit 30 Metern pro Sekunde fährt?
+        - label: Nein, man braucht die ganze Fahrt bis hierher.
+          feedback: Die Vergangenheit steckt schon in zwei Zahlen von jetzt.
+    hints:
+      - Vergleiche ein parkendes mit einem fahrenden Auto.
+      - Was sieht man auf einem Foto nicht?
+    explanation: Der **Zustand** ist das kleinste Paket Zahlen, mit dem die Vergangenheit egal wird.
+
+  - kind: problem
+    id: c2
+    widget: buckets
+    prompt: Was ist Zustand, was ist Eingriff von außen?
+    params:
+      buckets:
+        - id: b1
+          label: Zustand
+        - id: b2
+          label: Eingriff
+      items:
+        - label: Ort des Autos
+          bucket: b1
+        - label: Gaspedal
+          bucket: b2
+        - label: Temperatur im Zimmer
+          bucket: b1
+        - label: Leistung der Heizung
+          bucket: b2
+        - label: Spannung am Kondensator
+          bucket: b1
+        - label: Spannung am Motor
+          bucket: b2
+        - label: Drehzahl des Motors
+          bucket: b1
+    hints:
+      - Einen Eingriff kannst du sofort ändern.
+      - Ein Zustand braucht Zeit, er trägt die Vergangenheit.
+    explanation: Eingriffe springen, Zustände fließen. Darum steckt in ihnen das Gedächtnis.
+
+  - kind: problem
+    id: c3
+    widget: racer
+    prompt: Dein Zustand ist Ort und Tempo. Lenken kannst du nur die Beschleunigung. Komm mit höchstens Tempo 1 an.
+    params:
+      map:
+        - ..............
+        - S............F
+        - ..............
+      maxMoves: 10
+      landing: 1
+    hints:
+      - Erst beschleunigen, dann bremsen.
+      - Ab der Mitte muss das Tempo sinken.
+    explanation: "Am schnellsten ist: voll Gas, dann voll bremsen. Dass der beste Eingriff oft am Anschlag liegt, zeigt Pontrjagins Maximumprinzip."
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Ein Wagen steht bei 2 m und fährt 3 m/s. Wo ist er nach einer halben Sekunde?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 6
+        step: 1
+        unit: m
+        marks:
+          - at: 2
+            label: jetzt
+    params:
+      unit: m
+    answer:
+      value: 3.5
+    hints:
+      - Neuer Ort = alter Ort + Tempo · Zeit.
+      - 2 + 3 · 0,5.
+    explanation: "So rechnet jeder Regler im Computer: in kleinen Schritten von Zustand zu Zustand."
+
+  - kind: explain
+    id: c5
+    title: Eine Zeile für alles
+    body: |-
+      Alle Zahlen des Zustands kommen in eine Liste x. Dann passt jedes lineare System in eine Zeile:
+  
+      $$x_{k+1} = A\,x_k + B\,u_k$$
+  
+      A sagt, was von allein passiert. B sagt, wo dein Eingriff u ankommt.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: x
+            label: Zustand jetzt
+            sub: x
+          - id: a
+            label: A und B
+            tone: accent
+          - id: y
+            label: Zustand danach
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Pro Schritt gilt: Ort = Ort + Tempo, Tempo bleibt gleich. Start: Ort 0, Tempo 2. Wo ist der Wagen nach 3 Schritten?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - A
+          - Ort
+          - Tempo
+        rows:
+          - - Ort neu
+            - "1"
+            - "1"
+          - - Tempo neu
+            - "0"
+            - "1"
+        rowHead: true
+    answer:
+      value: 6
+    hints:
+      - Nach einem Schritt ist er bei 2.
+      - Dann 4, dann …
+    explanation: "In Matrixform: A³ mal Start. A hat die Zeilen (1, 1) und (0, 1)."
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: An einem Wagen hängen zwei **gleich lange** Pendel, beide in Ruhe. Du darfst nur den Wagen schieben. Kannst du ein Pendel allein ausschlagen lassen?
+    visual:
+      widget: figure
+      params:
+        scene: pendulum
+        angle: 25
+        at: right
+        length: gleich lang
+    params:
+      options:
+        - label: Nein, sie schwingen immer gleich.
+          correct: true
+          feedback: Genau. Jeder Schubs trifft beide auf dieselbe Weise.
+        - label: Ja, mit dem richtigen Rhythmus.
+          feedback: Welcher Rhythmus wäre für das eine anders als für das andere?
+        - label: Ja, mit genug Kraft.
+          feedback: Mehr Kraft lenkt beide stärker aus, aber gleich stark.
+    hints:
+      - Gleiche Länge heißt gleiche Antwort auf jeden Schubs.
+      - Was wäre bei verschiedenen Längen?
+    explanation: "Das System ist **nicht steuerbar**: Manche Zustände erreichst du nie. Mit verschiedenen Längen ginge es."
+
+  - kind: explain
+    id: c8
+    title: Neue Richtungen mit jedem Schritt
+    body: |-
+      Dein Eingriff schiebt den Zustand zuerst in Richtung B. Einen Schritt später wirkt A darauf: Richtung A·B.
+  
+      Zeigen diese Pfeile in verschiedene Richtungen, erreichst du jeden Punkt. Dann heißt das System **steuerbar**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -0.5
+          - 2
+        y:
+          - -0.5
+          - 1.5
+        xLabel: Ort
+        yLabel: Tempo
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 0
+              - 1
+            label: B
+            arrow: true
+            tone: accent
+          - from:
+              - 0
+              - 0
+            to:
+              - 1
+              - 1
+            label: A·B
+            arrow: true
+            tone: b
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Zwei Zustände, zwei Pfeile. Ist das System steuerbar?
+    params:
+      cards:
+        - text: B = (0, 1), AB = (1, 1)
+          right: true
+          why: Zwei echte Richtungen.
+        - text: B = (1, 1), AB = (1, 1)
+          right: false
+          why: "Derselbe Pfeil: wie die zwei gleichen Pendel."
+        - text: B = (1, 1), AB = (1, 2)
+          right: true
+          why: Ein kleiner Unterschied genügt.
+        - text: B = (2, 1), AB = (4, 2)
+          right: false
+          why: Nur doppelt so lang, gleiche Richtung.
+        - text: B = (1, 0), AB = (3, 0)
+          right: false
+          why: Die zweite Zahl erreichst du nie.
+      left: nein
+      right: ja
+    explanation: "Das ist Kalmans Test: B, AB, A²B … müssen zusammen den ganzen Raum aufspannen."
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: "Ein Wagen ohne Reibung: Beschleunigung u = −k₁ · Ort − k₂ · Tempo. Seine Pole lösen s² + k₂ · s + k₁ = 0. Du willst (s + 2)². Wie groß ist k₁?"
+    answer:
+      value: 4
+    hints:
+      - (s + 2)² = s² + 4s + 4.
+      - k₁ ist die Zahl ganz ohne s.
+    explanation: k₁ = 4 ist die Feder, k₂ = 4 die Dämpfung. Ist ein System steuerbar, kannst du **jeden** Pol dorthin legen, wo du willst.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Kannst du jeden Zustand erreichen, ist das System [[steuerbar]]. Kannst du aus den Messwerten auf den ganzen Zustand schließen, ist es [[beobachtbar]].
+      distractors:
+        - linear
+        - stabil
+    explanation: "Zwei Seiten einer Medaille: lenken und sehen. Der mathematische Test ist fast derselbe."
+
+  - kind: problem
+    id: c12
+    widget: swipe
+    prompt: Was verrät dir der Sensor? Stimmt das?
+    params:
+      cards:
+        - text: Du misst nur den Ort, kennst aber bald auch das Tempo.
+          right: true
+          why: Zwei Orte nacheinander reichen.
+        - text: Du misst nur das Tempo und kennst bald den Ort.
+          right: false
+          why: Der Startpunkt bleibt für immer unbekannt.
+        - text: Nicht jeder Zustand braucht einen eigenen Sensor.
+          right: true
+          why: Das Modell füllt die Lücken.
+    explanation: Ein Tacho allein sagt dir nie, in welcher Stadt du bist.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: hunt
+    prompt: "Wie kräftig sollst du eingreifen? Zu schwach: Der Fehler bleibt lange. Zu stark: Es kostet Energie. Finde das k mit den kleinsten Kosten."
+    params:
+      mode: valley
+      tries: 6
+      min: 0.5
+      max: 10
+      expr: 9/(2*x) + x/2
+      tolerance: 0.4
+    hints:
+      - Folge der Steigung bergab.
+      - Das Tal liegt im unteren Drittel.
+    explanation: Die Kosten waren 9/(2k) für den Fehler plus k/2 für den Eingriff. Am besten ist k = 3.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Allgemein kostet der Fehler q und der Eingriff r. Für den einfachsten Motor (Tempo = Eingriff) ist k = √(q/r) am besten. q = {{q}}, r = {{r}}: Wie groß ist k?"
+    answer:
+      value: "{{k}}"
+    hints:
+      - Teile erst q durch r.
+      - Dann die Wurzel.
+    explanation: Das ist **LQR**, der optimale lineare Regler. Nur das Verhältnis der Kosten zählt.
+    difficulty: 2
+    variants:
+      params:
+        k: int[2,6]
+        r: choice[1,2,4]
+      derive:
+        q: k * k * r
+      defaults:
+        k: 3
+        r: 4
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: Woher kommt √(q/r)? Ordne die Herleitung.
+    params:
+      items:
+        - label: "Vermute: Die Restkosten sind V(x) = p · x²."
+        - label: "Bellman: Im Optimum ist das Minimum über u von q·x² + r·u² + 2p·x·u gleich 0."
+        - label: Ableiten nach u ergibt u = −(p/r) · x.
+        - label: Einsetzen ergibt q − p²/r = 0.
+        - label: Also p = √(q·r) und k = p/r = √(q/r).
+    hints:
+      - Erst die Vermutung, dann Bellmans Gleichung.
+      - Bevor du einsetzt, brauchst du das beste u.
+    explanation: q − p²/r = 0 ist eine kleine **Riccati-Gleichung**. Mit Matrizen sieht sie fast genauso aus.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "Nun ein instabiles System: ẋ = x + u, sein Pol liegt bei +1. Eingriffe kosten, Fehler fast nichts. Die Riccati-Gleichung wird 2p − p² = 0. Welches **positive** p löst sie?"
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: -3
+        max: 3
+        step: 1
+        marks:
+          - at: 1
+            label: Pol ohne Regler
+            tone: bad
+        ends:
+          - stabil
+          - instabil
+    answer:
+      value: 2
+    hints:
+      - "Klammere p aus: p · (2 − p) = 0."
+      - p = 0 würde gar nicht eingreifen.
+    explanation: Mit u = −2x wird der Pol 1 − 2 = −1. Der sparsamste stabile Regler spiegelt jeden instabilen Pol an der Achse.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Der ganze Zustand wird gemessen. Was bekommst du beim LQR-Regler gratis dazu?
+    params:
+      options:
+        - label: Mindestens 60° Phasenreserve
+          correct: true
+          feedback: Ja. Wer optimal regelt, regelt hier auch robust.
+        - label: Grenzen für den Eingriff werden eingehalten
+          feedback: Davon weiß LQR nichts. Dafür gibt es MPC, die in jedem Takt neu plant.
+        - label: Beliebig viel Verspätung ist erlaubt
+          feedback: 60° sind viel, aber bei hoher Frequenz nur ein kurzer Moment.
+    hints:
+      - Es geht um die Reserve im Nyquist-Bild.
+    explanation: Die Nyquist-Kurve von LQR kommt dem Punkt −1 nie näher als 1. Das gilt für stetige Zeit, einen Eingang und vollen Zustand.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "Für allgemeine Systeme müsste man Bellmans Gleichung auf einem Gitter lösen. 6 Zustände, je 100 Punkte: Das sind 10 hoch wie viel?"
+    answer:
+      value: 12
+    hints:
+      - 100 = 10².
+      - (10²)⁶.
+    explanation: Eine Billion Punkte für einen einfachen Roboterarm. Bellman nannte das den **Fluch der Dimension**. Lernende Verfahren suchen Auswege.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Ein Auto kann jede Parklücke erreichen. Gibt es ein glattes, festes Gesetz »Eingriff = f(Zustand)«, das es von überall stabil hineinzieht?
+    params:
+      options:
+        - label: Nein, Brockett hat das 1983 ausgeschlossen.
+          correct: true
+          feedback: Genau. Man braucht Sprünge oder ein Gesetz, das von der Zeit abhängt.
+        - label: Ja, denn es ist steuerbar.
+          feedback: Bei linearen Systemen stimmt der Schluss. Das Auto ist nicht linear.
+        - label: Ja, mit genug Rechenleistung.
+          feedback: Das Hindernis ist keine Frage der Rechenzeit, sondern der Geometrie.
+    hints:
+      - Ein Auto kann nicht seitwärts fahren.
+      - "Denk ans Rangieren: vor, zurück, vor."
+    explanation: "Nichtlinear trennen sich die Begriffe: erreichbar heißt nicht glatt stabilisierbar."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was gilt, was ist offen?
+    params:
+      cards:
+        - text: In riesigen Systemen ist Kalmans Rangtest numerisch heikel.
+          right: true
+          why: Hohe Potenzen von A sind fast parallel.
+        - text: MPC löst in jedem Takt ein neues Optimierungsproblem.
+          right: true
+          why: So kann sie Grenzen einhalten.
+        - text: Für nichtlineare Systeme gibt es einen ebenso einfachen Test auf Steuerbarkeit.
+          right: false
+          why: Lie-Klammern helfen, aber ein allgemeiner einfacher Test fehlt.
+        - text: Gelernte Regler haben immer eine Garantie für Stabilität.
+          right: false
+          why: Genau daran wird geforscht.
+    explanation: "Linear und ohne Grenzen ist alles gelöst. Nichtlinear, riesig oder gelernt: Da ist noch viel Platz."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Was heißt es, dass ein System steuerbar ist?"
+    params:
+      keywords:
+        - - jeden zustand
+          - jeder zustand
+          - jedem zustand
+          - jeden anderen
+          - überall
+          - alle zustände
+          - jeden punkt
+          - jedes ziel
+          - beliebig
+        - - erreich
+          - lenk
+          - bring
+          - komm
+          - eingriff
+          - eingang
+          - steuer
+      min: 2
+      sample: Mit den erlaubten Eingriffen kann ich das System von jedem Zustand in jeden anderen bringen.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c9", "d2"]

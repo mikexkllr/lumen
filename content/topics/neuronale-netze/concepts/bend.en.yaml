@@ -1,0 +1,206 @@
+id: ai.neural.bend
+type: concept
+title: "Bending neurons"
+summary: "Turn weight and bias until the curve flies through every star."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Bending neurons
+    body: |-
+      A neuron draws a curve: input along the bottom, output up the side.
+  
+      Turn the **weight** w and the **bias** b until it flies through every star. As a team, neurons bend almost any shape.
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: "No bend yet: the neuron only computes w · x + b."
+    params:
+      expr: w*x + b
+      params:
+        - id: w
+          min: -3
+          max: 3
+          step: 0.5
+          initial: -1
+        - id: b
+          min: -4
+          max: 4
+          step: 0.5
+          initial: 0
+      stars:
+        - x: -2
+          y: -2
+        - x: 0
+          y: 1
+        - x: 2
+          y: 4
+    hints:
+      - The b moves the line up or down. At x = 0 you can read it off.
+      - From star to star it goes 2 across and 3 up.
+    explanation: The weight makes the line steep, the bias shifts it. Without a bend a neuron can do no more.
+
+  - kind: problem
+    id: c3
+    widget: curve
+    prompt: "Now with **ReLU**: everything negative becomes 0. Catch the stars."
+    params:
+      expr: (w*x + b + abs(w*x + b))/2
+      params:
+        - id: w
+          min: -3
+          max: 3
+          step: 0.5
+          initial: -1
+        - id: b
+          min: -4
+          max: 4
+          step: 0.5
+          initial: 1
+      x:
+        - -5
+        - 5
+      y:
+        - -1
+        - 7
+      stars:
+        - x: -3
+          y: 0
+        - x: 0
+          y: 0
+        - x: 2
+          y: 2
+        - x: 4
+          y: 6
+    hints:
+      - To the right of the bend the curve rises. How steep is it between the two stars on the right?
+      - The bend sits at x = 1. There w · x + b is exactly 0.
+    explanation: The bend lies where w · x + b = 0. To the left of it the neuron stays silent.
+
+  - kind: problem
+    id: c4
+    widget: curve
+    prompt: The **sigmoid** curve switches smoothly from off to on. Here it is drawn four times as tall.
+    params:
+      expr: 4/(1 + exp(-(w*x + b)))
+      params:
+        - id: w
+          min: -4
+          max: 4
+          step: 0.5
+          initial: 0.5
+        - id: b
+          min: -4
+          max: 4
+          step: 0.5
+          initial: 2
+      x:
+        - -5
+        - 5
+      y:
+        - -1
+        - 5
+      tolerance: 0.25
+      stars:
+        - x: -3
+          y: 0
+        - x: 0
+          y: 0.75
+        - x: 1
+          y: 2
+        - x: 2
+          y: 3.25
+    hints:
+      - At half height w · x + b = 0. Which star is there?
+      - At x = 1 everything has to cancel. So b is exactly the opposite of w.
+    explanation: A large weight turns the smooth change almost into a switch.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: "Two ReLU neurons as a team: one minus the other. Build the ramp."
+    params:
+      expr: (x - a + abs(x - a))/2 - (x - b + abs(x - b))/2
+      params:
+        - id: a
+          min: -5
+          max: 5
+          step: 0.5
+          initial: 1
+        - id: b
+          min: -5
+          max: 5
+          step: 0.5
+          initial: 3
+      x:
+        - -5
+        - 5
+      y:
+        - -2
+        - 5
+      stars:
+        - x: -3
+          y: 0
+        - x: 0
+          y: 1
+        - x: 4
+          y: 3
+    hints:
+      - The ramp starts at a and stops at b.
+      - At the end the ramp is as high as the gap between a and b.
+    explanation: The second neuron cancels the rise of the first. Two bends already make a step.
+
+  - kind: problem
+    id: c6
+    widget: curve
+    prompt: "Final round: build a **tower** from two sigmoid neurons. Avoid the rocks."
+    params:
+      expr: h/(1 + exp(-4*(x - a))) - h/(1 + exp(-4*(x - b)))
+      params:
+        - id: a
+          min: -5
+          max: 5
+          step: 0.5
+          initial: -4
+        - id: b
+          min: -5
+          max: 5
+          step: 0.5
+          initial: 4
+        - id: h
+          min: -4
+          max: 4
+          step: 0.5
+          initial: 1
+      x:
+        - -5
+        - 5
+      y:
+        - -1
+        - 5
+      stars:
+        - x: -3
+          y: 0
+        - x: 0
+          y: 3
+        - x: 1
+          y: 3
+        - x: 4
+          y: 0
+      rocks:
+        - x: -2.5
+          y: 1.5
+          r: 0.5
+        - x: 3
+          y: 1.5
+          r: 0.5
+    hints:
+      - The h is the height. Read it off the upper stars.
+      - The left edge has to lie between rock and star, and so does the right one.
+    explanation: Many towers side by side imitate almost any curve. That is the idea behind the **universal approximation** theorem.

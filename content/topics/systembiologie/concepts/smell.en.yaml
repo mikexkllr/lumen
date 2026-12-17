@@ -1,0 +1,239 @@
+id: bio.systems.smell
+type: concept
+title: "How does a bacterium smell?"
+summary: "With no nose, eyes or brain it finds sugar. Lux shows you its trick."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      This is E. coli, two thousandths of a millimetre long. It has no brain. Yet it swims to where there is more sugar.
+  
+      How does it know which way to go?
+    board:
+      widget: figure
+      params:
+        scene: cell
+        kind: bacterium
+        labels:
+          flagellum: flagellum
+          membrane: membrane
+      interactive: true
+    choices:
+      - label: It compares front and back.
+        reply: That is what larger cells do. In E. coli front and back are so close that the difference is hardly measurable.
+      - label: It just swims about at random.
+        reply: Part of that is even true. But it arrives more often than pure chance allows.
+      - label: It remembers something.
+        reply: A memory without a brain? Keep that idea in mind.
+
+  - kind: talk
+    id: c2
+    goal: Experience comparing one after the other
+    say: Be the bacterium yourself. You see nothing. At each spot you only sense how near the sugar is.
+    task:
+      widget: hunt
+      prompt: Find the sugar.
+      params:
+        mode: grid
+        cols: 8
+        rows: 8
+        treasure:
+          - 6
+          - 2
+        metric: steps
+        tries: 8
+      explanation: Each single number says little. Only comparing it with the previous one shows the direction.
+      hints:
+        - "Move a bit and look: has the number got smaller?"
+        - If it gets better, stay on course. If it gets worse, change it.
+    nudges:
+      - "Move a bit and look: has the number got smaller?"
+      - If it gets better, stay on course. If it gets worse, change it.
+    done: Notice what you compared the new number with.
+
+  - kind: talk
+    id: c3
+    goal: Name the comparison in time
+    say: What gave the direction away?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "9"
+          - "7"
+          - "4"
+          - "5"
+          - "?"
+        caption: distance after each move
+      interactive: true
+    choices:
+      - label: Comparing now with before
+        correct: true
+        reply: "Yes. That is just what E. coli does: it compares the last second with the seconds before."
+      - label: The last number alone
+        reply: Take just the 5. Do you know whether you are getting closer?
+      - label: A look ahead
+        reply: You could not see anything. What else did you have?
+    nudges:
+      - "4, then 5: how can you tell that it got worse?"
+
+  - kind: talk
+    id: c4
+    goal: Invent the rule yourself
+    say: |-
+      E. coli cannot steer. It can only do two things: **swim straight** or **tumble**. After a tumble it points in some random direction.
+  
+      When should it tumble?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: swim
+            sub: about 1 second
+          - id: b
+            label: tumble
+            sub: about 0.1 seconds
+          - id: c
+            label: new direction
+            sub: random
+      interactive: true
+    choices:
+      - label: When things get worse
+        correct: true
+        reply: Exactly. When things get better, it swims straight for longer. That is all it needs.
+      - label: When things get better
+        reply: Then it would cut short the very paths that are good.
+      - label: Always equally often
+        reply: Then it just wanders about. Where is the sugar in that rule?
+    nudges:
+      - "Which path do you want to follow for longer: the good one or the bad one?"
+
+  - kind: talk
+    id: c5
+    goal: Work out the biased random walk
+    say: Is that really enough? Let us work through two runs, one towards the sugar and one away.
+    task:
+      widget: numeric
+      prompt: It swims towards it for 2 seconds and away for only 1 second, always at 20 µm per second. How many µm closer to the sugar is it then?
+      params:
+        unit: µm
+      answer:
+        value: 20
+      explanation: "40 µm there, 20 µm back: 20 µm remain."
+      hints:
+        - How far does it get in 2 seconds?
+        - Subtract the way back from the way there.
+    nudges:
+      - How far does it get in 2 seconds?
+      - Subtract the way back from the way there.
+    done: This is a **biased random walk**. No step is planned, and yet it makes progress.
+
+  - kind: talk
+    id: c6
+    goal: Understand adaptation as forgetting
+    say: |-
+      To compare, it must be able to forget. At second 2 sugar is added: tumbling drops and then returns.
+  
+      Slider m is the time that takes. What happens when m is very large?
+    board:
+      widget: slider
+      params:
+        expr: 50 - 40*exp((2-x)/m)/(1+exp(40-20*x))
+        sliders:
+          - id: m
+            label: "m: memory in s"
+            min: 1
+            max: 20
+            step: 1
+            initial: 4
+        x:
+          - 0
+          - 20
+        y:
+          - 0
+          - 60
+        markers: []
+        showCoordinates: false
+      interactive: true
+    watch:
+      - when: m >= 15
+        say: Now it goes on tumbling too rarely for a long time. It lives in the past, so to speak.
+      - when: m <= 1
+        say: Back to the old level already. There is hardly time for a comparison.
+    choices:
+      - label: It no longer reacts to anything new.
+        correct: true
+        reply: Exactly. Only those who get used to the old notice the next change. This is called **adaptation**.
+      - label: It finds the sugar faster.
+        reply: Set m to 20. What happens if it is swimming away from the sugar by then?
+    nudges:
+      - How long does the old sugar linger when m is large?
+
+  - kind: talk
+    id: c7
+    goal: Connect size and comparison in time
+    say: |-
+      Now you tell me.
+  
+      Why does E. coli compare over time and not front with back?
+    ask:
+      keywords:
+        - - small
+          - tiny
+          - short
+          - hardly any difference
+          - no difference
+          - close together
+          - too close
+          - almost the same
+          - same amount
+          - size
+      sample: It is so small that there is almost the same amount of sugar in front and behind. By swimming, the difference gets bigger.
+    nudges:
+      - How long is E. coli again?
+      - How different is the sugar at two spots that are 2 µm apart?
+    done: In one second it swims about ten body lengths. That turns a tiny difference into one it can measure.
+
+  - kind: talk
+    id: c8
+    goal: Spot adaptation in other systems
+    say: |-
+      This trick is everywhere, even in you.
+  
+      Who gets used to things and reports only changes?
+    task:
+      widget: swipe
+      prompt: Does it adapt?
+      params:
+        cards:
+          - text: "Your nose: soon you no longer smell the perfume."
+            right: true
+          - text: A thermometer on the wall
+            right: false
+          - text: Kitchen scales
+            right: false
+          - text: "Your skin: you hardly feel the watch on your wrist."
+            right: true
+          - text: "Your eyes: in a dark cinema you see more after a while."
+            right: true
+        left: Always shows the value
+        right: Reports changes
+      explanation: Senses mainly report what is new. Instruments stubbornly show the value.
+      hints:
+        - "Ask yourself: does the signal fade when everything stays the same?"
+        - Scales do not get used to the apple.
+    nudges:
+      - "Ask yourself: does the signal fade when everything stays the same?"
+      - Scales do not get used to the apple.
+    done: "In 1997 Barkai and Leibler showed in a model: this works even if the cell has more or less of its proteins."

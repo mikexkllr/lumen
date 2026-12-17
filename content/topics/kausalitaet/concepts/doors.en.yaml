@@ -1,0 +1,233 @@
+id: stats.causal.doors
+type: concept
+title: "Closing back doors"
+summary: "From a system of pipes to the proof of the front-door formula."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Closing back doors
+    body: |-
+      A path of arrows is **open** or **closed**. Only a collider “→ B ←” blocks by itself.
+  
+      Decide fast. Then you will carry out two real proofs, move by move.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: a
+            label: A
+            x: 10
+            y: 50
+          - id: b
+            label: B
+            x: 50
+            y: 50
+            tone: accent
+          - id: c
+            label: C
+            x: 90
+            y: 50
+        edges:
+          - from: a
+            to: b
+          - from: c
+            to: b
+
+  - kind: problem
+    id: c2
+    widget: stream
+    prompt: Does anything flow from the left end to the right end?
+    params:
+      lanes:
+        - Open
+        - Closed
+      misses: 2
+      seconds: 9
+      cards:
+        - text: A → B → C
+          lane: 0
+        - text: A → B ← C
+          lane: 1
+        - text: A ← B → C
+          lane: 0
+        - text: A ← B ← C
+          lane: 0
+        - text: A → B → C ← D
+          lane: 1
+          why: Two arrows collide at C.
+        - text: A ← B → C → D
+          lane: 0
+        - text: A → B ← C → D
+          lane: 1
+          why: Two arrows collide at B.
+    hints:
+      - Look for the spot where two arrows collide.
+      - If there is no collider, the path is open.
+    explanation: A single **collider** blocks the whole path, however long it is.
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: Now everything in [brackets] is **held constant**. That flips the spot!
+    params:
+      lanes:
+        - Open
+        - Closed
+      misses: 2
+      seconds: 10
+      cards:
+        - text: A → [B] → C
+          lane: 1
+        - text: A → [B] ← C
+          lane: 0
+          why: The collider, held constant, opens.
+        - text: A ← [B] → C
+          lane: 1
+        - text: A → B ← C
+          lane: 1
+        - text: A → [B] ← C → D
+          lane: 0
+        - text: A → [B] ← [C] → D
+          lane: 1
+          why: B opens, but C closes.
+        - text: A ← B → [C] → D
+          lane: 1
+        - text: A ← B → C
+          lane: 0
+    hints:
+      - "In brackets: chain and fork closed, collider open."
+      - One closed spot is enough to block everything.
+    explanation: "That is all of **d-separation**: check every spot, and one closed spot is enough."
+
+  - kind: problem
+    id: c4
+    widget: pixels
+    prompt: You want the effect of X on Y. Colour **exactly** the variables you must hold constant.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: a
+            label: A
+            x: 32
+            y: 10
+          - id: c
+            label: C
+            x: 68
+            y: 10
+          - id: x
+            label: X
+            x: 10
+            y: 55
+          - id: m
+            label: M
+            x: 50
+            y: 55
+          - id: y
+            label: Y
+            x: 90
+            y: 55
+          - id: k
+            label: K
+            x: 50
+            y: 95
+        edges:
+          - from: a
+            to: x
+          - from: a
+            to: y
+          - from: c
+            to: x
+          - from: c
+            to: y
+          - from: x
+            to: m
+          - from: m
+            to: y
+          - from: x
+            to: k
+          - from: y
+            to: k
+    params:
+      labels:
+        - - A
+          - M
+          - C
+          - K
+    answer:
+      pattern:
+        - "#.#."
+    hints:
+      - How many arrows point **into** X?
+      - M is part of the effect, and K is a collider.
+    explanation: A and C are confounders. M carries the effect, and K would open a new connection.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: "Prove the **back-door formula**: get rid of the “do”!"
+    params:
+      start: P(y|do(x))
+      target: Σz P(y|x,z) P(z)
+      maxMoves: 5
+      rules:
+        - name: Split by z
+          from: P(y|do(x))
+          to: Σz P(y|do(x),z) P(z|do(x))
+        - name: x does not change z
+          from: P(z|do(x))
+          to: P(z)
+        - name: "Back door closed: do = see"
+          from: P(y|do(x),z)
+          to: P(y|x,z)
+    hints:
+      - First split by z.
+      - Then simplify each of the two factors on its own.
+    explanation: There is no “do” left on the right. So the effect of an **intervention** can be computed from pure observation.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: "Final round: the confounder is invisible, but x acts only through m. Prove the **front-door formula**!"
+    params:
+      start: P(y|do(x))
+      target: Σm P(m|x) Σx′ P(y|m,x′) P(x′)
+      maxMoves: 10
+      rules:
+        - name: Split by m
+          from: P(y|do(x))
+          to: Σm P(m|do(x)) P(y|do(x),m)
+        - name: "x → m: no back door"
+          from: P(m|do(x))
+          to: P(m|x)
+        - name: see m = set m
+          from: P(y|do(x),m)
+          to: P(y|do(x),do(m))
+        - name: x acts only through m
+          from: P(y|do(x),do(m))
+          to: P(y|do(m))
+        - name: Split by x′
+          from: P(y|do(m))
+          to: Σx′ P(y|do(m),x′) P(x′|do(m))
+        - name: m does not change x′
+          from: P(x′|do(m))
+          to: P(x′)
+        - name: x′ closes the back door
+          from: P(y|do(m),x′)
+          to: P(y|m,x′)
+    hints:
+      - First split by m.
+      - To get rid of “do(x)” next to m, you briefly have to introduce a second “do”.
+    explanation: Seven moves, and each uses a missing link in the graph. This is Pearl’s **do-calculus** from 1995.

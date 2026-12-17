@@ -1,0 +1,448 @@
+id: cs.theory.lambda
+type: concept
+title: "Der Lambda-Kalkül: Rechnen heißt Einsetzen"
+summary: "Eine Sprache, in der es nur Funktionen gibt – und die trotzdem alles kann."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Nur Funktionen, sonst nichts
+    body: |-
+      Eine Funktion ist wie ein Automat: Vorn kommt etwas hinein, hinten kommt etwas heraus.
+  
+      Alonzo Church fragte in den 1930ern: Was, wenn es **nur** solche Automaten gäbe? Keine Zahlen, kein Wenn, keine Schleife.
+    visual:
+      widget: flip
+      params:
+        layout: flow
+        cards:
+          - icon: 🪙
+            front: Hinein
+            back: Ein Wert, zum Beispiel 4.
+          - icon: ⚙️
+            front: Die Regel
+            back: Setze den Wert überall dort ein, wo x steht.
+          - icon: 🎁
+            front: Heraus
+            back: Das Ergebnis. Es darf selbst wieder eine Funktion sein.
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: "$\\lambda x.\\ x + 3$ heißt: Nimm $x$, gib $x + 3$ zurück. Was liefert $(\\lambda x.\\ x + 3)\\ 4$?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: "4"
+          - id: b
+            label: λx. x + 3
+            tone: accent
+          - id: c
+            label: "?"
+    answer:
+      value: 7
+    hints:
+      - Setz für x die 4 ein.
+    explanation: "Das λ sagt nur: Das folgende x ist der Platz für die Eingabe."
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Einsetzen heißt **β-Reduktion**. Aus $(\lambda x.\ x \cdot x)\ 5$ wird [[5 · 5]]. Aus $(\lambda x.\ 2)\ 5$ wird [[2]].
+      distractors:
+        - x · 5
+        - "5"
+    hints:
+      - Ersetze jedes x hinter dem Punkt. Steht dort kein x?
+    explanation: Kommt x gar nicht vor, verschwindet die Eingabe einfach.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: "Zwei kleine Bausteine: K behält das Erste, I gibt alles unverändert zurück. Rechne K I a b aus."
+    params:
+      start: K I a b
+      target: b
+      rules:
+        - name: K
+          from: K ?x ?y
+          to: ?x
+        - name: I
+          from: I ?x
+          to: ?x
+      maxMoves: 4
+    hints:
+      - "Lies von links: K nimmt die nächsten zwei, also I und a."
+      - Davon bleibt nur das I übrig. Was tut es mit b?
+    explanation: K I behält also das **Zweite**. Aus »nimm das Erste« wurde »nimm das Zweite«.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: Wahr und Falsch sollen Funktionen werden. Wahr wählt das Erste, Falsch das Zweite. Was ist dann »p a b«?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - T a b
+            - a
+          - - F a b
+            - b
+          - - p a b
+            - "?"
+    params:
+      options:
+        - label: Wenn p, dann a, sonst b
+          correct: true
+          feedback: Ja! Das »Wenn« steckt jetzt im Wahrheitswert selbst.
+        - label: a und b zusammen
+          feedback: Es bleibt immer nur eines von beiden übrig.
+        - label: Immer a
+          feedback: Nur, wenn p wahr ist. Was passiert bei falsch?
+    hints:
+      - Setz für p erst T ein, dann F.
+    explanation: Wahr ist $\lambda a.\ \lambda b.\ a$, Falsch ist $\lambda a.\ \lambda b.\ b$. Mehr braucht ein Wenn nicht.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: NOT vertauscht die Wahl. Rechne »nicht nicht wahr« aus.
+    params:
+      start: NOT ( NOT T )
+      target: T
+      rules:
+        - name: NOT
+          from: NOT ?x
+          to: ?x F T
+        - name: T
+          from: T ?x ?y
+          to: ?x
+        - name: F
+          from: F ?x ?y
+          to: ?y
+        - name: Klammer
+          from: ( ?x )
+          to: ?x
+      maxMoves: 8
+    hints:
+      - NOT T wird zu T F T. Und T wählt das Erste.
+      - Eine Klammer um ein einzelnes Zeichen darfst du weglassen.
+    explanation: NOT T = T F T = F. Und NOT F = F F T = T. Logik ist hier reines Einsetzen.
+    difficulty: 2
+
+  - kind: explain
+    id: c6
+    title: Zahlen als Wiederholung
+    body: |-
+      Und Zahlen? Eine Zahl sagt, **wie oft** etwas geschieht.
+  
+      Die Zwei heißt: Wende f zweimal auf x an. So eine Zahl heißt **Church-Zahl**.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - 0 f x
+            - x
+          - - 1 f x
+            - f x
+          - - 2 f x
+            - f ( f x )
+          - - 3 f x
+            - f ( f ( f x ) )
+
+  - kind: problem
+    id: c7
+    widget: match
+    prompt: Was gehört zusammen?
+    params:
+      pairs:
+        - left: "0"
+          right: λf. λx. x
+        - left: "1"
+          right: λf. λx. f x
+        - left: "2"
+          right: λf. λx. f (f x)
+        - left: Wahr
+          right: λa. λb. a
+        - left: I
+          right: λx. x
+    hints:
+      - Zähl, wie oft das f vor dem x steht.
+    explanation: "Fällt dir etwas auf? 0 und Falsch sind dieselbe Funktion: Beide geben das Zweite zurück."
+
+  - kind: problem
+    id: c8
+    widget: rewrite
+    prompt: Rechne 2 + 1 aus, nur durch Einsetzen.
+    params:
+      start: PLUS 2 1 f x
+      target: f ( f ( f x ) )
+      rules:
+        - name: PLUS
+          from: PLUS ?m ?n f x
+          to: ?m f ( ?n f x )
+        - name: zwei
+          from: 2 f ?x
+          to: f ( f ?x )
+        - name: eins
+          from: 1 f ?x
+          to: f ?x
+      maxMoves: 5
+    hints:
+      - "PLUS heißt: erst n-mal f, dann noch m-mal."
+      - Fang mit der Regel PLUS an.
+    explanation: Am Ende stehen drei f. Das ist die Drei, und niemand hat eine Ziffer addiert.
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Beim Malnehmen wiederholst du das Wiederholen: MAL m n f heißt »m-mal (n-mal f)«. Wie viele f stehen in MAL 4 3 f x?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        stretch: true
+        rows:
+          - label: 4 3
+            parts:
+              - size: 3
+                n: 4
+                text: f f f
+                tone: a
+    answer:
+      value: 12
+    hints:
+      - Vier Päckchen mit je drei f.
+    explanation: 4 · 3 = 12. Auch das Malnehmen ist nur Einsetzen.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Church hatte 1936 den λ-Kalkül, Turing seine Maschinen. Was kam beim Vergleich heraus?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: "?"
+        items:
+          - icon: λ
+            label: Einsetzen
+          - icon: 📼
+            label: Band und Kopf
+    params:
+      options:
+        - label: Turings Maschinen können mehr.
+          feedback: Man kann jede Maschine im λ-Kalkül nachbauen.
+        - label: Beide können genau dasselbe.
+          correct: true
+          feedback: Ja. Turing bewies es selbst, 1936 und 1937.
+        - label: Der λ-Kalkül kann mehr.
+          feedback: Eine Maschine kann das Einsetzen Schritt für Schritt nachmachen.
+    hints:
+      - Kann die eine Seite die andere nachspielen? Und umgekehrt?
+    explanation: "Zwei ganz verschiedene Ideen treffen dieselbe Grenze. Das stützt die **Church-Turing-These**: Mehr kann kein Rechenverfahren."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: rewrite
+    prompt: Vorsicht, Falle! Y f wächst endlos. Mach aus K a ( Y f ) trotzdem ein a.
+    params:
+      start: K a ( Y f )
+      target: a
+      rules:
+        - name: Y
+          from: Y ?f
+          to: ?f ( Y ?f )
+        - name: K
+          from: K ?x ?y
+          to: ?x
+      maxMoves: 4
+    hints:
+      - Brauchst du das Ergebnis von Y f überhaupt?
+    explanation: K wirft das Zweite ungelesen weg. Wer erst Y f ausrechnen will, wird nie fertig.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "Rechnest du immer **ganz außen links** zuerst, findest du das Ergebnis, [[falls es eines gibt]]. Außerdem sagt der Satz von Church und Rosser: Auf allen Wegen, die enden, kommt [[dasselbe]] heraus."
+      distractors:
+        - in jedem Fall
+        - Verschiedenes
+    hints:
+      - Denk an die Falle mit Y f. Gibt es für Y f allein ein Ergebnis?
+    explanation: Der Weg darf verschieden sein, das Ziel nicht. Das nennt man **Konfluenz**. Gleich ist es bis auf die Namen der Variablen.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: Mit S und K allein kann man alles bauen. Zeige, dass S K K dasselbe tut wie I.
+    params:
+      start: S K K a
+      target: a
+      rules:
+        - name: S
+          from: S ?x ?y ?z
+          to: ?x ?z ( ?y ?z )
+        - name: K
+          from: K ?x ?y
+          to: ?x
+      maxMoves: 4
+    hints:
+      - "S nimmt die nächsten drei: K, K und a."
+    explanation: S K K a = K a ( K a ) = a. I ist also gar kein eigener Baustein.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "Was passiert, wenn man eine Zahl auf eine Zahl anwendet? 3 2 heißt: dreimal »verdopple das Wiederholen«. Wie viele f stehen in 3 2 f x?"
+    answer:
+      value: 8
+    hints:
+      - 3 2 f = 2 ( 2 ( 2 f ) ).
+      - 2 f sind zwei f. Verdopple noch zweimal.
+    explanation: "$m\\ n$ ergibt $n^m$: Hier ist es $2^3 = 8$. Potenzen gibt es also geschenkt."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: Setz $y$ ein in $(\lambda x.\ \lambda y.\ x)\ y$. Was ist richtig?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: y
+          - id: b
+            label: λx. λy. x
+            tone: accent
+          - id: c
+            label: "?"
+    params:
+      options:
+        - label: $\lambda y.\ y$
+          feedback: Das wäre die Funktion I. Das freie y wurde vom λy **eingefangen**.
+        - label: $\lambda z.\ y$
+          correct: true
+          feedback: Genau. Erst das innere y umbenennen, dann einsetzen.
+        - label: $y$
+          feedback: Es fehlt noch eine Eingabe. Das innere λ bleibt stehen.
+    hints:
+      - Zwei Dinge heißen hier y, meinen aber nicht dasselbe.
+    explanation: Umbenennen heißt **α-Umbenennung**. Jeder Compiler muss dieselbe Falle vermeiden.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Rekursion ohne Namen: Sei W = λx. f (x x) und Y f = W W. Zeige Y f = f (Y f)."
+    params:
+      items:
+        - label: Y f
+        - label: W W
+        - label: (λx. f (x x)) W
+        - label: f (W W)
+        - label: f (Y f)
+      startLabel: Anfang
+      endLabel: Ende
+    hints:
+      - Ersetze das erste W durch seine Bedeutung.
+      - Dann setz W für x ein.
+    explanation: Y liefert zu **jedem** f einen **Fixpunkt**. So ruft sich eine Funktion selbst auf, obwohl sie keinen Namen hat.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: match
+    prompt: "Beweise sind Programme: die **Curry-Howard-Korrespondenz**."
+    params:
+      pairs:
+        - left: Aussage
+          right: Typ
+        - left: Beweis
+          right: Programm dieses Typs
+        - left: Aus A folgt B
+          right: Funktion von A nach B
+        - left: A und B
+          right: Paar aus beiden
+        - left: Beweis vereinfachen
+          right: Programm ausführen
+      leftTitle: Logik
+      rightTitle: Programm
+    hints:
+      - Wer aus einem A ein B machen kann, hat »aus A folgt B« gezeigt.
+    explanation: "Beweisassistenten wie Coq (heute Rocq) und Lean beruhen darauf: Der Typprüfer prüft den Beweis."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: Im **einfach getypten** λ-Kalkül endet jede Rechnung. Das ist bewiesen. Was folgt daraus?
+    params:
+      options:
+        - label: Er löst das Halteproblem.
+          feedback: Nur für seine eigenen Programme, und dort ist die Antwort immer Ja.
+        - label: Manche berechenbare Funktion fehlt darin.
+          correct: true
+          feedback: Ja. Sonst könnte man per Diagonale eine neue, immer haltende Funktion bauen.
+        - label: Er ist so stark wie eine Turingmaschine.
+          feedback: Eine Turingmaschine kann auch ewig laufen. Was fehlt ihm also?
+    hints:
+      - Lässt sich Y dort noch hinschreiben?
+    explanation: Wer immer Halten garantiert, verliert Ausdruckskraft. Der Term $x\ x$ bekommt dort keinen Typ.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, wie man mit Funktionen allein bis drei zählt.
+    params:
+      keywords:
+        - - wie oft
+          - dreimal
+          - wiederhol
+          - mal
+          - hintereinander
+          - mehrmals
+        - - anwend
+          - funktion
+          - f auf
+          - einsetz
+          - ausführ
+      min: 2
+      sample: "Die Drei ist eine Funktion, die ein f dreimal hintereinander auf x anwendet: f ( f ( f x ) )."
+    hints:
+      - Was tut die Church-Zahl 3 mit f und x?
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c4", "c7", "d1", "d5", "x1"]

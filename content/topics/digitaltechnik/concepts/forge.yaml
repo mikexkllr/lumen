@@ -1,0 +1,177 @@
+id: ee.digital.forge
+type: concept
+title: "Logik-Schmiede"
+summary: "Forme Schaltungen mit den Regeln der Schaltalgebra um, bis sie winzig sind."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Logik-Schmiede
+    body: |-
+      Jedes Gatter kostet Platz und Strom. Mit **Schaltalgebra** machst du Schaltungen kleiner, ohne dass sich ihr Verhalten ändert.
+  
+      ¬ heißt NICHT, ∧ heißt UND, ∨ heißt ODER.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Vier Inverter hintereinander. Wie viele braucht man wirklich?
+    params:
+      start: ¬ ¬ ¬ ¬ A
+      target: A
+      rules:
+        - name: Doppelt verneint
+          from: ¬ ¬ ?x
+          to: ?x
+      maxMoves: 4
+    hints:
+      - Tippe die Regel an.
+      - Zwei Verneinungen heben sich auf. Mach das zweimal.
+    explanation: »Nicht nicht A« ist wieder A. Alle vier Gatter waren überflüssig.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: "Hier hängen feste Pegel an den Gattern: 1 und 0."
+    params:
+      start: ( A ∧ 1 ) ∨ 0
+      target: A
+      rules:
+        - name: UND mit 1
+          from: ?x ∧ 1
+          to: ?x
+        - name: ODER mit 0
+          from: ?x ∨ 0
+          to: ?x
+        - name: Klammer weg
+          from: ( ?x )
+          to: ?x
+      maxMoves: 6
+    hints:
+      - A UND 1 ist immer genau A.
+      - A ODER 0 ist auch genau A.
+    explanation: Eine 1 am UND und eine 0 am ODER ändern nichts. Solche Gatter streicht ein Chip-Compiler zuerst.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: Drei Inverter und ein ODER. Mach ein einziges Gatter daraus.
+    params:
+      start: ¬ ( ¬ A ∨ ¬ B )
+      target: A ∧ B
+      rules:
+        - name: De Morgan
+          from: ¬ ( *x ∨ *y )
+          to: ¬ *x ∧ ¬ *y
+        - name: Doppelt verneint
+          from: ¬ ¬ ?x
+          to: ?x
+      maxMoves: 5
+    hints:
+      - De Morgan zieht das NICHT in die Klammer und macht aus ODER ein UND.
+      - Danach stehen überall doppelte Verneinungen.
+    explanation: "»Nicht (kein A oder kein B)« heißt: beide da. Das ist die Regel von De Morgan."
+
+  - kind: problem
+    id: c5
+    widget: gates
+    prompt: "Baue ein ODER: Die Lampe soll leuchten, sobald A oder B an ist."
+    body: In deiner Kiste liegen nur UND, NAND und NOR.
+    params:
+      inputs:
+        - id: A
+        - id: B
+      gates:
+        - id: g1
+          type: "?"
+          in:
+            - A
+            - A
+          options:
+            - AND
+            - NAND
+            - NOR
+        - id: g2
+          type: "?"
+          in:
+            - B
+            - B
+          options:
+            - AND
+            - NAND
+            - NOR
+        - id: g3
+          type: "?"
+          in:
+            - g1
+            - g2
+          options:
+            - AND
+            - NAND
+            - NOR
+      outputs:
+        - id: Q
+          from: g3
+    check:
+      predicate: table('Q') == [0, 1, 1, 1]
+    hints:
+      - "De Morgan rückwärts: A ∨ B = ¬ ( ¬ A ∧ ¬ B )."
+      - Ein NAND, dessen Eingänge verbunden sind, ist ein Inverter.
+    explanation: Drei NAND ergeben ein ODER. Aus NAND allein lässt sich jeder Chip bauen.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: Welcher Eingang ist hier egal?
+    params:
+      start: ( A ∧ B ) ∨ ( A ∧ ¬ B )
+      target: A
+      rules:
+        - name: Ausklammern
+          from: ( ?x ∧ *y ) ∨ ( ?x ∧ *z )
+          to: ?x ∧ ( *y ∨ *z )
+        - name: Eins von beiden
+          from: ?x ∨ ¬ ?x
+          to: "1"
+        - name: UND mit 1
+          from: ?x ∧ 1
+          to: ?x
+        - name: Klammer weg
+          from: ( ?x )
+          to: ?x
+      maxMoves: 7
+    hints:
+      - A steckt in beiden Klammern.
+      - B ODER NICHT B ist immer 1.
+    explanation: "Ob B an ist oder aus: Das Ergebnis ist A. Vier Gatter schrumpfen zu einem Draht."
+
+  - kind: problem
+    id: c7
+    widget: rewrite
+    prompt: "Finale: Spar dir den Inverter."
+    params:
+      start: A ∨ ( ¬ A ∧ B )
+      target: A ∨ B
+      rules:
+        - name: Verteilen
+          from: ?x ∨ ( *y ∧ *z )
+          to: ( ?x ∨ *y ) ∧ ( ?x ∨ *z )
+        - name: Eins von beiden
+          from: ?x ∨ ¬ ?x
+          to: "1"
+        - name: Klammer weg
+          from: ( ?x )
+          to: ?x
+        - name: 1 UND …
+          from: 1 ∧ ( *x )
+          to: "*x"
+      maxMoves: 7
+    hints:
+      - Erst wird die Schaltung größer, dann klein.
+      - Verteile A auf beide Teile der Klammer.
+    explanation: Ist A an, ist alles klar. Ist A aus, zählt nur B. Das ¬ A war also unnötig.

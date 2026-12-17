@@ -1,0 +1,524 @@
+id: cs.theory.machines
+type: concept
+title: "Turingmaschinen und ihre Grenze"
+summary: "Vom Papierstreifen zum Beweis: Was sich entscheiden lässt, was nur halb – und was gar nicht."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Papier, Kopf, Regeln
+    body: |-
+      Ein Papierstreifen, ein Lesekopf und eine kurze Liste von Regeln. Mehr braucht ein Computer nicht.
+  
+      Du lässt so eine Maschine laufen. Dann suchst du die Stelle, an der **jede** Maschine scheitert.
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "1"
+          - "0"
+          - "1"
+          - "1"
+          - _
+        pointers:
+          - at: 0
+            label: Kopf
+
+  - kind: problem
+    id: c1
+    widget: rewrite
+    prompt: Lass die Maschine laufen. Das ▶ steht vor dem Feld, das sie gerade liest.
+    params:
+      start: ▶ 1 0 1 1 _
+      target: 0 1 0 0 ■
+      rules:
+        - name: lies 0
+          from: ▶ 0
+          to: 1 ▶
+        - name: lies 1
+          from: ▶ 1
+          to: 0 ▶
+        - name: lies leer
+          from: ▶ _
+          to: ■
+      maxMoves: 8
+    hints:
+      - Welches Zeichen steht direkt rechts vom ▶?
+      - Am leeren Feld hält sie an.
+    explanation: "Die Maschine dreht jedes Bit um und hält am Ende. Das ■ heißt: fertig."
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Ein Schnappschuss der Maschine heißt **Konfiguration**. Er enthält den [[Zustand]], den Platz des [[Kopfes]] und den Inhalt des [[Bandes]].
+      distractors:
+        - Preises
+        - Benutzers
+    hints:
+      - Was müsstest du notieren, um morgen genau hier weiterzumachen?
+    explanation: Mehr steckt nicht darin. Aus dieser Momentaufnahme folgt jeder weitere Schritt.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Eine Maschine hat 3 Zustände und ein Band mit nur 4 Feldern. In jedem steht 0 oder 1. Wie viele Konfigurationen gibt es?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - Möglichkeiten
+        rows:
+          - - Zustand
+            - "3"
+          - - Kopf
+            - "4"
+          - - Band
+            - 2 · 2 · 2 · 2
+    answer:
+      value: 192
+    hints:
+      - Für das Band gibt es 2 · 2 · 2 · 2 = 16 Möglichkeiten.
+      - "Alles malnehmen: 3 · 4 · 16."
+    explanation: 3 · 4 · 16 = 192. Das ist viel, aber endlich.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: Diese kleine Maschine ist nach 192 Schritten noch nicht fertig. Was weißt du?
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - S1
+          - S2
+          - S3
+          - …
+          - S192
+          - "?"
+        pointers:
+          - at: 0
+            label: Start
+          - at: 5
+            label: neu?
+    params:
+      options:
+        - label: Sie läuft für immer.
+          correct: true
+          feedback: Genau. Sie hat nun 193 Schnappschüsse gezeigt, also einen doppelt. Ab da wiederholt sich alles.
+        - label: Sie hält bald.
+          feedback: Es gibt nur 192 verschiedene Schnappschüsse. Was muss also passiert sein?
+        - label: Gar nichts.
+          feedback: Doch! Zähl, wie viele verschiedene Schnappschüsse es gibt.
+    hints:
+      - "Denk an Socken in Schubladen: 193 Socken, 192 Schubladen."
+    explanation: Mit **endlichem** Band ist die Frage »hält sie?« also lösbar. Schwer wird es erst, wenn das Band wachsen darf.
+
+  - kind: explain
+    id: c5
+    title: Ganz oder halb?
+    body: |-
+      Eine Aufgabe ist **entscheidbar**, wenn ein Programm immer mit Ja oder Nein endet.
+  
+      Sie ist **halb entscheidbar**, wenn es jedes Ja findet, bei Nein aber ewig weitersuchen darf.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - Ja
+          - Nein
+        rows:
+          - - ganz
+            - hält
+            - hält
+          - - halb
+            - hält
+            - läuft evtl.
+        rowHead: true
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: Du suchst deinen Schlüssel in einer Wohnung mit unendlich vielen Zimmern. Was für eine Aufgabe ist das?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🚪
+            label: "1"
+          - icon: 🚪
+            label: "2"
+          - icon: 🚪
+            label: "3"
+          - icon: 🚪
+            label: …
+    params:
+      options:
+        - label: Entscheidbar
+          feedback: "Nach welchem Zimmer dürftest du sagen: »Er ist nicht da«?"
+        - label: Halb entscheidbar
+          correct: true
+          feedback: Ja. Ist er da, findest du ihn irgendwann. Ist er nicht da, suchst du ewig.
+        - label: Gar nicht lösbar
+          feedback: Liegt er in Zimmer 12, findest du ihn doch.
+    hints:
+      - Was passiert, wenn er da ist? Und was, wenn nicht?
+    explanation: "Genauso ist es beim Halten: Du lässt das Programm laufen. Hält es, siehst du es."
+
+  - kind: problem
+    id: c7
+    widget: buckets
+    prompt: Wohin gehört die Aufgabe?
+    params:
+      buckets:
+        - id: b1
+          label: Entscheidbar
+        - id: b2
+          label: Nur halb
+      items:
+        - label: Ist n eine Primzahl?
+          bucket: b1
+        - label: Hält dieses Programm?
+          bucket: b2
+        - label: Hält es in 1000 Schritten?
+          bucket: b1
+        - label: Druckt es je eine 7?
+          bucket: b2
+        - label: Hat das Programm 50 Zeilen?
+          bucket: b1
+        - label: Gibt ein Programm je dein Passwort aus?
+          bucket: b2
+    hints:
+      - Gibt es eine feste Grenze, nach der du sicher Nein sagen darfst?
+    explanation: Das Wort »je« ist der Haken. Ohne Grenze gibt es kein sicheres Nein.
+
+  - kind: problem
+    id: c8
+    widget: cloze
+    prompt: Setz Turings Beweis zusammen.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: x
+            label: x
+            icon: 📄
+          - id: h
+            label: H
+            sub: hält x auf x?
+            tone: accent
+          - id: d
+            label: D
+            sub: dreht um
+    params:
+      text: "Angenommen, $H$ entscheidet das Halteproblem. Baue $D$: Es fragt $H$, ob ein Programm $x$ auf der Eingabe $x$ hält, und tut das [[Gegenteil]]. Nun bekommt $D$ [[sich selbst]] als Eingabe. Dann hält $D$ genau dann, wenn es [[nicht hält]]. Also gibt es $H$ [[nicht]]."
+      distractors:
+        - Gleiche
+        - eine Zahl
+    hints:
+      - "Erinnere dich an die Diagonale: Jede Zeile wird an einer Stelle umgedreht."
+    explanation: "D dreht die Diagonale um. Zeile x, Feld x: Was sagt Programm x zu sich selbst?"
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: "Zeige: »Druckt Programm P jemals Hallo?« ist nicht entscheidbar. Ordne den Beweis."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: p
+            label: P
+            icon: 📄
+          - id: q
+            label: P ohne Ausgabe
+          - id: r
+            label: + Hallo
+            tone: accent
+    params:
+      items:
+        - label: Angenommen, ein Programm T könnte das entscheiden.
+        - label: Nimm irgendein Programm P und lösche alle seine Ausgaben.
+        - label: "Hänge ans Ende an: Drucke Hallo."
+        - label: Nun druckt es Hallo genau dann, wenn P hält.
+        - label: T würde also das Halteproblem lösen. Widerspruch!
+    hints:
+      - Am Anfang steht die Annahme, am Ende der Widerspruch.
+      - Erst wird P umgebaut, dann wird T gefragt.
+    explanation: So ein Umbau heißt **Reduktion**. Wer die neue Aufgabe löst, löst auch die alte.
+    difficulty: 2
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Kann ein Programm das für jedes Programm beantworten?
+    params:
+      cards:
+        - text: Rechnet es immer richtig?
+          right: false
+          why: Das betrifft alles, was es je tut.
+        - text: Kommt das Wort »while« darin vor?
+          right: true
+          why: Dafür genügt es, den Text zu lesen.
+        - text: Nutzt es in 100 Schritten Feld 90?
+          right: true
+          why: Hundert Schritte kann man einfach laufen lassen.
+        - text: Gibt es je eine 0 aus?
+          right: false
+          why: Es könnte nach einer Million Jahren passieren.
+        - text: Tut es dasselbe wie jenes andere?
+          right: false
+          why: Gleiches Verhalten lässt sich nicht allgemein prüfen.
+      left: nein
+      right: ja
+    hints:
+      - Text und feste Zeit gehen. Verhalten für immer geht nicht.
+    explanation: Das ist der Kern des Satzes von Rice. Gleich lernst du ihn genau kennen.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "Eine Aufgabe und ihr **Gegenteil** sind beide halb entscheidbar. Zeige: Dann ist sie ganz entscheidbar."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: w
+            label: Eingabe
+            x: 8
+            y: 50
+          - id: a
+            label: A
+            sub: sucht Ja
+            x: 55
+            y: 8
+            tone: ok
+          - id: b
+            label: B
+            sub: sucht Nein
+            x: 55
+            y: 92
+            tone: bad
+        edges:
+          - from: w
+            to: a
+          - from: w
+            to: b
+    params:
+      items:
+        - label: Maschine A findet jedes Ja, Maschine B jedes Nein.
+        - label: Lass beide abwechselnd je einen Schritt laufen.
+        - label: Eine Antwort stimmt, also meldet sich eine von beiden.
+        - label: Meldet sich A, sag Ja. Meldet sich B, sag Nein.
+        - label: "Das endet immer: Die Aufgabe ist entscheidbar."
+    hints:
+      - Läuft erst A ganz zu Ende, wartest du vielleicht ewig.
+    explanation: "Daraus folgt: Das Gegenteil des Halteproblems ist nicht einmal halb entscheidbar."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: buckets
+    prompt: Sortiere die Sprachen. $M$ ist eine Turingmaschine, $w$ eine Eingabe.
+    params:
+      buckets:
+        - id: b1
+          label: Entscheidbar
+        - id: b2
+          label: Halb
+        - id: b3
+          label: Nicht einmal halb
+      items:
+        - label: M hält auf w
+          bucket: b2
+        - label: M hält nicht auf w
+          bucket: b3
+        - label: M hat 5 Zustände
+          bucket: b1
+        - label: M hält auf irgendeiner Eingabe
+          bucket: b2
+        - label: M hält auf jeder Eingabe
+          bucket: b3
+        - label: M hält auf w in 99 Schritten
+          bucket: b1
+    hints:
+      - Was müsstest du sehen, um sicher Ja zu sagen?
+      - Für »jede Eingabe« müsstest du unendlich viele Läufe abwarten.
+    explanation: "»Irgendeine Eingabe« klappt halb: Lass alle Eingaben reihum laufen, immer ein paar Schritte mehr."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: choice
+    prompt: Du willst zeigen, dass Aufgabe $B$ unentscheidbar ist. Was musst du bauen?
+    params:
+      options:
+        - label: Einen Umbau vom Halteproblem nach B
+          correct: true
+          feedback: Richtig. Könnte man B lösen, dann auch das Halteproblem.
+        - label: Einen Umbau von B zum Halteproblem
+          feedback: "Das zeigt nur: B ist höchstens so schwer. Auch leichte Aufgaben lassen sich so umbauen."
+        - label: Ein Programm, das an B scheitert
+          feedback: Ein anderes könnte es ja schaffen. Du brauchst eine Aussage über alle Programme.
+    hints:
+      - "Das Schwere kommt an den Anfang: Bekannt schwer wird umgebaut zu B."
+    explanation: Man schreibt $\mathrm{HALT} \le_m B$. Die Richtung zu verwechseln ist der häufigste Fehler in solchen Beweisen.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Die fleißigste haltende Maschine mit 5 Zuständen macht 47 176 870 Schritte. Deine Maschine mit 5 Zuständen läuft seit 50 Millionen Schritten. Und nun?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Rekord
+            value: 47.2
+            text: 47 176 870
+          - label: deine
+            value: 50
+            text: 50 000 000
+    params:
+      options:
+        - label: Abwarten, sie könnte noch halten.
+          feedback: Dann wäre sie ja fleißiger als die fleißigste.
+        - label: Sie hält nie.
+          correct: true
+          feedback: Genau. Wer diese Zahl kennt, kann für 5 Zustände das Halteproblem lösen.
+        - label: Sie ist kaputt.
+          feedback: Nein, ewig zu laufen ist erlaubt.
+    hints:
+      - Vergleiche die beiden Zahlen.
+    explanation: Die Rekordzahl heißt $\mathrm{BB}(5)$, gestartet auf leerem Band. Darum wächst $\mathrm{BB}(n)$ schneller als jede berechenbare Funktion.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: "**Satz von Rice:** Jede nicht triviale Eigenschaft der berechneten **Funktion** ist unentscheidbar. Für welche Frage gilt er **nicht**?"
+    params:
+      options:
+        - label: Liefert M auf allen Eingaben 0?
+          feedback: Das beschreibt die Funktion. Nur manche Programme haben die Eigenschaft.
+        - label: Ist die Funktion von M überall definiert?
+          feedback: Auch das sagt etwas über die Funktion selbst.
+        - label: Besucht M auf Eingabe 1 mehr als 9 Felder?
+          correct: true
+          feedback: "Richtig. Das beschreibt den Lauf, nicht die Funktion. Und es ist entscheidbar: 9 Felder haben nur endlich viele Konfigurationen."
+    hints:
+      - Zwei verschiedene Programme können dieselbe Funktion berechnen. Hängt die Antwort dann nur von der Funktion ab?
+    explanation: "Zwei Bedingungen zählen: Die Eigenschaft hängt nur von der Funktion ab, und es gibt Programme mit und ohne sie."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: order
+    prompt: ZFC heißt das übliche Regelwerk der Mathematik. Warum kann es nicht jeden Wert $\mathrm{BB}(n)$ beweisen? Ordne.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: a
+            label: nächster Beweis
+            icon: 📄
+          - id: b
+            label: Widerspruch?
+            icon: ❓
+          - id: c
+            label: "nein: weiter"
+            icon: 🔁
+    params:
+      items:
+        - label: "Baue eine Maschine Z: Sie sucht in ZFC nach einem Widerspruch."
+        - label: Z hält genau dann, wenn ZFC widersprüchlich ist.
+        - label: Z hat k Zustände. Angenommen, ZFC beweist den Wert BB(k).
+        - label: "Dann zeigt ein endlicher Lauf in ZFC: Z hält nie."
+        - label: ZFC bewiese so die eigene Widerspruchsfreiheit. Das verbietet Gödel.
+    hints:
+      - Erst bauen, dann annehmen, dann folgern.
+    explanation: Das gilt, falls ZFC widerspruchsfrei ist. Man hat solche Maschinen mit weniger als 750 Zuständen gebaut.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: "Stand der Forschung: Stimmt das?"
+    params:
+      cards:
+        - text: Für 6 Zustände kennt niemand den genauen Wert von BB.
+          right: true
+          why: Man hat nur untere Schranken, und die sind riesig.
+        - text: Quantencomputer lösen das Halteproblem.
+          right: false
+          why: Jeder Quantencomputer lässt sich simulieren, nur eben langsam.
+        - text: Jedes wahre Nein zum Halten lässt sich beweisen.
+          right: false
+          why: Sonst wäre das Halteproblem entscheidbar.
+        - text: Es gibt Aufgaben, die schwerer sind als das Halteproblem.
+          right: true
+          why: "Zum Beispiel: Hält M auf jeder Eingabe?"
+    hints:
+      - Denk an die Maschine Z von eben.
+    explanation: "Über dem Halteproblem liegt eine ganze Leiter immer schwererer Aufgaben: die **arithmetische Hierarchie**."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum kein Programm das Halteproblem lösen kann.
+    params:
+      keywords:
+        - - gegenteil
+          - umdreh
+          - umgekehrt
+          - trotz
+          - diagonal
+        - - sich selbst
+          - selber
+          - eigen
+          - auf sich
+        - - widerspruch
+          - unmöglich
+          - falsch
+          - kann nicht
+          - gibt es nicht
+      min: 2
+      sample: Gäbe es so ein Programm, könnte ich ein zweites bauen, das es nach sich selbst fragt und dann das Gegenteil tut. Das ist ein Widerspruch.
+    hints:
+      - Was tut das Programm D mit der Antwort?
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c4", "c6", "c8", "d3", "x1"]

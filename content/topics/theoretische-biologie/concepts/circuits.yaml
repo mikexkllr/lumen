@@ -1,0 +1,190 @@
+id: bio.theory.circuits
+type: concept
+title: "Schaltkreise der Zelle"
+summary: "Bau ein Gedächtnis, finde Täler im Dunkeln und stimme Gene auf die richtige Kurve."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Schaltkreise der Zelle
+    body: |-
+      Gene schalten einander an und aus. Daraus baut die Zelle **Schaltkreise**: Speicher, Filter und Entscheidungen.
+  
+      Heute baust du selbst mit. Schalter antippen, Regler schieben, Täler suchen.
+
+  - kind: problem
+    id: c2
+    widget: gates
+    prompt: Zwei Gene hemmen sich gegenseitig. Schalte Gen A an und lass das Signal dann wieder los.
+    params:
+      inputs:
+        - id: S
+          label: Signal für A
+        - id: R
+          label: Signal für B
+          value: 1
+      gates:
+        - id: A
+          type: NOR
+          in:
+            - R
+            - B
+        - id: B
+          type: NOR
+          in:
+            - S
+            - A
+      outputs:
+        - id: QA
+          from: A
+          label: Gen A
+        - id: QB
+          from: B
+          label: Gen B
+    check:
+      predicate: QA == 1 && QB == 0 && inputs.S == 0 && inputs.R == 0
+    hints:
+      - Schalte zuerst das Signal für B aus.
+      - Tippe das Signal für A an und gleich wieder aus.
+    explanation: Das Signal ist weg, und Gen A leuchtet weiter. Ein Gedächtnis aus zwei Genen!
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: "Was macht diese Schleife: Sie verstärkt oder sie bremst?"
+    params:
+      lanes:
+        - Verstärkt
+        - Bremst
+      misses: 2
+      seconds: 10
+      cards:
+        - text: Insulin senkt den Zucker wieder
+          lane: 1
+        - text: Wehen lösen stärkere Wehen aus
+          lane: 0
+        - text: Schwitzen kühlt die Haut
+          lane: 1
+        - text: A hemmt B, B hemmt A
+          lane: 0
+          why: Zwei Verbote im Kreis verstärken.
+        - text: Offene Natriumtore öffnen weitere
+          lane: 0
+        - text: Ein Eiweiß schaltet sein Gen aus
+          lane: 1
+        - text: Gerinnung ruft mehr Gerinnung
+          lane: 0
+        - text: A an B, B an C, C hemmt A
+          lane: 1
+          why: Eine einzige Hemmung im Kreis bremst.
+    hints:
+      - Führt mehr zu noch mehr? Dann verstärkt sie.
+      - Wirkt sie der Änderung entgegen? Dann bremst sie.
+    explanation: Verstärkende Schleifen entscheiden. Bremsende Schleifen halten im Gleichgewicht.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: Die Zelle rollt wie eine Kugel in ein Tal. Finde blind die tiefste Stelle.
+    params:
+      mode: valley
+      expr: (x-2)**2/4
+      min: -5
+      max: 5
+      tries: 8
+    hints:
+      - Die Steigung sagt dir, wohin es bergab geht.
+      - Wechselt die Steigung das Vorzeichen, liegt das Tal dazwischen.
+    explanation: Conrad Waddington malte Zellen 1957 als Kugeln in einer Landschaft. Jedes Tal ist ein Zelltyp.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: Dieses Gen soll erst schweigen und dann schnell angehen. Leg die Kurve durch die Sterne.
+    params:
+      expr: x^n/(k^n+x^n)
+      params:
+        - id: k
+          min: 1
+          max: 6
+          step: 1
+          initial: 5
+        - id: n
+          min: 1
+          max: 8
+          step: 1
+          initial: 1
+      x:
+        - 0
+        - 8
+      y:
+        - -0.1
+        - 1.2
+      stars:
+        - x: 1.5
+          y: 0.06
+        - x: 3
+          y: 0.5
+        - x: 5
+          y: 0.885
+      tolerance: 0.05
+    hints:
+      - Regler k verschiebt die Mitte der Kurve.
+      - Regler n macht den Anstieg steiler.
+    explanation: Das n zählt, wie stark Eiweiße zusammenarbeiten. Hohe Werte machen aus einem Dimmer fast einen Schalter.
+
+  - kind: problem
+    id: c6
+    widget: curve
+    prompt: "Jetzt der Schalter selbst: Produktion minus Abbau. Bau zwei Ruhepunkte, bei 0,5 und bei 2."
+    params:
+      expr: a*x^2/(1+x^2)-d*x
+      params:
+        - id: a
+          min: 0.5
+          max: 4
+          step: 0.5
+          initial: 1
+        - id: d
+          min: 0.25
+          max: 2
+          step: 0.25
+          initial: 0.25
+      x:
+        - 0
+        - 3
+      y:
+        - -1
+        - 1
+      stars:
+        - x: 0.5
+          y: 0
+        - x: 1
+          y: 0.25
+        - x: 2
+          y: 0
+      tolerance: 0.04
+    hints:
+      - Regler a hebt die Kurve, Regler d zieht sie nach unten.
+      - Beim mittleren Stern gilt a/2 − d = 0,25.
+    explanation: Bei 2 liegt der stabile Zustand, bei 0,5 die Kippstelle. Auch bei 0 bleibt die Zelle stehen.
+
+  - kind: problem
+    id: c7
+    widget: hunt
+    prompt: "Finale: zwei Täler, aber nur eines ist das tiefste. Lass dich nicht fangen!"
+    params:
+      mode: valley
+      expr: (x*x-4)**2/8+0.6*x
+      min: -4
+      max: 4
+      tries: 9
+    hints:
+      - Schau dich erst an weit entfernten Stellen um.
+      - Ist die Steigung null, kann es trotzdem das falsche Tal sein.
+    explanation: Im falschen Tal bleibt auch eine Zelle oft stecken. 2006 gelang es Takahashi und Yamanaka, Hautzellen mit vier Faktoren zurückzuholen.

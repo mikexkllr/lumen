@@ -1,0 +1,330 @@
+id: chem.equilibrium.rooms
+type: concept
+title: "Two rooms"
+summary: "Discover with Lux how an equilibrium reacts when you disturb it."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess about equilibrium
+    say: |-
+      90 people are in room A, room B is empty. Every minute one in ten leaves A. One in five comes back from B.
+  
+      What happens over time?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: Room A
+            sub: "90"
+            x: 15
+            y: 50
+          - id: b
+            label: Room B
+            sub: "0"
+            x: 85
+            y: 50
+        edges:
+          - from: a
+            to: b
+            label: 1 in 10
+          - from: b
+            to: a
+            label: 1 in 5
+        directed: true
+      interactive: true
+    choices:
+      - label: In the end everyone is in B.
+        reply: But the fuller B gets, the more come back. Will that work out?
+      - label: It settles down somewhere.
+        reply: Good instinct. But where? Let us work it out.
+
+  - kind: talk
+    id: c2
+    goal: See a draw while everything keeps moving
+    say: |-
+      After a while there are 60 in A and 30 in B. Then 6 leave A every minute.
+  
+      How many come back from B?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: Room A
+            sub: "60"
+            x: 15
+            y: 50
+          - id: b
+            label: Room B
+            sub: "30"
+            x: 85
+            y: 50
+        edges:
+          - from: a
+            to: b
+            label: 6 leave
+          - from: b
+            to: a
+            label: "? come"
+        directed: true
+      interactive: true
+    task:
+      widget: numeric
+      prompt: "One in five out of 30: how many is that?"
+      answer:
+        value: 6
+      explanation: 30 ÷ 5 = 6. Equally many leave and come.
+      hints:
+        - Divide 30 by 5.
+    nudges:
+      - Divide 30 by 5.
+    done: Six over, six back. The display always says 60 to 30. And yet twelve people walk through the door every minute!
+
+  - kind: talk
+    id: c3
+    goal: Find the new equilibrium yourself
+    say: |-
+      Now I disturb it: 30 new people enter room A. That makes 120 in all.
+  
+      Spread them so that as many leave as come back again.
+    watch:
+      - when: values[0] + values[1] > 120
+        say: That is too many people. There are still 120.
+      - when: values[0] == values[1]
+        say: Equally full rooms? But one in five leaves B and only one in ten leaves A.
+    task:
+      widget: chart
+      prompt: Set both rooms. Together they must hold 120.
+      params:
+        labels:
+          - A
+          - B
+        values:
+          - 90
+          - 30
+        editable:
+          - 0
+          - 1
+        min: 0
+        max: 120
+        step: 10
+      answer:
+        values:
+          - 80
+          - 40
+      explanation: 80 ÷ 10 = 8 leave A, and 40 ÷ 5 = 8 come back from B.
+      hints:
+        - A always has to be twice as full as B.
+        - Split 120 into three equal parts.
+    nudges:
+      - A always has to be twice as full as B.
+      - Split 120 into three equal parts.
+    done: 80 and 40. Of the 30 newcomers, 20 stayed in A and 10 moved to B.
+
+  - kind: talk
+    id: c4
+    goal: "State Le Chatelier yourself: it gives way, but only partly"
+    say: |-
+      I made A fuller. Before it was 60, right after 90, in the end 80.
+  
+      What did the equilibrium do? And did it cancel my disturbance completely?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: A before
+            value: 60
+          - label: A disturbed
+            value: 90
+            tone: bad
+          - label: A in the end
+            value: 80
+      interactive: true
+    ask:
+      keywords:
+        - - to B
+          - over
+          - shift
+          - moved
+          - went
+          - gave way
+          - give way
+          - against
+          - counter
+          - less
+          - dropped
+          - reduce
+          - offset
+        - - part
+          - not complete
+          - not full
+          - only 10
+          - not all
+          - still
+          - fuller than
+          - more than
+      min: 2
+      sample: People moved to B. But that cancelled the disturbance only partly.
+    nudges:
+      - In which direction did people move?
+      - Compare 60 at the start with 80 at the end.
+    done: "You have just found **Le Chatelier’s principle**: an equilibrium gives way to a disturbance. But it never cancels it completely."
+
+  - kind: talk
+    id: c5
+    goal: Pressure shifts towards fewer gas particles
+    say: |-
+      Now real chemistry. Four gas particles become two: N₂ + 3 H₂ ⇌ 2 NH₃.
+  
+      I squeeze the container. Which way does it give way?
+    board:
+      widget: figure
+      params:
+        scene: beaker
+        vessels:
+          - level: 0.9
+            label: N₂ + 3 H₂
+            particles:
+              - n: 4
+                tone: a
+              - n: 12
+                tone: e
+          - level: 0.9
+            label: 2 NH₃
+            particles:
+              - n: 8
+                tone: c
+      interactive: true
+    choices:
+      - label: To the right, towards ammonia.
+        correct: true
+        reply: Yes, there are fewer particles there, which lowers the pressure. That is why industry squeezes the gas to more than 150 bar.
+      - label: To the left, towards N₂ and H₂.
+        reply: Count the particles in both vessels. Which side makes less pressure?
+    nudges:
+      - Fewer particles make less pressure.
+
+  - kind: talk
+    id: c6
+    goal: See the limits of the rule of thumb
+    say: |-
+      Careful, trap! I pump in **argon**. The volume stays the same, the pressure rises. Argon reacts with nothing.
+  
+      What does the equilibrium do?
+    board:
+      widget: figure
+      params:
+        scene: beaker
+        vessels:
+          - level: 0.9
+            label: before
+            particles:
+              - n: 12
+                tone: a
+              - n: 5
+                tone: c
+          - level: 0.9
+            label: with argon
+            particles:
+              - n: 12
+                tone: a
+              - n: 5
+                tone: c
+              - n: 13
+                tone: muted
+      interactive: true
+    choices:
+      - label: It gives way to the right again.
+        reply: Almost everyone falls into this one. Do N₂ and H₂ meet more often than before?
+      - label: Nothing at all.
+        correct: true
+        reply: Great. The concentrations of the partners have not changed. The rule of thumb misleads you here.
+    nudges:
+      - Same volume, same amounts of N₂, H₂ and NH₃. What has changed for them?
+
+  - kind: talk
+    id: c7
+    goal: Compare Q with K instead of guessing
+    say: |-
+      Only calculating is safe. **K** is the value at equilibrium, **Q** the value right now.
+  
+      For us Q = B ÷ A and K = 0.5. Which way does it run?
+    task:
+      widget: stream
+      prompt: Which way do people move?
+      params:
+        lanes:
+          - Towards A
+          - Towards B
+        misses: 1
+        seconds: 12
+        cards:
+          - text: A 60, B 10
+            lane: 1
+            why: Q = 1/6, so less than 0.5.
+          - text: A 40, B 50
+            lane: 0
+            why: Q is more than 1.
+          - text: A 100, B 20
+            lane: 1
+            why: Q = 0.2.
+          - text: A 20, B 20
+            lane: 0
+            why: Q = 1, B is too full.
+          - text: A 30, B 60
+            lane: 0
+          - text: A 80, B 30
+            lane: 1
+            why: Q = 0.375, so less than 0.5.
+      explanation: If Q is less than K, more B forms. If Q is more than K, more A forms.
+      hints:
+        - At equilibrium B is exactly half as full as A.
+        - If B is too empty, people move to B.
+    nudges:
+      - At equilibrium B is exactly half as full as A.
+      - If B is too empty, people move to B.
+    done: "That is how professionals think: compare Q with K. No rule of thumb, no trap."
+
+  - kind: talk
+    id: c8
+    goal: Dynamic equilibrium in your own words
+    say: |-
+      This is called a **dynamic** equilibrium.
+  
+      Tell me to finish: why does it never stand still although the numbers do not change?
+    ask:
+      keywords:
+        - - both
+          - back and forth
+          - to and fro
+          - reverse
+          - come
+          - leave
+          - keep
+          - constant
+          - always
+        - - same rate
+          - equal
+          - as many
+          - same speed
+          - just as
+          - as often
+          - cancel
+      min: 2
+      sample: Both directions keep going constantly, but at the same rate. That is why the numbers stay equal.
+    nudges:
+      - "Think of the door: are people still walking through?"
+      - How many leave, how many come?
+    done: And that is exactly why it can respond to every disturbance. An equilibrium that stood still could not give way.

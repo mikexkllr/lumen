@@ -1,0 +1,255 @@
+id: cs.complexity.arena
+type: concept
+title: "Finden ist schwer"
+summary: "Fünf Runden mit Rätseln, an denen im Großen jeder Computer scheitert."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Finden ist schwer
+    body: |-
+      Diese Rätsel haben eins gemeinsam: Eine fertige Lösung **prüfst** du in Sekunden.
+  
+      Aber sie zu finden, ist etwas ganz anderes. Im Kleinen schaffst du es!
+
+  - kind: problem
+    id: c2
+    widget: network
+    prompt: Färbe die Karte mit drei Farben. Nachbarn brauchen verschiedene.
+    params:
+      mode: color
+      colors: 3
+      nodes:
+        - id: A
+          x: 50
+          y: 50
+        - id: B
+          x: 50
+          y: 8
+        - id: C
+          x: 90
+          y: 30
+        - id: D
+          x: 78
+          y: 88
+        - id: E
+          x: 22
+          y: 88
+        - id: F
+          x: 10
+          y: 30
+        - id: G
+          x: 50
+          y: 92
+      edges:
+        - a: A
+          b: B
+        - a: A
+          b: C
+        - a: A
+          b: D
+        - a: A
+          b: E
+        - a: A
+          b: F
+        - a: B
+          b: C
+        - a: C
+          b: D
+        - a: E
+          b: F
+        - a: F
+          b: B
+        - a: D
+          b: G
+        - a: E
+          b: G
+    hints:
+      - Fang in der Mitte an. Sie hat die meisten Nachbarn.
+      - Die Farbe der Mitte darf außen nur bei G wieder vorkommen.
+    explanation: "Prüfen: ein Blick auf jede Linie. Finden: 3⁷ = 2187 Färbungen stehen zur Wahl."
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: "Schnell sortiert: zahm oder explosiv?"
+    params:
+      lanes:
+        - Zahm
+        - Explosiv
+      misses: 2
+      seconds: 8
+      cards:
+        - text: eine Liste sortieren
+          lane: 0
+        - text: die beste Rundreise planen
+          lane: 1
+        - text: den perfekten Stundenplan bauen
+          lane: 1
+        - text: den kürzesten Weg finden
+          lane: 0
+        - text: zwei Zahlen malnehmen
+          lane: 0
+        - text: den Rucksack optimal packen
+          lane: 1
+        - text: die größte Zahl suchen
+          lane: 0
+        - text: ein Netz mit 3 Farben färben
+          lane: 1
+    hints:
+      - "Zahm heißt: Doppelt so viele Daten kosten nur ein paar Mal mehr Zeit."
+      - "Explosiv: Man müsste im schlimmsten Fall fast alle Kombinationen probieren."
+    explanation: Für die explosiven kennt niemand ein schnelles Verfahren, das immer klappt. Ob es keines gibt, ist offen.
+
+  - kind: problem
+    id: c4
+    widget: network
+    prompt: Besuch ab A jeden Punkt genau einmal und komm zurück zu A.
+    params:
+      mode: path
+      start: A
+      end: A
+      aspect: 0.9
+      nodes:
+        - id: A
+          x: 8
+          y: 8
+        - id: B
+          x: 92
+          y: 8
+        - id: C
+          x: 92
+          y: 92
+        - id: D
+          x: 8
+          y: 92
+        - id: E
+          x: 33
+          y: 33
+        - id: F
+          x: 67
+          y: 33
+        - id: G
+          x: 67
+          y: 67
+        - id: H
+          x: 33
+          y: 67
+      edges:
+        - a: A
+          b: B
+        - a: B
+          b: C
+        - a: C
+          b: D
+        - a: D
+          b: A
+        - a: E
+          b: F
+        - a: F
+          b: G
+        - a: G
+          b: H
+        - a: H
+          b: E
+        - a: A
+          b: E
+        - a: B
+          b: F
+        - a: C
+          b: G
+        - a: D
+          b: H
+    check:
+      predicate: complete && visitedAll && path.length == 9
+    hints:
+      - Du musst zweimal zwischen außen und innen wechseln.
+      - Lauf außen fast herum, dann nach innen und zurück.
+    explanation: Das ist ein **Hamiltonkreis**. Anders als beim Zeichnen in einem Zug kennt man dafür keine einfache Regel.
+    difficulty: 2
+
+  - kind: problem
+    id: c5
+    widget: gates
+    prompt: Stell die vier Schalter so, dass alle drei Lampen leuchten.
+    params:
+      inputs:
+        - id: A
+        - id: B
+        - id: C
+        - id: D
+      gates:
+        - id: n
+          type: NOT
+          in:
+            - A
+        - id: g1
+          type: OR
+          in:
+            - n
+            - D
+        - id: g2
+          type: NAND
+          in:
+            - B
+            - D
+        - id: g3
+          type: OR
+          in:
+            - A
+            - C
+        - id: g4
+          type: XOR
+          in:
+            - B
+            - C
+        - id: g5
+          type: AND
+          in:
+            - g3
+            - g4
+      outputs:
+        - id: L1
+          from: g1
+        - id: L2
+          from: g2
+        - id: L3
+          from: g5
+      goal:
+        L1: 1
+        L2: 1
+        L3: 1
+    hints:
+      - Fang bei der dritten Lampe an. Sie braucht zwei Dinge zugleich.
+      - Probier C an und B aus.
+    explanation: Das Rätsel heißt **SAT**. Mit vier Schaltern gibt es 16 Stellungen, mit 300 mehr als Atome im Weltall.
+    difficulty: 2
+
+  - kind: problem
+    id: c6
+    widget: pixels
+    prompt: "Finale: Wähle Zahlen, die zusammen genau 100 ergeben."
+    params:
+      labels:
+        - - 36
+          - 11
+          - 27
+          - 43
+          - 47
+        - - 51
+          - 25
+          - 8
+          - 12
+          - 35
+    check:
+      predicate: sum(onLabels) == 100
+    hints:
+      - Du brauchst vier Zahlen. Die 36 ist dabei.
+      - "Es fehlen noch 64 aus drei Zahlen: 27 ist eine davon."
+    explanation: "36 + 27 + 25 + 12 = 100. Zehn Zahlen haben 1024 Auswahlen. Färben, Rundweg, SAT, Summe: Wer eines davon immer schnell löst, löst alle."
+    difficulty: 3

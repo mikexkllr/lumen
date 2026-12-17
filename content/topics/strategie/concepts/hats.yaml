@@ -1,0 +1,242 @@
+id: logic.strategy.hats
+type: concept
+title: "Zehn Hüte, ein Plan"
+summary: "Ein einziges Wort rettet neun Kinder – und jede Datei auf deinem Handy."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Zehn Kinder stehen in einer Reihe, jedes mit rotem oder blauem Hut. Jedes sieht nur die Hüte **vor** sich.
+  
+      Von hinten nach vorn sagt jedes ein Wort: Rot oder Blau. Wie viele liegen mit einem guten Plan **sicher** richtig?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: n1
+            label: Kind 1
+            sub: sieht neun Hüte
+            icon: 🧒
+          - id: n2
+            label: Kind 2
+            sub: sieht acht Hüte
+            icon: 🧒
+          - id: n3
+            label: …
+          - id: n4
+            label: Kind 10
+            sub: sieht keinen
+            icon: 🧒
+      interactive: true
+    choices:
+      - label: Etwa fünf, der Rest ist Glück.
+        reply: So wäre es ohne Absprache. Mit einem Plan geht mehr!
+      - label: Neun
+        reply: Oh, das ist viel. Mal sehen, ob wir so einen Plan finden.
+      - label: Alle zehn
+        reply: "Schön wär’s. Überleg aber: Wer sagt Kind 1 etwas über seinen eigenen Hut?"
+
+  - kind: talk
+    id: c2
+    goal: Das Wort als Nachricht erkennen
+    say: |-
+      Fangen wir klein an, mit **zwei** Kindern. Das hintere sieht den Hut des vorderen.
+  
+      Was soll das hintere Kind sagen, damit das vordere sicher richtigliegt?
+    choices:
+      - label: Die Farbe, die es vor sich sieht.
+        correct: true
+        reply: Genau. Es opfert sich ein bisschen, und das Wort wird zur Nachricht.
+      - label: Seine eigene Farbe, geraten.
+        reply: Dann weiß das vordere Kind genauso wenig wie vorher.
+      - label: Immer Rot.
+        reply: Das klingt ordentlich. Aber was erfährt das vordere Kind daraus?
+
+  - kind: talk
+    id: c3
+    goal: Vom Zeigen einer Farbe zum Vergleich wechseln
+    say: |-
+      Jetzt **drei** Kinder. Das hinterste sieht zwei Hüte, hat aber nur ein Wort.
+  
+      Welche eine Frage soll dieses Wort beantworten, damit **beide** vorderen Bescheid wissen?
+    board:
+      widget: gates
+      params:
+        inputs:
+          - id: m
+            label: Mitte
+          - id: v
+            label: Vorn
+        gates:
+          - id: g
+            type: XOR
+            in:
+              - m
+              - v
+        outputs:
+          - id: ruf
+            from: g
+            label: Signal
+      alt: Zwei Hüte und ein Signal
+      interactive: true
+    watch:
+      - when: ruf == 1
+        say: "Das Signal leuchtet. Schalt weiter: Wann geht es wieder aus?"
+    choices:
+      - label: Sind die zwei Hüte verschieden?
+        correct: true
+        reply: Ja! Die Mitte sieht vorn und kann ihren eigenen Hut ausrechnen. Danach weiß es auch das vorderste Kind.
+      - label: Ist der vorderste Hut blau?
+        reply: Dann weiß es nur das vorderste Kind. Was hätte die Mitte davon?
+      - label: Ist irgendein Hut blau?
+        reply: Bei »Ja« können es einer oder zwei sein. Die Mitte sieht vorn Blau und rät wieder.
+    nudges:
+      - "Spiel mit den Schaltern: An heißt blau. Wann leuchtet das Signal?"
+
+  - kind: talk
+    id: c4
+    goal: Die Regel gerade/ungerade benutzen
+    say: |-
+      Bei mehr Hüten wird aus »gleich oder verschieden« einfach **gerade oder ungerade**.
+  
+      Kind 1 ruft »Blau«, wenn es eine **ungerade** Zahl blauer Hüte sieht. Bau so eine Reihe.
+    watch:
+      - when: ones == 4
+        say: Vier blaue Hüte, das ist gerade. Dann ruft Kind 1 »Rot«.
+      - when: ones == 0
+        say: Null blaue Hüte zählen als gerade.
+    task:
+      widget: bits
+      prompt: Setz die Hüte so, dass Kind 1 »Blau« ruft. An heißt blau.
+      params:
+        bits: 6
+        initial: "011000"
+        placeValues: false
+        showValue: false
+        labels:
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+          - "6"
+          - "7"
+      check:
+        predicate: ones % 2 == 1
+      explanation: "Einer, drei oder fünf blaue Hüte: Alle ungeraden Zahlen passen."
+      hints:
+        - Gerade sind es jetzt zwei blaue Hüte.
+        - Ein Hut mehr oder weniger macht aus gerade ungerade.
+    nudges:
+      - Gerade sind es jetzt zwei blaue Hüte.
+      - Ein Hut mehr oder weniger macht aus gerade ungerade.
+    done: Siehst du? **Ein** Hut kippt das Signal. Darum verrät es jeden einzelnen.
+
+  - kind: talk
+    id: c5
+    goal: Den eigenen Hut ausrechnen
+    say: |-
+      Du bist Kind 4. Kind 1 rief »Blau«, also ist die Zahl **ungerade**. Kind 2 sagte Blau, Kind 3 sagte Rot.
+  
+      Vor dir siehst du Blau, Rot, Blau. Was trägst du?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - B
+          - R
+          - "?"
+          - B
+          - R
+          - B
+        index: 2
+        marked:
+          - 2
+        pointers:
+          - at: 2
+            label: du
+      interactive: true
+    choices:
+      - label: Rot
+        correct: true
+        reply: "Ja: Kind 2 und die zwei vor dir sind drei blaue Hüte. Das ist schon ungerade."
+      - label: Blau
+        reply: "Zähl mit deinem Hut: Dann wären es vier blaue. Passt das zum Ruf?"
+    nudges:
+      - "Zähl alle blauen Hüte, die du kennst: gehört und gesehen."
+
+  - kind: talk
+    id: c6
+    goal: Begründen, warum der Erste raten muss
+    say: |-
+      Jedes Kind rechnet genau so. Neun liegen sicher richtig.
+  
+      Nur Kind 1 muss hoffen. **Warum** ausgerechnet das?
+    ask:
+      keywords:
+        - - niemand
+          - keiner
+          - kein kind
+          - sieht ihn
+          - sieht es
+          - sieht seinen
+          - hinter
+          - hinten
+          - kein hinweis
+          - keine nachricht
+          - keine info
+          - nichts gehört
+          - als erst
+          - zuerst
+          - vor ihm
+          - weiß nichts
+          - ganz hinten
+          - no one
+          - no child
+          - sees it
+          - behind
+          - at the back
+          - no hint
+          - no clue
+          - no information
+          - heard nothing
+          - first
+          - speaks first
+          - before it
+          - knows nothing
+      sample: Niemand steht hinter ihm. Keiner sieht seinen Hut, und es spricht als Erstes.
+    nudges:
+      - Wer sieht den Hut von Kind 1?
+      - Was hat Kind 1 schon gehört, bevor es spricht?
+    done: Genau. Über diesen Hut weiß niemand etwas. Dafür rettet Kind 1 alle anderen.
+
+  - kind: talk
+    id: c7
+    goal: Den Hut-Trick als Prüfbit wiedererkennen
+    say: |-
+      Denselben Trick benutzt dein Handy. An jedes Datenpaket kommt ein **Prüfbit**, damit die Zahl der Einsen **gerade** ist.
+  
+      Gesendet wird 1 0 1 1. Welches Prüfbit kommt dazu?
+    task:
+      widget: numeric
+      prompt: "Welches Prüfbit: 0 oder 1?"
+      answer:
+        value: 1
+      explanation: 1 0 1 1 hat drei Einsen. Mit noch einer sind es vier, also gerade.
+      hints:
+        - Zähl die Einsen.
+        - Drei ist ungerade. Was macht daraus eine gerade Zahl?
+    nudges:
+      - Zähl die Einsen.
+      - Drei ist ungerade. Was macht daraus eine gerade Zahl?
+    done: "Kippt unterwegs ein Bit, ist die Zahl plötzlich ungerade. Und der Empfänger weiß: Hier stimmt etwas nicht."

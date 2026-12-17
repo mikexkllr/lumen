@@ -1,0 +1,503 @@
+id: stats.causal.graphs
+type: concept
+title: "Reading arrows"
+summary: "d-separation, back doors and the front-door trick."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Where does it flow?
+    body: |-
+      Think of connections as **water in pipes**. Every arrow is a pipe that something flows through.
+  
+      Some pipes you may close, others you must leave open. By the end you will know which.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: z
+            label: age
+            x: 50
+            y: 14
+          - id: x
+            label: drug
+            x: 15
+            y: 80
+          - id: y
+            label: healthy
+            x: 85
+            y: 80
+        edges:
+          - from: z
+            to: x
+          - from: z
+            to: y
+          - from: x
+            to: y
+            label: "?"
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: You can already see that the road is **wet**. Does the rain tell you anything more about the risk of accidents?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: r
+            label: rain
+          - id: n
+            label: wet
+            tone: accent
+          - id: u
+            label: accident
+    params:
+      options:
+        - label: No, it all goes through the wet road.
+          correct: true
+        - label: Yes, rain always matters.
+          feedback: In the picture there is no second way from rain to accident.
+    hints:
+      - Look for a way that does not pass through the middle.
+    explanation: In a **chain**, knowing the middle closes the pipe.
+
+  - kind: problem
+    id: c2
+    widget: match
+    prompt: Three basic patterns. What goes together?
+    params:
+      pairs:
+        - left: A → B → C
+          right: chain
+        - left: A ← B → C
+          right: fork
+        - left: A → B ← C
+          right: collider
+    hints:
+      - In a collider two arrows collide.
+    explanation: "**Every** causal graph is made of these three patterns, however large."
+
+  - kind: problem
+    id: c3
+    widget: swipe
+    prompt: Nobody looks at B. Does anything flow from A to C?
+    params:
+      cards:
+        - text: A → B → C
+          right: true
+          why: The effect simply passes through.
+        - text: A ← B → C
+          right: true
+          why: B drives both.
+        - text: A → B ← C
+          right: false
+          why: Two causes meet. They know nothing of each other.
+        - text: A ← B ← C
+          right: true
+          why: A chain, just the other way round.
+      left: no
+      right: yes
+
+  - kind: explain
+    id: c4
+    body: |-
+      Now you hold B constant. Then **everything** flips: chain and fork close, the collider opens.
+  
+      A path is closed as soon as **one** spot on it is closed. If all paths are closed, A and C are called **d-separated**.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - B free
+          - B held
+        rows:
+          - - → B →
+            - open
+            - closed
+          - - ← B →
+            - open
+            - closed
+          - - → B ←
+            - closed
+            - open
+
+  - kind: problem
+    id: c5
+    widget: buckets
+    prompt: Do these paths from X to Y use a **back door**? That is, do they start with an arrow **into** X?
+    params:
+      buckets:
+        - id: b1
+          label: Front door
+        - id: b2
+          label: Back door
+      items:
+        - label: X → Y
+          bucket: b1
+        - label: X ← Z → Y
+          bucket: b2
+        - label: X → M → Y
+          bucket: b1
+        - label: X ← U → W → Y
+          bucket: b2
+    hints:
+      - Look only at the first arrow next to X.
+    explanation: The real effect goes through the front door. Only a **spurious connection** comes through the back door.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: You want to measure the effect of X on Y. What must you hold constant?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: x
+            label: X
+            x: 10
+            y: 55
+          - id: m
+            label: M
+            x: 50
+            y: 55
+          - id: y
+            label: Y
+            x: 90
+            y: 55
+          - id: z
+            label: Z
+            x: 50
+            y: 12
+          - id: k
+            label: K
+            x: 50
+            y: 95
+        edges:
+          - from: x
+            to: m
+          - from: m
+            to: y
+          - from: z
+            to: x
+          - from: z
+            to: y
+          - from: x
+            to: k
+          - from: y
+            to: k
+    params:
+      layout: grid
+      options:
+        - label: Only Z
+          correct: true
+        - label: Z and M
+          feedback: M lies on the real path. Hold it constant and the effect vanishes.
+        - label: Z and K
+          feedback: Arrows collide at K. What happens when you hold a collider constant?
+        - label: Nothing at all
+          feedback: Then a path stays open that starts with an arrow into X.
+    hints:
+      - Find the path that starts with an arrow **into** X.
+    explanation: Z closes the back door. M is part of the effect, K is a collider. Holding more constant is not better.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: A drug heals 90% of the young and 50% of the old. 60% of people are young. What percentage does it heal if **everyone** takes it?
+    params:
+      unit: "%"
+    answer:
+      value: 74
+    hints:
+      - Mix the two rates with the shares 0.6 and 0.4.
+      - 0.6 · 90 + 0.4 · 50
+    explanation: 54 + 20 = 74. You weight by **all** people, not just by those who actually took the drug.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: "In the records it was mainly old people who took it: 80% of users are old. What percentage of **users** got well?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 20
+                text: young
+              - size: 80
+                text: old
+                tone: muted
+        caption: people who took the drug
+    params:
+      unit: "%"
+    answer:
+      value: 58
+    hints:
+      - 0.2 · 90 + 0.8 · 50
+    explanation: 18 + 40 = 58. **Seeing** gives 58%, **doing** would give 74%. Confuse the two and you throw away a good drug.
+
+  - kind: problem
+    id: c9
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "P(Y | X) asks: what do I see in people who [[have]] X? P(Y | do(X)) asks: what happens if I [[set]] X? The do deletes all arrows pointing [[into]] X."
+      distractors:
+        - out of
+        - forget
+        - measure
+    explanation: "A lottery does exactly that: it cuts off everything that would otherwise decide about X."
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: The more you hold constant, the better.
+          right: false
+          why: Colliders and mediators do harm.
+        - text: You can always read the arrows off the data.
+          right: false
+          why: More on this in the expert part.
+        - text: A path is closed if a single spot is closed.
+          right: true
+        - text: Consequences of a collider open the path a little too.
+          right: true
+          why: After all, they reveal something about it.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "The **back-door theorem**: Z contains no consequences of X and closes all back doors. Order the proof."
+    params:
+      items:
+        - label: $P(y\mid do(x))$
+        - label: $=\sum_z P(y\mid do(x),z)\,P(z\mid do(x))$
+        - label: $=\sum_z P(y\mid do(x),z)\,P(z)$
+        - label: $=\sum_z P(y\mid x,z)\,P(z)$
+    hints:
+      - First you split by z.
+      - "Then the do next to Z drops out: Z is not a consequence of X."
+    explanation: "Step 3 needs: X does not change Z. Step 4 needs: with Z held constant no back door is open, so seeing equals doing."
+    difficulty: 2
+
+  - kind: explain
+    id: d2
+    depth: 2
+    body: |-
+      What if the confounder U is **invisible**? Then the station in between sometimes helps.
+  
+      Here smoking acts only through tar. You measure X → M and M → Y separately and put the two together. This is the **front-door criterion**.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: u
+            label: U
+            sub: hidden
+            tone: muted
+            x: 50
+            y: 12
+          - id: x
+            label: smoking
+            x: 12
+            y: 80
+          - id: m
+            label: tar
+            x: 50
+            y: 80
+          - id: y
+            label: cancer
+            x: 88
+            y: 80
+        edges:
+          - from: u
+            to: x
+            dashed: true
+          - from: u
+            to: y
+            dashed: true
+          - from: x
+            to: m
+          - from: m
+            to: y
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: X raises the chance of tar from 10% to 90%. Tar raises the risk, averaged with X held constant, from 30% to 60%. By how many points does X raise the risk?
+    params:
+      unit: "%"
+    answer:
+      value: 24
+    hints:
+      - Tar becomes more common by 0.8. What does each bit of tar add?
+      - 0.8 · 30
+    explanation: "0.8 · 30 = 24 points, although U was never measured. The condition: X acts **only** through M, and U does not touch M."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Two hidden factors U and W. Z came before X and is related to both X and Y. Hold it constant?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: u
+            label: U
+            tone: muted
+            x: 18
+            y: 12
+          - id: w
+            label: W
+            tone: muted
+            x: 82
+            y: 12
+          - id: z
+            label: Z
+            x: 50
+            y: 48
+          - id: x
+            label: X
+            x: 18
+            y: 88
+          - id: y
+            label: Y
+            x: 82
+            y: 88
+        edges:
+          - from: u
+            to: x
+          - from: u
+            to: z
+          - from: w
+            to: z
+          - from: w
+            to: y
+          - from: x
+            to: y
+    params:
+      options:
+        - label: No, Z is a collider.
+          correct: true
+        - label: Yes, because Z came before X.
+          feedback: Timing is not enough. How many arrows point at Z?
+        - label: Yes, because Z is related to both.
+          feedback: A confounder would be too. But does any arrow here point **away** from Z?
+    hints:
+      - Follow the path X ← U → Z ← W → Y.
+    explanation: Without Z the path is closed. With Z it opens. This shape is called **M-bias**.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: How many graphs are there for three variables A, B, C? Each pair has no arrow or one in either direction. **Cycles** are forbidden.
+    answer:
+      value: 25
+    hints:
+      - "Three pairs with three options each: 3 · 3 · 3."
+      - How many of them run in a circle?
+    explanation: 27 − 2 cycles = 25. With ten variables there are already about 4 · 10¹⁸. That is why **causal discovery** is so hard.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Which graph leaves a **different** pattern in the data from the other three?
+    params:
+      layout: grid
+      options:
+        - label: A → B → C
+        - label: A ← B ← C
+        - label: A ← B → C
+        - label: A → B ← C
+          correct: true
+    hints:
+      - "When are A and C independent: without B or with B held constant?"
+    explanation: "The first three are **Markov equivalent**: observation alone never separates them. Only colliders without a link A–C leave their own trace (Verma and Pearl, 1990)."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: What is proven, and what is an **assumption** or an open question?
+    params:
+      buckets:
+        - id: b1
+          label: Proven
+        - id: b2
+          label: Assumption / open
+      items:
+        - label: The do-rules are complete
+          bucket: b1
+        - label: The graph shows all confounders
+          bucket: b2
+        - label: A → B and A ← B look the same
+          bucket: b1
+        - label: Lots of data reveal the graph
+          bucket: b2
+    hints:
+      - Mathematics cannot supply what goes **beyond** the graph.
+    explanation: "Complete means: if do-calculus finds no formula, there is none. Two groups showed this in 2006. Where the graph comes from remains the hard question."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why is it not always good to hold as many variables as possible constant?"
+    params:
+      keywords:
+        - - collider
+          - collide
+          - two arrows
+          - mediator
+          - in between
+        - - open
+          - opens
+          - spurious
+          - false connection
+          - vanish
+          - bias
+        - - confounder
+          - back door
+          - fork
+          - common cause
+      sample: You must hold a confounder constant, which closes the back door. But if you hold a collider constant, a new path opens and a spurious connection appears.
+    difficulty: 3
+
+srs:
+  cards_from: ["c5", "c7", "d3"]

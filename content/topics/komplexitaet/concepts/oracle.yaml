@@ -1,0 +1,252 @@
+id: cs.complexity.oracle
+type: concept
+title: "Das Orakel, das irren muss"
+summary: "Kann ein Programm jedes andere durchschauen? Mit Lux baust du das Gegenbeispiel."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Stell dir ein **Orakel** vor. Du gibst ihm ein Programm, und es sagt dir, ob das Programm je fertig wird oder ewig läuft.
+  
+      Kann man so etwas bauen?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: p
+            label: Programm
+            icon: 📄
+          - id: o
+            label: Orakel
+            icon: 🔮
+          - id: a
+            label: hält?
+      interactive: true
+    choices:
+      - label: Klar, mit genug Rechenkraft.
+        reply: Das klingt vernünftig. Fangen wir mit leichten Fällen an.
+      - label: Für manche Programme ja, für alle nein.
+        reply: Ein feiner Unterschied! Behalt ihn im Kopf.
+      - label: Nein, das geht nie.
+        reply: Mutig. Aber wie zeigt man, dass etwas für immer unmöglich ist?
+
+  - kind: talk
+    id: c2
+    goal: "Merken: Viele Fälle sind leicht"
+    say: |-
+      Sei selbst das Orakel. Hier sind vier kleine Programme.
+  
+      Hält es an oder läuft es ewig?
+    task:
+      widget: swipe
+      prompt: Hält das Programm an?
+      params:
+        cards:
+          - text: Zähl von 10 runter bis 0.
+            right: true
+            why: Nach zehn Schritten ist Schluss.
+          - text: Such die erste Primzahl über 100.
+            right: true
+            why: "Sie kommt gleich: 101."
+          - text: "Solange 1 = 1 gilt: warte."
+            right: false
+            why: 1 = 1 gilt immer.
+          - text: Start bei 1, zähl hoch bis 0.
+            right: false
+            why: Es geht nur nach oben. Die 0 kommt nie.
+        left: läuft ewig
+        right: hält an
+      hints:
+        - Spiel jedes Programm ein paar Schritte durch.
+    nudges:
+      - Spiel jedes Programm ein paar Schritte durch.
+    done: Vier von vier. Vielleicht ist so ein Orakel ja gar nicht schwer?
+
+  - kind: talk
+    id: c3
+    goal: "Die erste Überraschung: ein winziges Programm, das niemand durchschaut"
+    say: |-
+      Nummer fünf: Es sucht eine gerade Zahl ab 4, die **nicht** die Summe zweier Primzahlen ist. Findet es eine, hält es an.
+  
+      Hält es je?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - Zahl
+          - Summe
+        rows:
+          - - "4"
+            - 2 + 2
+          - - "6"
+            - 3 + 3
+          - - "8"
+            - 3 + 5
+          - - "10"
+            - 3 + 7
+          - - …
+            - "?"
+      interactive: true
+    choices:
+      - label: Ja, bald.
+        reply: Bis vier Trillionen hat man alles geprüft und nichts gefunden. Ist das ein Beweis?
+      - label: Nein, nie.
+        reply: Das vermuten fast alle. Aber kannst du es beweisen?
+      - label: Das weiß niemand.
+        correct: true
+        reply: Genau. Das ist Goldbachs Vermutung von 1742. Ein echtes Orakel würde sie in einem Augenblick lösen.
+    nudges:
+      - Für jede Zahl, die je geprüft wurde, hat es geklappt. Reicht das für alle?
+
+  - kind: talk
+    id: c4
+    goal: "Den Trick verstehen: das Gegenteil tun"
+    say: |-
+      Nehmen wir an, es gibt ein Orakel, das immer recht hat. Dann baue ich das Programm **Trotz**: Es fragt das Orakel nach sich selbst und tut das Gegenteil.
+  
+      Das Orakel sagt: »Trotz hält an.« Was tut Trotz?
+    choices:
+      - label: Es hält an.
+        reply: Dann hätte es gehorcht. Trotz macht aber immer das Gegenteil.
+      - label: Es läuft ewig.
+        correct: true
+        reply: Ja, aus reinem Trotz. Und damit lag das Orakel daneben.
+    nudges:
+      - Trotz hört sich die Antwort an und macht dann genau das andere.
+
+  - kind: talk
+    id: c5
+    goal: "Ausprobieren: Keine Antwort des Orakels kann stimmen"
+    say: |-
+      Vielleicht war das nur Pech. Stell am Schalter selbst ein, was das Orakel über Trotz sagt: 1 heißt »hält an«.
+  
+      Wann leuchtet die Lampe »Recht«?
+    board:
+      widget: gates
+      params:
+        inputs:
+          - id: O
+            label: Orakel
+        gates:
+          - id: n
+            type: NOT
+            in:
+              - O
+          - id: x
+            type: XOR
+            in:
+              - O
+              - n
+          - id: e
+            type: NOT
+            in:
+              - x
+        outputs:
+          - id: T
+            from: n
+            label: Trotz hält
+          - id: R
+            from: e
+            label: Recht
+      interactive: true
+    watch:
+      - when: inputs.O == 1
+        say: "Orakel: »hält an«. Trotz dreht es um und läuft ewig. Die Lampe bleibt dunkel."
+    choices:
+      - label: Bei »hält an«
+        reply: Stell den Schalter auf 1 und schau auf die Lampe.
+      - label: Bei »läuft ewig«
+        reply: Dann hält Trotz sofort an. Passt das zur Antwort?
+      - label: Bei keiner von beiden
+        correct: true
+        reply: "So ist es. Egal, was das Orakel sagt: Trotz macht es falsch."
+    nudges:
+      - Probier beide Stellungen des Schalters.
+
+  - kind: talk
+    id: c6
+    goal: "Den Widerspruch aussprechen: Ein solches Orakel gibt es nicht"
+    say: |-
+      Wir hatten angenommen, dass unser Orakel **immer** recht hat.
+  
+      Was schließt du daraus?
+    ask:
+      keywords:
+        - - gibt es nicht
+          - gibt es kein
+          - nicht geben
+          - kann nicht
+          - kann es nicht
+          - unmöglich
+          - existier
+          - falsch
+          - irr
+          - widerspruch
+          - nicht immer
+          - lüg
+          - fehler
+          - geht nicht
+      sample: Ein Orakel, das immer recht hat, kann es nicht geben.
+    nudges:
+      - Bei Trotz liegt es immer falsch. Passt das zu unserer Annahme?
+      - Wenn eine Annahme zu Unsinn führt, dann ist die Annahme …
+    done: Ja. So ein Orakel gibt es **nicht**, auf keinem Computer der Welt. Alan Turing zeigte das 1936.
+
+  - kind: talk
+    id: c7
+    goal: Verstehen, dass der Beweis jedes Orakel trifft
+    say: |-
+      Eine Programmiererin gibt nicht auf: »Dann baue ich Orakel 2. Das kennt Trotz und antwortet dort von Hand richtig.«
+  
+      Rettet sie das?
+    choices:
+      - label: Ja, Trotz war ja das einzige Problem.
+        reply: Trotz hat das alte Orakel gefragt. Was, wenn ein neues Programm Orakel 2 fragt?
+      - label: Nein, dann baue ich Trotz 2.
+        correct: true
+        reply: Genau. Trotz 2 fragt Orakel 2 und tut das Gegenteil. Das klappt gegen jedes Orakel.
+    nudges:
+      - Was könntest du mit Orakel 2 als Baustein anstellen?
+
+  - kind: talk
+    id: c8
+    goal: "Grenze ziehen: Text und begrenzte Zeit sind prüfbar, Verhalten für immer nicht"
+    say: |-
+      Heißt das, Programme können gar nichts über Programme sagen? Nein!
+  
+      Was davon geht für **jedes** Programm?
+    task:
+      widget: swipe
+      prompt: Kann ein Programm das für jedes Programm entscheiden?
+      params:
+        cards:
+          - text: Druckt es jemals »Hallo«?
+            right: false
+            why: Dann könnte man auch das Halteproblem lösen.
+          - text: Hat es mehr als 100 Zeilen?
+            right: true
+            why: Das ist nur Text. Zählen genügt.
+          - text: Ist es nach 1000 Schritten fertig?
+            right: true
+            why: Einfach 1000 Schritte laufen lassen.
+          - text: Tun zwei Programme immer dasselbe?
+            right: false
+            why: Auch das führt auf das Halteproblem.
+        left: unmöglich
+        right: geht
+      hints:
+        - Reicht es, den Text anzusehen oder eine feste Zeit zu warten?
+        - Bei »jemals« und »immer« müsstest du vielleicht ewig warten.
+    nudges:
+      - Reicht es, den Text anzusehen oder eine feste Zeit zu warten?
+      - Bei »jemals« und »immer« müsstest du vielleicht ewig warten.
+    done: "Das ist die Grenze: Was ein Programm **irgendwann** tut, kann kein Programm für alle vorhersagen."

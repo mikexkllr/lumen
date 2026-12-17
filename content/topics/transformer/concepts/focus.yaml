@@ -1,0 +1,251 @@
+id: ai.transformers.focus
+type: concept
+title: "Worauf achtet ein Wort?"
+summary: "Bau mit Lux Schritt für Schritt die Attention nach."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Das entscheidende Wort finden
+    say: |-
+      »Maus« kann ein Tier sein oder auf dem Schreibtisch liegen.
+  
+      Welches Wort verrät dir, welche hier gemeint ist?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - Die
+          - Maus
+          - braucht
+          - Strom
+        marked:
+          - 1
+      interactive: true
+    choices:
+      - label: Die
+        reply: »Die« passt zu beiden Mäusen. Such weiter.
+      - label: Strom
+        correct: true
+        reply: Ja. Dein Blick springt sofort dorthin. Genau das soll die KI auch lernen.
+      - label: braucht
+        reply: Auch ein Tier braucht etwas. Was genau wird gebraucht?
+    nudges:
+      - Ersetze jedes Wort in Gedanken. Wann wird aus der Computermaus ein Tier?
+
+  - kind: talk
+    id: c2
+    goal: Frage und Schlüssel zusammenbringen
+    say: |-
+      »Maus« schickt eine **Frage** los, die anderen Wörter halten einen **Schlüssel** hoch. Alles sind Pfeile.
+  
+      Gleiche Richtung heißt: Das passt!
+    watch:
+      - when: state.points.frage.x == 0 - state.points.frage.y && state.points.frage.x < 0
+        say: Jetzt achtet die Maus fast nur auf »Die«. Das hilft ihr wenig.
+    task:
+      widget: graph
+      prompt: Dreh den Pfeil »Frage« genau in die Richtung von »Strom«.
+      params:
+        x:
+          - -3
+          - 7
+        y:
+          - -2
+          - 5
+        points:
+          - id: o
+            x: 0
+            y: 0
+            label: "0"
+            draggable: false
+          - id: strom
+            x: 3
+            y: 1
+            label: Strom
+            draggable: false
+          - id: die
+            x: -1
+            y: 3
+            label: Die
+            draggable: false
+          - id: frage
+            x: 1
+            y: 4
+            label: Frage
+        segments:
+          - - o
+            - strom
+          - - o
+            - die
+          - - o
+            - frage
+      check:
+        predicate: state.points.frage.x == 3*state.points.frage.y && state.points.frage.y >= 1
+      explanation: Der Pfeil (6 | 2) zeigt wie (3 | 1). Für jeden Schritt nach oben geht es drei nach rechts.
+      hints:
+        - Der Pfeil »Strom« geht 3 nach rechts und 1 nach oben.
+        - "Du darfst ihn verlängern: 6 nach rechts, 2 nach oben."
+    nudges:
+      - Der Pfeil »Strom« geht 3 nach rechts und 1 nach oben.
+      - "Du darfst ihn verlängern: 6 nach rechts, 2 nach oben."
+    done: Gemessen wird das mit dem **Skalarprodukt**. Bei gleicher Richtung ist es groß, im rechten Winkel 0.
+
+  - kind: talk
+    id: c3
+    goal: Ein Skalarprodukt rechnen
+    say: "Rechnen wir nach: Frage (3 | 1), Schlüssel von »Strom« (3 | 1). Gleiche Plätze malnehmen, dann zusammenzählen."
+    task:
+      widget: numeric
+      prompt: Wie groß ist das Skalarprodukt?
+      answer:
+        value: 10
+      explanation: 3 · 3 + 1 · 1 = 10. Mit »Die« (−1 | 3) käme 0 heraus.
+      hints:
+        - 3 · 3 und 1 · 1.
+    nudges:
+      - 3 · 3 und 1 · 1.
+    done: "10 für »Strom«, aber 0 für »Die«: 3 · (−1) + 1 · 3 = 0."
+
+  - kind: talk
+    id: c4
+    goal: Den Blick scharf oder breit stellen
+    say: |-
+      Aus den Treffern werden Anteile. Zusammen ergeben sie immer 100 %.
+  
+      Dreh am Regler: Wird der Blick scharf oder breit?
+    watch:
+      - when: temperature >= 6
+        say: Jetzt schaut die Maus überallhin und nirgends richtig.
+    task:
+      widget: distribution
+      prompt: Stell so ein, dass »Strom« ungefähr die Hälfte bekommt (45 bis 55 %).
+      params:
+        mode: tokens
+        context: Maus achtet auf
+        items:
+          - label: Strom
+            logit: 4
+          - label: braucht
+            logit: 2
+          - label: Maus
+            logit: 1
+          - label: Die
+            logit: 0
+        temperature:
+          min: 0.5
+          max: 8
+          step: 0.5
+          initial: 0.5
+        sample:
+          - 1
+        showCounts: false
+      check:
+        predicate: prob(0) >= 0.45 && prob(0) <= 0.55
+      explanation: Bei einem Teiler von 2,5 oder 3 bekommt »Strom« rund die Hälfte.
+      hints:
+        - Am Anfang bekommt »Strom« fast alles. Schieb nach rechts.
+        - Probier Werte um 3.
+    nudges:
+      - Am Anfang bekommt »Strom« fast alles. Schieb nach rechts.
+      - Probier Werte um 3.
+    done: Der Regler teilt alle Treffer durch eine Zahl. Transformer teilen durch **√d**, damit der Blick nicht zu eng wird.
+
+  - kind: talk
+    id: c5
+    goal: Inhalte mischen
+    say: |-
+      Jetzt holt sich »Maus« Inhalte: 80 % von »Strom« und 20 % von »Die«.
+  
+      »Strom« trägt den Wert 10 für Technik, »Die« den Wert 0.
+    task:
+      widget: numeric
+      prompt: Wie viel Technik steckt danach in »Maus«?
+      answer:
+        value: 8
+      explanation: 0,8 · 10 + 0,2 · 0 = 8. Die Maus gehört jetzt auf den Schreibtisch.
+      hints:
+        - Was sind 80 % von 10?
+    nudges:
+      - Was sind 80 % von 10?
+    done: Das Wort hat sich verändert, ohne dass jemand es ausgetauscht hat.
+
+  - kind: talk
+    id: c6
+    goal: Sehen, dass sich alles neu berechnet
+    say: |-
+      »Mia gab Lena Wasser, weil sie durstig war.« Hier achtet »sie« auf Lena.
+  
+      Ich tausche ein Wort: »…, weil sie **nett** war.«
+    choices:
+      - label: »sie« achtet jetzt auf Mia.
+        correct: true
+        reply: Ja! Ein einziges Wort lenkt den Blick um.
+      - label: Es bleibt bei Lena.
+        reply: "Wer war hier nett: die, die gibt, oder die, die trinkt?"
+      - label: »sie« achtet auf das Wasser.
+        reply: Wasser kann nicht nett sein. Wer kommt sonst infrage?
+    nudges:
+      - "Frag dich: Wer war nett?"
+    done: Die Anteile stehen also nirgends fest. Sie werden in **jedem** Satz neu ausgerechnet.
+
+  - kind: talk
+    id: c7
+    goal: Attention in eigenen Worten
+    say: Das Ganze heißt **Attention**. Erklär es mir so, dass es ein Kind versteht.
+    ask:
+      keywords:
+        - - Wort
+          - Wörter
+        - - wichtig
+          - pass
+          - acht
+          - schau
+          - verrät
+          - hilf
+          - helfen
+          - Frage
+        - - hol
+          - misch
+          - sammel
+          - Bedeutung
+          - Information
+          - Inhalt
+          - Zusammenhang
+          - versteh
+      min: 2
+      sample: Jedes Wort schaut, welche anderen Wörter ihm helfen, und holt sich von ihnen Bedeutung.
+    nudges:
+      - Was sucht ein Wort bei den anderen? Und was nimmt es mit?
+      - Denk an »Maus« und »Strom«.
+    done: Klarer geht es kaum. Jetzt fehlen nur noch die Fachwörter.
+
+  - kind: talk
+    id: c8
+    goal: Die Fachwörter zuordnen
+    say: In der Forschung haben unsere drei Teile englische Namen.
+    task:
+      widget: match
+      prompt: Ordne zu.
+      params:
+        pairs:
+          - left: Query
+            right: Was suche ich?
+          - left: Key
+            right: Woran erkennt man mich?
+          - left: Value
+            right: Was gebe ich weiter?
+          - left: Softmax
+            right: Macht daraus Anteile
+      explanation: Query trifft Key, Softmax macht Anteile daraus, und gemischt werden die Values.
+      hints:
+        - »Query« ist die Frage, »Key« der Schlüssel.
+    nudges:
+      - »Query« ist die Frage, »Key« der Schlüssel.
+    done: Mit diesen vier Teilen liest jedes große Sprachmodell.

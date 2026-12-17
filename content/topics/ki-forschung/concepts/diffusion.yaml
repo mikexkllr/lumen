@@ -1,0 +1,405 @@
+id: ai.research.diffusion
+type: concept
+title: "Rauschen rückwärts"
+summary: "Wie ein Modell lernt, aus reinem Rauschen Bilder zurückzuholen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Tinte im Wasser
+    body: "Zwei Farbtropfen fallen ins Wasser. Zieh am Regler: Sie zerfließen, bis nur noch Grau bleibt. Könnte man den Film rückwärts laufen lassen?"
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: (exp(-(x-2)^2/(2*s^2)) + exp(-(x+2)^2/(2*s^2)))/s
+        sliders:
+          - id: s
+            label: Zeit
+            min: 0.4
+            max: 4
+            step: 0.1
+            initial: 0.4
+        x:
+          - -6
+          - 6
+        y:
+          - 0
+          - 3
+      alt: Zwei Berge, die mit der Zeit zu einem breiten Hügel verschmelzen
+
+  - kind: problem
+    id: c1
+    widget: order
+    prompt: Ein Foto wird Schritt für Schritt verrauscht. Ordne vom Anfang bis zum Ende.
+    params:
+      items:
+        - label: Klares Foto
+        - label: Leicht körnig
+        - label: Nur noch Umrisse
+        - label: Reines Rauschen
+    hints:
+      - Feine Einzelheiten verschwinden zuerst.
+    explanation: Verrauschen ist leicht, das kann jedes Programm. Lernen muss das Netz nur den Rückweg.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: "Ein Pixel hat den Wert 5. Wir mischen: 0,8 · Pixel + 0,6 · Rauschen. Das Rauschen ist gerade −1. Was kommt heraus?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🖼️
+            label: 0,8 · 5
+            sub: Bild
+          - icon: 🎲
+            label: 0,6 · (−1)
+            sub: Rauschen
+        sep: +
+    answer:
+      value: 3.4
+      tolerance: 0.005
+    hints:
+      - 0,8 · 5 = 4.
+      - Dann noch 0,6 abziehen.
+    explanation: "4 − 0,6 = 3,4. Die Faktoren passen zusammen: 0,8² + 0,6² = 1. So bleibt die Gesamtstärke gleich."
+
+  - kind: explain
+    id: c3
+    title: Ein Fahrplan für das Rauschen
+    body: Der Anteil des Bildes heißt ᾱ. Er sinkt nach einem festen **Rauschplan** von 1 auf fast 0. Weil man ihn kennt, kann man zu jeder Zeit direkt springen.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        xLabel: Zeit
+        yLabel: ᾱ
+        fns:
+          - expr: cos(pi*x/20)**2
+            label: Bild
+          - expr: sin(pi*x/20)**2
+            label: Rauschen
+            tone: warn
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: In jedem Schritt bleiben 90 % der Bildstärke. Wie groß ist ᾱ nach **drei** Schritten?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: "1"
+          - id: b
+            label: 0,9
+          - id: c
+            label: "?"
+          - id: d
+            label: "?"
+        edges:
+          - from: a
+            to: b
+            label: × 0,9
+          - from: b
+            to: c
+            label: × 0,9
+          - from: c
+            to: d
+            label: × 0,9
+    answer:
+      value: 0.729
+      tolerance: 0.0006
+    hints:
+      - 0,9 · 0,9 · 0,9
+    explanation: 0,9³ = 0,729. Statt tausend kleine Schritte zu rechnen, nimmt man einfach das Produkt.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: Wie gut ist das Bild noch zu sehen? Teile Bildstärke durch Rauschstärke. Es sei ᾱ = 0,8, das Rauschen hat also 0,2.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 8
+                text: Bild 0,8
+                tone: accent
+              - size: 2
+                text: 0,2
+                tone: warn
+    answer:
+      value: 4
+      tolerance: 0.001
+    hints:
+      - Wie oft passt 0,2 in 0,8?
+    explanation: "0,8 : 0,2 = 4. Dieses Verhältnis von Signal zu Rauschen fällt auf dem Weg von riesig auf fast null."
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: Das Netz sieht ein verrauschtes Bild und die Zeit. Was soll es beim Training vorhersagen?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: x
+            label: verrauscht
+            icon: 🌫️
+          - id: n
+            label: Netz
+            icon: 🧠
+          - id: o
+            label: "?"
+    params:
+      options:
+        - label: Den Namen des Motivs
+          feedback: Das wäre Bilderkennung.
+        - label: Das nächste Foto im Stapel
+          feedback: Die Fotos haben nichts miteinander zu tun.
+        - label: Welches Rauschen dazukam
+          correct: true
+    hints:
+      - Was muss man kennen, um das Bild wieder freizulegen?
+    explanation: Das Rauschen haben wir selbst gewürfelt, also kennen wir die Lösung. Jedes Foto liefert beliebig viele Übungen.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: "Jetzt rückwärts. Verrauscht steht da 2,2. Das Netz meint: Das Rauschen war 1. Löse auf: 0,8 · Pixel + 0,6 · 1 = 2,2."
+    answer:
+      value: 2
+      tolerance: 0.001
+    hints:
+      - Zieh zuerst 0,6 ab.
+      - Teile 1,6 durch 0,8.
+    explanation: "(2,2 − 0,6) : 0,8 = 2. Wer das Rauschen kennt, kennt auch das Bild."
+
+  - kind: problem
+    id: c8
+    widget: hunt
+    prompt: "Andere Sicht: Echte Bilder liegen in Tälern, Rauschen auf den Hängen. Folge dem Gefälle ins **tiefste** Tal."
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 8
+      tolerance: 0.4
+      expr: 4 - 2*exp(0 - (x - 2.5)**2/1.5) - 3*exp(0 - (x - 7)**2/1.5)
+    hints:
+      - Es gibt zwei Täler. Miss auf beiden Seiten.
+      - Das tiefere liegt rechts der Mitte.
+    explanation: Die Richtung bergab zeigt überall zu echteren Bildern. Forscher nennen sie den **Score**.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: Für eine Glockenkurve um 4 mit Breite 1 ist der Score einfach 4 − x. Du stehst bei x = 7. Wie groß ist er?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 0.5
+        fns:
+          - expr: 0.4*exp(0 - (x - 4)**2/2)
+        points:
+          - x: 7
+            y: 0.0044
+            label: du
+            tone: warn
+    answer:
+      value: -3
+    hints:
+      - 4 − 7.
+    explanation: "Minus heißt: zurück nach links. Je weiter weg du bist, desto stärker zieht der Score."
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Rauschen vorhersagen und Score kennen ist fast dasselbe
+          right: true
+          why: Der Score ist das Rauschen mit umgekehrtem Vorzeichen, geteilt durch seine Stärke.
+        - text: Das Netz merkt sich alle Trainingsbilder einzeln
+          right: false
+          why: Dafür fehlt meist der Platz. Manche häufigen Bilder kennt es aber doch auswendig.
+        - text: Das Erzeugen gelingt immer am besten in einem einzigen Schritt
+          right: false
+          why: Viele kleine Schritte sind genauer. Schnellere Wege sind ein Forschungsthema.
+        - text: Aus verschiedenem Rauschen werden verschiedene Bilder
+          right: true
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Vom Rauschen zum Score: Score = −Rauschen : 0,6. Das Netz sagt ein Rauschen von 0,6 voraus. Wie groß ist der Score?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: s(x_t) = -\frac{\varepsilon}{\sqrt{1-\bar\alpha}}
+        note: Hier ist √(1 − ᾱ) = 0,6
+    answer:
+      value: -1
+      tolerance: 0.001
+    hints:
+      - Achte auf das Vorzeichen.
+    explanation: "−0,6 : 0,6 = −1. Zeigt das Rauschen nach oben, zeigt der Score nach unten."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \begin{aligned} dx = {}& f(x,t)\,dt + g(t)\,d\bar w \\ & - g(t)^2\,\nabla_x \log p_t(x)\,dt \end{aligned}
+    params:
+      text: "Das Verrauschen folgt einer [[Zufallsgleichung]]. Anderson zeigte 1982: Sie lässt sich [[rückwärts]] laufen lassen, wenn man zu jeder Zeit den [[Score]] kennt."
+      distractors:
+        - Namen
+        - doppelt
+    hints:
+      - Welche Größe steckt in ∇ log p?
+    explanation: "Das ist der Kern: Man braucht keine ganze Verteilung, nur ihren Score. Den lernt das Netz."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: So entsteht ein neues Bild. Ordne.
+    params:
+      items:
+        - label: Reines Rauschen würfeln
+        - label: "Netz fragen: Wo ist hier Rauschen?"
+        - label: Einen Teil davon abziehen
+        - label: Wiederholen bis zur Zeit 0
+    hints:
+      - Am Anfang gibt es noch gar kein Bild.
+    explanation: Fügt man unterwegs kein frisches Rauschen hinzu, wird der Weg eindeutig (DDIM). Gleicher Start heißt dann gleiches Bild.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "Die **Tweedie-Formel**: beste Schätzung = Messwert + Rauschvarianz · Score. Gemessen ist 3, die Varianz 1, der Score −1,5. Was schätzt du?"
+    answer:
+      value: 1.5
+      tolerance: 0.001
+    hints:
+      - 3 + 1 · (−1,5)
+    explanation: 3 − 1,5 = 1,5. Entrauschen und Score sind also zwei Seiten derselben Sache.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Beweise die Tweedie-Formel. Annahme: x = μ + Rauschen mit Varianz σ², und p ist die Verteilung von x."
+    params:
+      items:
+        - label: Schreib $p(x) = \int \pi(\mu)\,\varphi_\sigma(x-\mu)\,d\mu$
+        - label: "Leite ab: $\\nabla \\varphi_\\sigma(x-\\mu) = \\frac{\\mu-x}{\\sigma^2}\\,\\varphi_\\sigma(x-\\mu)$"
+        - label: "Teile durch $p(x)$: $\\nabla \\log p(x) = \\frac{E[\\mu|x]-x}{\\sigma^2}$"
+        - label: "Löse auf: $E[\\mu|x] = x + \\sigma^2\\,\\nabla \\log p(x)$"
+    hints:
+      - Erst die Verteilung, dann ihre Ableitung.
+    explanation: Über π wird nichts vorausgesetzt. Nur das Rauschen muss normalverteilt sein.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Mach die Probe: μ schwankt um 0 mit Varianz 3, das Rauschen hat Varianz 1. Dann hat x Varianz 4, und der Score ist −x : 4. Was ist die beste Schätzung für x = 4?"
+    answer:
+      value: 3
+      tolerance: 0.001
+    hints:
+      - Der Score bei 4 ist −1.
+      - 4 + 1 · (−1)
+    explanation: "4 − 1 = 3. Dasselbe liefert die bekannte Regel: 3 von 4 Teilen der Schwankung sind echt, also ¾ · 4 = 3."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was ist geklärt, was offen?
+    params:
+      cards:
+        - text: Der perfekte Score würde nur Trainingsbilder liefern
+          right: true
+          why: Für eine endliche Bildersammlung lässt er sich genau ausrechnen.
+        - text: Manche Trainingsbilder lassen sich wieder herausholen
+          right: true
+          why: Das wurde 2023 gezeigt, vor allem für oft wiederholte Bilder.
+        - text: Warum echte Netze trotzdem Neues erfinden
+          right: false
+          why: Arbeiten von 2024 sehen den Grund im Aufbau der Netze. Das letzte Wort ist das nicht.
+        - text: Wie wenige Schritte höchstens nötig sind
+          right: false
+      left: offen
+      right: geklärt
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, wie ein Modell aus Rauschen ein Bild macht.
+    params:
+      keywords:
+        - - Rauschen
+          - verrauscht
+          - rauschen
+        - - Schritt
+          - nach und nach
+          - stückweise
+          - wiederhol
+        - - abzieh
+          - entfern
+          - weg
+          - entrausch
+          - zieht
+          - vorhersag
+          - schätz
+      min: 2
+      sample: Das Netz schätzt, welches Rauschen im Bild steckt, und zieht davon Schritt für Schritt ein Stück ab, bis ein Bild übrig bleibt.
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c7", "d1"]

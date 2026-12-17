@@ -1,0 +1,234 @@
+id: stats.distributions.bus
+type: concept
+title: "Warum der Bus immer so spät kommt"
+summary: "Mit Lux das Wartezeit-Paradox entdecken – und wo es überall lauert."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Im Schnitt fährt hier **alle 10 Minuten** ein Bus. Du kommst irgendwann zur Haltestelle.
+  
+      Wie lange wartest du im Schnitt?
+    choices:
+      - label: 5 Minuten, die Hälfte.
+        reply: Das klingt logisch. Mal sehen, was der Fahrplan dazu sagt.
+      - label: Länger als 5 Minuten.
+        reply: Aus Erfahrung? Dann suchen wir den Grund.
+      - label: Weniger als 5 Minuten.
+        reply: Ein Glückskind! Mal sehen, was der Fahrplan dazu sagt.
+
+  - kind: talk
+    id: c2
+    goal: Zeit statt Busse zählen
+    say: |-
+      Hier ist der echte Fahrplan. Mal folgt der nächste Bus nach 5 Minuten, mal nach 15. Im Schnitt sind es 10.
+  
+      Wie viele Minuten dieser Stunde liegen in einer **langen** Lücke?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 60
+        step: 5
+        jumps:
+          - from: 0
+            to: 5
+          - from: 5
+            to: 20
+          - from: 20
+            to: 25
+          - from: 25
+            to: 40
+          - from: 40
+            to: 45
+          - from: 45
+            to: 60
+        unit: min
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Minuten in langen Lücken
+      params:
+        unit: min
+      answer:
+        value: 45
+      explanation: "Drei lange Lücken mit je 15 Minuten: 3 · 15 = 45."
+      hints:
+        - Zähl die großen Bögen.
+        - Es sind drei Bögen zu je 15 Minuten.
+    nudges:
+      - Zähl die großen Bögen.
+      - Es sind drei Bögen zu je 15 Minuten.
+    done: Kurze und lange Lücken gibt es **gleich oft**. Aber die langen füllen drei Viertel der Zeit.
+
+  - kind: talk
+    id: c3
+    goal: Erleben, dass lange Lücken mehr Leute fangen
+    say: |-
+      Du kommst zu einer zufälligen Minute. In welche Lücke fällst du?
+  
+      Schick erst 10, dann 100 Fahrgäste an die Haltestelle.
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: kurze Lücke
+            weight: 5
+          - label: lange Lücke
+            weight: 15
+        sample:
+          - 1
+          - 10
+          - 100
+      interactive: true
+    watch:
+      - when: draws >= 100
+        say: Dabei stehen im Fahrplan genauso viele kurze wie lange Lücken!
+    choices:
+      - label: In beide gleich oft
+        reply: So viele Lücken gibt es. Aber wie breit sind sie?
+      - label: In die lange, dreimal so oft
+        correct: true
+        reply: Genau. Sie ist dreimal so breit und fängt dreimal so viele Leute.
+    nudges:
+      - Schick 100 Leute los und vergleich die Balken.
+
+  - kind: talk
+    id: c4
+    goal: Die mittlere Wartezeit berechnen
+    say: |-
+      Jetzt rechnen wir. In der kurzen Lücke wartest du im Schnitt 2,5 Minuten, in der langen 7,5.
+  
+      Die Chancen sind ¼ und ¾. Was ergibt das im Schnitt?
+    task:
+      widget: numeric
+      prompt: ¼ · 2,5 + ¾ · 7,5 = ?
+      params:
+        unit: min
+      answer:
+        value: 6.25
+        tolerance: 0.06
+      explanation: 0,625 + 5,625 = 6,25 Minuten. Mehr als die erwarteten 5.
+      hints:
+        - ¼ von 2,5 ist 0,625.
+        - ¾ von 7,5 ist 5,625. Jetzt addieren.
+    nudges:
+      - ¼ von 2,5 ist 0,625.
+      - ¾ von 7,5 ist 5,625. Jetzt addieren.
+    done: 6,25 statt 5 Minuten, obwohl im Schnitt alle 10 Minuten ein Bus fährt.
+
+  - kind: talk
+    id: c5
+    goal: Entdecken, dass Gleichmaß das Beste ist
+    say: |-
+      Du planst jetzt den Fahrplan. Zwei Lücken teilen sich 20 Minuten. x ist die erste, der Rest die zweite.
+  
+      Such blind das x mit der **kürzesten** Wartezeit.
+    task:
+      widget: hunt
+      prompt: Finde das Tal der Wartezeit.
+      params:
+        mode: valley
+        min: 1
+        max: 19
+        tries: 6
+        tolerance: 0.6
+        expr: (x**2 + (20 - x)**2)/40
+      explanation: Bei x = 10 sind beide Lücken gleich lang, und du wartest nur 5 Minuten.
+      hints:
+        - Geh dorthin, wo die Linie fällt.
+        - Wie müssten die zwei Lücken aussehen, damit es fair ist?
+    nudges:
+      - Geh dorthin, wo die Linie fällt.
+      - Wie müssten die zwei Lücken aussehen, damit es fair ist?
+    done: Zehn und zehn. Nur ein **gleichmäßiger** Takt schafft die 5 Minuten. Jede Schwankung kostet dich Zeit.
+
+  - kind: talk
+    id: c6
+    goal: Den Extremfall verstehen
+    say: |-
+      Und wenn die Busse **völlig zufällig** kommen, im Schnitt alle 10 Minuten?
+  
+      Dann gibt es winzige und riesige Lücken. Was schätzt du?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 40
+        y:
+          - 0
+          - 1.1
+        xLabel: Lücke in Minuten
+        numbers: true
+        fns:
+          - expr: exp(-x/10)
+      interactive: false
+    choices:
+      - label: 5 Minuten
+        reply: Das ginge nur bei gleichmäßigem Takt. Hier schwanken die Lücken gewaltig.
+      - label: 10 Minuten
+        correct: true
+        reply: "Ja, die volle Zeit. Der Zufall hat kein Gedächtnis: Egal wann du kommst, es dauert im Schnitt noch 10 Minuten."
+      - label: 20 Minuten
+        reply: So lang ist im Schnitt die ganze Lücke, in die du fällst. Aber du kommst mitten hinein.
+    nudges:
+      - Zufällige Busse haben kein Gedächtnis. Wie lange dauert es im Schnitt bis zum nächsten?
+    done: "In Formeln: Die Wartezeit ist $E[X^2] : 2E[X]$. Je mehr die Lücken X schwanken, desto länger wartest du."
+
+  - kind: talk
+    id: c7
+    goal: Das Muster in einer neuen Geschichte finden
+    say: |-
+      Dasselbe steckt in Schulen. Eine Schule hat zwei Klassen: eine mit 10 und eine mit 30 Kindern. Die Leitung sagt: »Im Schnitt 20.«
+  
+      Du fragst alle 40 Kinder nach ihrer Klassengröße. Was ist **deren** Schnitt?
+    task:
+      widget: numeric
+      prompt: Schnitt aus Sicht der Kinder
+      answer:
+        value: 25
+      explanation: "10 Kinder sagen 10, 30 Kinder sagen 30: (100 + 900) : 40 = 25."
+      hints:
+        - 10 Kinder sagen »10«, 30 Kinder sagen »30«.
+        - "(10 · 10 + 30 · 30) : 40"
+    nudges:
+      - 10 Kinder sagen »10«, 30 Kinder sagen »30«.
+      - "(10 · 10 + 30 · 30) : 40"
+    done: Beide haben recht. Nur fragt die eine nach **Klassen**, die andere nach **Kindern**.
+
+  - kind: talk
+    id: c8
+    goal: Das Paradox selbst erklären
+    say: "Jetzt du: Warum sitzen die meisten Menschen in Zügen, die **voller** sind als der Durchschnitt?"
+    ask:
+      keywords:
+        - - mehr leute
+          - mehr menschen
+          - viele leute
+          - viele menschen
+          - die meisten
+          - mehr fahrgäste
+          - viele fahrgäste
+          - volle züge
+          - vollen zügen
+          - leere züge
+          - leeren zügen
+          - kaum jemand
+          - niemand
+          - öfter
+          - wahrscheinlicher
+      sample: In vollen Zügen sitzen viele Leute, in leeren kaum jemand. Fragt man die Leute, zählen volle Züge öfter.
+    nudges:
+      - Wie viele Leute können dir vom leeren Zug erzählen?
+      - "Denk an die große Klasse: Wer sitzt darin?"
+    done: "Das heißt **Inspektionsparadox**: Wer zufällig hineinschaut, trifft das Große öfter als das Kleine."

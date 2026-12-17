@@ -1,0 +1,184 @@
+id: ee.control.tuner
+type: concept
+title: "Controller workshop"
+summary: "Tune controllers: quickly to the target without shooting past it."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Controller workshop
+    body: |-
+      The curve shows how a robot arm reaches its target. You turn the knobs of its controller.
+  
+      Hit the stars and avoid the rocks. There the arm would have **overshot**.
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: The arm is too sluggish. Make it faster.
+    params:
+      expr: 4*(1 - exp(-a*x))
+      params:
+        - id: a
+          min: 0.25
+          max: 3
+          step: 0.25
+          initial: 0.25
+      x:
+        - 0
+        - 8
+      y:
+        - -1
+        - 7
+      stars:
+        - x: 0.5
+          y: 2.1
+        - x: 2
+          y: 3.8
+      tolerance: 0.2
+    hints:
+      - A larger a means a stronger push.
+      - The first star is about halfway up after 0.5 s.
+    explanation: a is the inverse of the time constant. With a = 1.5 the arm is 95% there after 2 s.
+
+  - kind: problem
+    id: c3
+    widget: racer
+    prompt: Drive the arm to the target. There its speed may be 1 at most, or it shoots past.
+    params:
+      map:
+        - ............
+        - S..........F
+        - ............
+      maxMoves: 9
+      landing: 1
+    hints:
+      - Speed up for half the way, brake for the other half.
+      - You have to brake well before the target.
+    explanation: "That is what the D term does: it brakes while the error is still large but shrinking fast."
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: Find the best gain K blindfolded. Too small means slow, too large means jittery.
+    params:
+      mode: valley
+      tries: 6
+      min: 0.5
+      max: 10
+      expr: 4/x + x/2
+      tolerance: 0.4
+    hints:
+      - The slope tells you which way is downhill.
+      - It falls to the left of the valley and rises to the right. Close in on it.
+    explanation: The cost was 4/K for waiting plus K/2 for jitter. The best lies in between, at K ≈ 2.8.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: "Two knobs: d damps, b makes it swing. Be quick and do not hit the ceiling."
+    params:
+      expr: 4*(1 - exp(-d*x)*(cos(b*x) + d/b*sin(b*x)))
+      params:
+        - id: d
+          min: 0.25
+          max: 3
+          step: 0.25
+          initial: 0.25
+        - id: b
+          min: 0.5
+          max: 4
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 8
+      y:
+        - -1
+        - 7
+      stars:
+        - x: 1.5
+          y: 3.8
+        - x: 4
+          y: 4
+      rocks:
+        - x: 1
+          y: 5.5
+          r: 0.7
+        - x: 2.4
+          y: 5.3
+          r: 0.7
+      tolerance: 0.25
+    hints:
+      - Turn up the damping d first.
+      - If the curve is too slow, add a little b.
+    explanation: There are several good solutions. A touch of overshoot is often allowed, because it makes the arm fast.
+
+  - kind: problem
+    id: c6
+    widget: hunt
+    prompt: Careful, this landscape has two valleys. Find the deeper one.
+    params:
+      mode: valley
+      tries: 8
+      min: 0
+      max: 10
+      expr: 4 + 0.03*(x-5)**2 - 1.4*exp(0-(x-2)**2/1.5) - 2.6*exp(0-(x-7.6)**2/1.2)
+      tolerance: 0.4
+    hints:
+      - First probe a few places far apart.
+      - A flat floor can be the wrong valley. Look on the other side too.
+    explanation: Automatic tuners easily get stuck in the first valley. That is why they start from several places.
+
+  - kind: problem
+    id: c7
+    widget: curve
+    prompt: "Final: set point a, damping d and swing b. Hit all three stars."
+    params:
+      expr: a*(1 - exp(-d*x)*(cos(b*x) + d/b*sin(b*x)))
+      params:
+        - id: a
+          min: 2
+          max: 6
+          step: 0.5
+          initial: 3
+        - id: d
+          min: 0.25
+          max: 2
+          step: 0.25
+          initial: 0.25
+        - id: b
+          min: 0.5
+          max: 4
+          step: 0.5
+          initial: 1
+      x:
+        - 0
+        - 8
+      y:
+        - -1
+        - 7
+      stars:
+        - x: 0.5
+          y: 2
+        - x: 1.5
+          y: 5.6
+        - x: 5
+          y: 5
+      rocks:
+        - x: 3.1
+          y: 3.6
+          r: 0.8
+        - x: 1.6
+          y: 6.9
+          r: 0.6
+      tolerance: 0.25
+    hints:
+      - The last star shows where the curve ends up.
+      - The middle star lies above the target. Here some overshoot is wanted.
+    explanation: Set point, damping and natural frequency fix the whole curve. Tuning a controller means shifting these numbers.

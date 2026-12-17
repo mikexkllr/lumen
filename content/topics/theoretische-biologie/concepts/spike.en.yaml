@@ -1,0 +1,426 @@
+id: bio.theory.spike
+type: concept
+title: "The formula of the nerve signal"
+summary: "From the salt battery to the Hodgkin–Huxley equation and what it does not explain."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: A battery made of salt
+    body: Every nerve cell is a tiny battery. There is a lot of potassium inside and a lot of sodium outside. In 1952 Alan Hodgkin and Andrew Huxley turned this into a formula. It correctly predicted the signal in squid.
+    visual:
+      widget: figure
+      params:
+        scene: beaker
+        vessels:
+          - level: 0.8
+            label: inside
+            particles:
+              - n: 12
+                tone: a
+              - n: 2
+                tone: b
+          - level: 0.8
+            label: outside
+            particles:
+              - n: 2
+                tone: a
+              - n: 12
+                tone: b
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: There is a lot of K⁺ inside, and the membrane lets only K⁺ through. A few ions move out. Why does this soon stop?
+    visual:
+      widget: figure
+      params:
+        scene: forces
+        body: K⁺
+        shape: ball
+        arrows:
+          - dir: right
+            label: gradient
+            size: 2
+          - dir: left
+            label: voltage
+            size: 2
+    params:
+      options:
+        - label: The K⁺ is used up.
+          feedback: Only a tiny fraction moves out.
+        - label: The inside becomes negative and pulls K⁺ back.
+          correct: true
+        - label: The gates close.
+          feedback: Here they stay open. What builds up when positive charges leave?
+    hints:
+      - Every K⁺ carries a positive charge out with it.
+    explanation: The gradient pushes out, the voltage pulls in. Where both are equally strong, there is calm.
+
+  - kind: explain
+    id: c2
+    title: Ten times as much, 61.5 mV
+    body: "This resting voltage is called the **Nernst potential**. There is a simple rule: at body temperature, every factor of 10 between inside and outside adds about **61.5 mV**. This holds for ions with one charge."
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 3
+        step: 1
+        second:
+          factor: 61.5
+          unit: mV
+        ends:
+          - factor 1
+          - factor 1000
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: An ion is 100 times as common inside as outside. How many millivolts is its Nernst potential, ignoring the sign?
+    params:
+      unit: mV
+    answer:
+      value: 123
+      tolerance: 1
+    hints:
+      - 100 is the factor 10 twice.
+    explanation: 2 · 61.5 = 123. The logarithm counts the steps of ten.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "Potassium: 5 outside, 140 inside. We have $61.5 \\cdot \\log_{10}\\tfrac{5}{140}$, and the logarithm is about −1.45. How many mV is that?"
+    visual:
+      widget: figure
+      params:
+        scene: beaker
+        vessels:
+          - level: 0.8
+            label: inside 140
+            particles:
+              - n: 14
+                tone: a
+          - level: 0.8
+            label: outside 5
+            particles:
+              - n: 1
+                tone: a
+    params:
+      unit: mV
+    answer:
+      value: -89
+      tolerance: 1.5
+    hints:
+      - The result is negative.
+      - 61.5 · 1.45 ≈ 89
+    explanation: About −89 mV. For sodium (145 outside, 12 inside) you get +67 mV.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: The resting cell measures −70 mV. That is close to potassium (−89) and far from sodium (+67). What do you conclude?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: -100
+        max: 80
+        step: 20
+        unit: mV
+        marks:
+          - at: -89
+            label: K⁺
+          - at: -70
+            label: rest
+          - at: 67
+            label: Na⁺
+    params:
+      options:
+        - label: At rest mostly potassium gates are open.
+          correct: true
+        - label: At rest mostly sodium gates are open.
+          feedback: Then the voltage would be closer to +67.
+        - label: All gates are closed.
+          feedback: Then nothing would pull the voltage there.
+    hints:
+      - Whoever has the more open gates pulls harder.
+    explanation: The voltage is a weighted average. During firing the weight shifts to sodium.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "The driving force of an ion is voltage minus Nernst potential. How large is it for Na⁺ at rest: −70 minus 67?"
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: -100
+        max: 80
+        step: 20
+        unit: mV
+        marks:
+          - at: -70
+            label: rest
+          - at: 67
+            label: Na⁺
+    params:
+      unit: mV
+    answer:
+      value: -137
+    hints:
+      - From −70 you go down by another 67.
+    explanation: "−137 mV: sodium is desperate to get in. It is only waiting for open gates."
+
+  - kind: problem
+    id: c7
+    widget: slider
+    prompt: "This much current flows at each voltage. Slider g: open gates. Slider k: Nernst potential. Match the dashed line!"
+    params:
+      expr: g*(x-k)
+      sliders:
+        - id: g
+          label: "g: open gates"
+          min: 0.2
+          max: 2
+          step: 0.2
+          initial: 1.6
+        - id: k
+          label: "k: Nernst in mV"
+          min: -100
+          max: 80
+          step: 10
+          initial: 20
+      x:
+        - -120
+        - 80
+      y:
+        - -150
+        - 150
+      target:
+        expr: 0.6*(x+90)
+        label: target
+      showCoordinates: false
+    answer:
+      matchTarget: true
+    hints:
+      - Where the line crosses the axis no current flows. That is k.
+      - Then set the steepness with g.
+    explanation: Current = conductance times driving force. That is Ohm’s law for ions.
+
+  - kind: problem
+    id: c8
+    widget: match
+    prompt: Three kinds of gates make the spike. Who does what?
+    params:
+      pairs:
+        - left: m
+          right: opens sodium, very fast
+        - left: h
+          right: closes sodium, slowly
+        - left: n
+          right: opens potassium, slowly
+    hints:
+      - The fast gate starts the spike.
+      - h stands for the end of the sodium current.
+    explanation: "Fast reinforcement, slow braking: that makes a short pulse."
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: A sodium channel needs three open m gates at once. Each is open with chance 0.5. What percentage of channels have all three open?
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - m
+          - m
+          - m
+        caption: three gates in a row
+    params:
+      unit: "%"
+    answer:
+      value: 12.5
+    hints:
+      - Work out 0.5 · 0.5 · 0.5.
+    explanation: 12.5%. If the chance rises to 0.9, it is already 73%. That makes the start steep.
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Is this true?
+    params:
+      cards:
+        - text: The signal is a stream of electrons in the nerve.
+          right: false
+          why: It is ions flowing across the membrane.
+        - text: Only very few ions move when a cell fires.
+          right: true
+        - text: Without sodium gates there is no spike.
+          right: true
+          why: The poison of the pufferfish blocks exactly these gates.
+        - text: The pump must bring everything back after each signal before it can go on.
+          right: false
+          why: The stores last for a great many signals.
+
+  - kind: explain
+    id: d1
+    depth: 2
+    title: The Hodgkin–Huxley equation
+    body: "Now everything in one line. On the left the membrane charges up, on the right are the currents: $$C\\dot V = I - \\bar g_{Na} m^3 h\\,(V - E_{Na}) - \\bar g_K n^4 (V - E_K) - g_L (V - E_L)$$"
+    visual:
+      widget: figure
+      params:
+        scene: circuit
+        parts:
+          - parallel:
+              - kind: resistor
+                label: Na⁺
+              - kind: resistor
+                label: K⁺
+              - kind: capacitor
+                label: C
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: At the peak m = 0.9 and h = 0.5, roughly. How large is the sodium conductance $120 \cdot m^3 h$? Round your answer.
+    answer:
+      value: 44
+      tolerance: 1
+    hints:
+      - 0.9³ = 0.729
+      - 0.729 · 0.5 ≈ 0.36
+    explanation: 120 · 0.36 ≈ 44, in millisiemens per square centimetre. At rest it is less than a hundredth of that.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: When V rises, m opens [[fast]] and drives V up further. That is [[positive]] feedback. Later h and n act as a [[brake]].
+      distractors:
+        - slowly
+        - negative
+    explanation: The difference in speed is decisive. If all gates were equally fast, there would be no pulse.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Without insulation a signal’s speed grows with the **square root** of the diameter. The squid giant axon is 400 times as thick as a thin fibre. How many times as fast does it conduct?
+    answer:
+      value: 20
+    hints:
+      - Which number times itself gives 400?
+    explanation: √400 = 20. Thick fibres take up a lot of space. That is why vertebrates prefer to insulate with myelin.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: You raise the current very slowly. **Type I** starts firing arbitrarily slowly, **type II** at a high rate at once. What is behind this?
+    params:
+      options:
+        - label: Two different kinds of bifurcation
+          correct: true
+        - label: Different numbers of synapses
+          feedback: The difference also shows in a single cell without synapses.
+        - label: Just measurement error
+          feedback: Hodgkin described both classes as early as 1948.
+    hints:
+      - "Think about how rest is lost: it disappears or it starts to oscillate."
+    explanation: In type I the rest point vanishes on a loop. In type II it usually becomes unstable through a Hopf bifurcation.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "For type I, near threshold: rate ∝ $\\sqrt{I - I_c}$. How many times as large must the distance to the threshold be for the rate to triple?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 4
+        xLabel: current
+        yLabel: rate
+        numbers: false
+        fns:
+          - expr: sqrt(max(0,x-1))
+        points:
+          - x: 1
+            y: 0
+            label: threshold
+    answer:
+      value: 9
+    hints:
+      - Which number has the square root 3?
+    explanation: √9 = 3. This law holds for every cell of this type, whatever channels it has.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What is well supported, what is still open?
+    params:
+      cards:
+        - text: The model describes the squid giant axon very accurately.
+          right: true
+        - text: Different mixes of channels can give almost the same firing.
+          right: true
+        - text: Whether sodium channels in the cortex help each other to open
+          right: false
+          why: This has been debated since 2006.
+        - text: How a cell keeps its mix in balance for years
+          right: false
+      left: Open
+      right: Supported
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why is the spike short instead of simply staying up?"
+    params:
+      keywords:
+        - - sodium
+          - Na⁺
+          - m gate
+          - gates
+          - channels
+        - - clos
+          - shut
+          - brake
+          - brakes
+          - inactiv
+        - - potassium
+          - K⁺
+          - slow
+          - later
+          - delayed
+          - out
+      sample: The sodium gates close after a short time. Then the potassium gates slowly open and pull the voltage back.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c5", "c7", "d3"]

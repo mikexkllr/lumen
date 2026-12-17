@@ -1,0 +1,538 @@
+id: math.topology.homology
+type: concept
+title: "Computing holes"
+summary: "Homology: how a computer finds holes in every dimension."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Holes without looking
+    body: |-
+      Tap some lines. At some point a ring closes, and inside it there is a hole.
+  
+      You see that at once. But how does a computer find holes when it cannot see?
+    visual:
+      widget: network
+      interactive: true
+      params:
+        mode: select
+        nodes:
+          - id: A
+            x: 8
+            y: 20
+          - id: B
+            x: 50
+            y: 5
+          - id: C
+            x: 92
+            y: 20
+          - id: D
+            x: 75
+            y: 92
+          - id: E
+            x: 25
+            y: 92
+        edges:
+          - a: A
+            b: B
+          - a: B
+            b: C
+          - a: C
+            b: D
+          - a: D
+            b: E
+          - a: E
+            b: A
+          - a: B
+            b: D
+          - a: B
+            b: E
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: This net has 5 points and 7 lines. What is the largest number of lines you can remove without it falling apart?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: A
+            label: A
+            x: 8
+            y: 20
+          - id: B
+            label: B
+            x: 50
+            y: 5
+          - id: C
+            label: C
+            x: 92
+            y: 20
+          - id: D
+            label: D
+            x: 75
+            y: 92
+          - id: E
+            label: E
+            x: 25
+            y: 92
+        edges:
+          - from: A
+            to: B
+          - from: B
+            to: C
+          - from: C
+            to: D
+          - from: D
+            to: E
+          - from: E
+            to: A
+          - from: B
+            to: D
+          - from: B
+            to: E
+    answer:
+      value: 3
+    hints:
+      - 4 lines are enough to connect 5 points.
+      - Work out 7 − 4.
+    explanation: "Every spare line closes a ring. So the net has 3 independent holes: 7 − 5 + 1 = 3."
+
+  - kind: explain
+    id: c2
+    title: Counting by dimension
+    body: |-
+      There are holes in every dimension. The **Betti numbers** count them.
+  
+      b₀ counts the pieces, b₁ the rings, b₂ the cavities, like the one inside a ball.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: ⚪
+            label: "b₀: pieces"
+          - icon: ⭕
+            label: "b₁: rings"
+          - icon: 🎈
+            label: "b₂: cavities"
+
+  - kind: problem
+    id: c3
+    widget: match
+    prompt: Which Betti numbers (b₀, b₁, b₂) belong to what?
+    params:
+      pairs:
+        - left: Circle
+          right: (1, 1, 0)
+        - left: Balloon
+          right: (1, 0, 1)
+        - left: Inner tube
+          right: (1, 2, 1)
+        - left: Two points
+          right: (2, 0, 0)
+    hints:
+      - How many pieces are there? That is b₀.
+      - Around a tube there are two different rings.
+    explanation: The tube has two rings, the long and the short way round, and a cavity for the air inside.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: We have χ = b₀ − b₁ + b₂. A pretzel surface has Betti numbers (1, 6, 1). What is χ?
+    answer:
+      value: -4
+    hints:
+      - Work out 1 − 6 + 1.
+    explanation: Just like 2 − 2 · 3 = −4. So the Euler number is a balance sheet of holes.
+
+  - kind: explain
+    id: c5
+    title: Everything has a boundary
+    body: |-
+      The computer calculates with the **boundary** ∂. The boundary of a segment from A to B is end minus start: B − A.
+  
+      The boundary of a triangle consists of its three sides.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: A
+            label: A
+            x: 15
+            y: 90
+          - id: B
+            label: B
+            x: 85
+            y: 90
+          - id: C
+            label: C
+            x: 50
+            y: 10
+        edges:
+          - from: A
+            to: B
+            label: B − A
+          - from: B
+            to: C
+            label: C − B
+          - from: C
+            to: A
+            label: A − C
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Add the boundaries of the three sides: (B − A) + (C − B) + (A − C). What is left?"
+    answer:
+      value: 0
+    hints:
+      - Every letter appears once with plus and once with minus.
+    explanation: If you walk in a circle, there is no start and no end. The boundary of a boundary is always 0.
+
+  - kind: problem
+    id: c7
+    widget: cloze
+    prompt: What is a hole?
+    params:
+      text: A chain without a boundary is called a [[cycle]]. If it is itself the boundary of a filled area, it surrounds [[no hole]]. Otherwise it surrounds [[a hole]].
+      distractors:
+        - corner
+        - two holes
+    hints:
+      - A filled triangle has no hole inside.
+    explanation: So a hole is a ring that nothing fills. That can be computed.
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: Does this ring in the surface surround a hole?
+    params:
+      cards:
+        - text: Boundary of a filled triangle
+          right: false
+        - text: Boundary of an empty triangle
+          right: true
+        - text: The equator on a sphere
+          right: false
+          why: It is the boundary of the northern hemisphere.
+        - text: Once round the inner tube, the short way
+          right: true
+        - text: Inner rim of a CD
+          right: true
+        - text: A small circle on the tube
+          right: false
+          why: It is the boundary of a small disc.
+      left: no hole
+      right: a hole
+    explanation: "The question is always the same: is the ring the boundary of something that belongs to the surface?"
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: Put the recipe for the computer in the right order.
+    params:
+      items:
+        - label: Split the shape into corners, edges and triangles.
+        - label: Write down the boundary of every piece.
+        - label: "Find all cycles: combinations with boundary 0."
+        - label: Cross out the cycles that are boundaries themselves.
+        - label: "Count what is left: these are the holes."
+    hints:
+      - Without pieces there are no boundaries.
+      - First find the cycles, then sort them out.
+    explanation: "Every step is linear algebra: tables of 0, 1 and −1. Computers can do this for millions of triangles."
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: "Four triangles form a hollow tetrahedron: 4 corners, 6 edges, 4 faces. We have b₀ = 1 and b₁ = 0. What is b₂?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: A
+            label: A
+            x: 50
+            y: 5
+          - id: B
+            label: B
+            x: 8
+            y: 92
+          - id: C
+            label: C
+            x: 92
+            y: 92
+          - id: D
+            label: D
+            x: 50
+            y: 60
+        edges:
+          - from: A
+            to: B
+          - from: A
+            to: C
+          - from: B
+            to: C
+          - from: A
+            to: D
+          - from: B
+            to: D
+          - from: C
+            to: D
+    answer:
+      value: 1
+    hints:
+      - First work out χ = 4 − 6 + 4.
+      - Solve 2 = 1 − 0 + b₂.
+    explanation: One cavity, as in a balloon. Fill it in and b₂ becomes 0.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: cloze
+    prompt: Translate the recipe into algebra.
+    params:
+      text: The cycles are the [[kernel]] of $\partial_n$, the boundaries are the [[image]] of $\partial_{n+1}$. The homology $H_n$ is their [[quotient]].
+      distractors:
+        - rank
+        - product
+    hints:
+      - Cycles have boundary 0.
+      - "Boundaries count as 0: you divide by them."
+    explanation: "In symbols: $H_n = \\ker \\partial_n / \\operatorname{im} \\partial_{n+1}$. This works because $\\partial\\partial = 0$."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Two triangles share a side: 4 corners, 5 edges. The matrix of ∂₁ has rank 3. What is the dimension of the space of cycles?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: A
+            label: A
+            x: 8
+            y: 50
+          - id: B
+            label: B
+            x: 50
+            y: 8
+          - id: C
+            label: C
+            x: 50
+            y: 92
+          - id: D
+            label: D
+            x: 92
+            y: 50
+        edges:
+          - from: A
+            to: B
+          - from: A
+            to: C
+          - from: B
+            to: C
+          - from: B
+            to: D
+          - from: C
+            to: D
+    answer:
+      value: 2
+    hints:
+      - Dimension of the kernel = columns minus rank.
+      - "Every edge is a column: 5 − 3."
+    explanation: "These are the two triangle boundaries. The rank is corners minus pieces: 4 − 1 = 3."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Now you fill in one of the two triangles. What is b₁ afterwards?
+    answer:
+      value: 1
+    hints:
+      - One cycle becomes a boundary and no longer counts.
+      - Work out 2 − 1.
+    explanation: "b₁ = dim ker ∂₁ − rank ∂₂ = 2 − 1 = 1. Check: χ = 4 − 5 + 1 = 0 = 1 − 1."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: rewrite
+    prompt: In H₁ the order does not matter. Show that a b A B becomes nothing here.
+    body: Around two poles this rope was stuck. Homology forgets the order.
+    params:
+      start: a b A B
+      target: e
+      rules:
+        - name: order is irrelevant
+          from: b A
+          to: A b
+          both: true
+        - from: a A
+          to: e
+        - from: b B
+          to: e
+        - name: drop e
+          from: e ?x
+          to: ?x
+      maxMoves: 7
+      maxLength: 8
+    hints:
+      - Swap b and A in the middle.
+      - Then a A and b B stand side by side.
+    explanation: "Hurewicz theorem: for path-connected spaces, H₁ is the fundamental group with everything allowed to commute."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Persistent homology lets data points grow slowly. Each bar shows how long a hole lives. Which one stands for real structure?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 5
+        axes: false
+        lines:
+          - from:
+              - 1
+              - 4
+            to:
+              - 2
+              - 4
+            label: "1"
+            tone: b
+          - from:
+              - 1.5
+              - 3
+            to:
+              - 8.5
+              - 3
+            label: "2"
+            tone: b
+          - from:
+              - 3
+              - 2
+            to:
+              - 3.8
+              - 2
+            label: "3"
+            tone: b
+          - from:
+              - 2.2
+              - 1
+            to:
+              - 3.4
+              - 1
+            label: "4"
+            tone: b
+    params:
+      options:
+        - label: Bar 2
+          correct: true
+          feedback: Yes. It survives many scales, which is hardly chance.
+        - label: Bar 1
+          feedback: It is born early but is soon gone. That is usually noise.
+        - label: All equally
+          feedback: Short bars often come from noise in the data.
+    hints:
+      - What lives long matters.
+    explanation: This is how people look for rings and cavities in proteins, galaxy maps and brain data. When a bar is “long enough” is itself a research question.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: In the projective plane the loop a is not a boundary, but 2a is. What is b₁ if you calculate with fractions?
+    answer:
+      value: 0
+    hints:
+      - With fractions you may divide by 2.
+      - If 2a is a boundary, then ½ · 2a is one too.
+    explanation: With whole numbers $H_1 = \mathbb{Z}/2$ remains, called **torsion**. If you calculate with just 0 and 1, b₁ = 1.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What does research know?
+    params:
+      cards:
+        - text: Equal homology means equal shape.
+          right: false
+          why: Poincaré found a shape with the homology of the 3-sphere whose fundamental group has 120 elements.
+        - text: All higher loop groups πₖ of spheres are known.
+          right: false
+          why: They are still mysterious today.
+        - text: "Simply connected with the homology of the n-sphere: then the closed shape is an n-sphere."
+          right: true
+          why: This is the generalised Poincaré conjecture, proven topologically in every dimension.
+        - text: Ideas from homology even help count solutions in finite number worlds.
+          right: true
+          why: This is how Pierre Deligne proved the last Weil conjecture in 1974.
+    hints:
+      - Homology is easy to compute but does not see everything.
+    explanation: Homology is computable but coarse. Homotopy is fine but often impossibly hard. Modern topology works in between.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why is the equator of a sphere not a hole, while a loop round the tube is?"
+    params:
+      keywords:
+        - - boundary
+          - bound
+          - hemisphere
+          - fill
+          - cover
+          - surface
+          - shrink
+          - cap
+          - edge
+        - - tube
+          - doughnut
+          - nothing
+          - not the boundary
+          - stuck
+          - no piece
+          - torus
+          - ring
+      sample: The equator is the boundary of the northern hemisphere, so it is filled in. On the tube the loop bounds no piece of the surface.
+    hints:
+      - What is the equator the boundary of?
+      - Cut the tube along the loop. Does it fall apart?
+    explanation: "Cycles modulo boundaries: exactly this difference is homology."
+    difficulty: 3
+
+srs:
+  cards_from: ["c6", "c7", "d1", "d3"]

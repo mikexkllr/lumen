@@ -1,0 +1,222 @@
+id: stats.regression.storm
+type: concept
+title: "Curves in the data storm"
+summary: "Fit lines and curves to messy data, even with your eyes closed."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Curves in the data storm
+    body: |-
+      Every star is a measurement. Find the curve that gets **close enough** to all of them.
+  
+      First with a line, then blind, and finally with curves from the real world.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 8
+        y:
+          - 0
+          - 8
+        numbers: false
+        points:
+          - x: 1
+            y: 1.4
+          - x: 2
+            y: 3.1
+          - x: 3.5
+            y: 3.6
+          - x: 5
+            y: 5.7
+          - x: 6.5
+            y: 6.2
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: Lay the line through the three stars.
+    params:
+      expr: m*x + b
+      params:
+        - id: m
+          min: -2
+          max: 2
+          step: 0.25
+          initial: 0
+        - id: b
+          min: -4
+          max: 6
+          step: 0.5
+          initial: 4
+      x:
+        - 0
+        - 8
+      y:
+        - -2
+        - 8
+      stars:
+        - x: 0
+          y: -1
+        - x: 2
+          y: 1
+        - x: 6
+          y: 5
+      tolerance: 0.3
+    hints:
+      - Where does the line cross the y-axis? That is b.
+      - From x = 2 to x = 6 it rises by 4.
+    explanation: "b is the start at x = 0, m is the **slope**: each step to the right goes up by 1."
+
+  - kind: problem
+    id: c3
+    widget: curve
+    prompt: Real data wobble. Get close enough to all five stars.
+    params:
+      expr: m*x + b
+      params:
+        - id: m
+          min: -2
+          max: 2
+          step: 0.1
+          initial: 1
+        - id: b
+          min: 0
+          max: 10
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 10
+      stars:
+        - x: 1
+          y: 7.6
+        - x: 2
+          y: 7.4
+        - x: 4
+          y: 5.2
+        - x: 5
+          y: 5
+        - x: 7
+          y: 2.9
+      tolerance: 0.65
+    hints:
+      - The line has to fall.
+      - It drops by just under 1 per step. At x = 0 it lies above 8.
+    explanation: No line hits them all exactly. The leftovers are called **residuals**. Good lines keep them small and mixed.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: "Now blind: x is the slope, the height is the **total error**. Find the best slope."
+    params:
+      mode: valley
+      min: 0
+      max: 4
+      tries: 7
+      tolerance: 0.1
+      expr: (1 - x)**2 + (3 - 2*x)**2 + (4 - 3*x)**2
+    hints:
+      - Always go downhill.
+      - The flatter the mark, the closer you are to the valley.
+    explanation: For lines, the total error always forms a bowl with **one** valley, here at 19/14 ≈ 1.36. Machines learn the same way.
+
+  - kind: problem
+    id: c5
+    widget: curve
+    prompt: "A ball is flying. A line does not fit here: use a parabola."
+    params:
+      expr: a*(x - b)^2 + c
+      params:
+        - id: a
+          min: -2
+          max: 2
+          step: 0.25
+          initial: 1
+        - id: b
+          min: 0
+          max: 8
+          step: 0.5
+          initial: 1
+        - id: c
+          min: 0
+          max: 10
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 10
+      stars:
+        - x: 0
+          y: 1
+        - x: 2
+          y: 6.9
+        - x: 4
+          y: 9.1
+        - x: 6
+          y: 7.1
+        - x: 8
+          y: 0.9
+      tolerance: 0.4
+    hints:
+      - The highest point is at x = b, at height c.
+      - a has to be negative, otherwise the parabola opens upwards.
+    explanation: This is regression too. **Physics** gives the shape, the data fix the numbers.
+
+  - kind: problem
+    id: c6
+    widget: curve
+    prompt: "Final round: coffee is cooling. x in minutes, y in degrees. How warm is the room?"
+    params:
+      expr: a*exp(-k*x) + c
+      params:
+        - id: a
+          min: 20
+          max: 80
+          step: 5
+          initial: 30
+        - id: k
+          min: 0.02
+          max: 0.3
+          step: 0.02
+          initial: 0.24
+        - id: c
+          min: 0
+          max: 50
+          step: 5
+          initial: 40
+      x:
+        - 0
+        - 50
+      y:
+        - 0
+        - 100
+      stars:
+        - x: 0
+          y: 81
+        - x: 5
+          y: 55.5
+        - x: 10
+          y: 42.5
+        - x: 20
+          y: 27.5
+        - x: 45
+          y: 20.5
+      tolerance: 2.5
+    hints:
+      - In the end the coffee is as warm as the room. That is c.
+      - At the start, y = a + c.
+    explanation: "c = 20: the room is at 20 degrees, although nobody measured it. A good model reveals **hidden things**."

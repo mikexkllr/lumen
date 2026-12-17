@@ -1,0 +1,262 @@
+id: ee.transistors.valve
+type: concept
+title: "Woher kommt die Kraft?"
+summary: "Deine Stimme ist winzig, die Box ist laut. Wer liefert die Energie dazwischen?"
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Dein Mikrofon liefert weniger als ein Millionstel Watt. Aus der Box kommen 100 Watt.
+  
+      Woher kommt wohl die ganze Energie?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: m
+            label: Mikrofon
+          - id: v
+            label: Verstärker
+            tone: accent
+          - id: b
+            label: Box
+      interactive: false
+    choices:
+      - label: Der Transistor macht mehr daraus.
+        reply: Dann käme Energie aus dem Nichts. Das geht nicht. Wer hilft ihm also?
+      - label: Aus der Steckdose.
+        reply: Ein guter Riecher. Aber was macht dann der Transistor? Schauen wir nach.
+      - label: Aus meiner Stimme.
+        reply: Deine Stimme ist viel zu schwach dafür. Da muss noch jemand mithelfen.
+
+  - kind: talk
+    id: c2
+    goal: Steuern und Liefern trennen
+    say: |-
+      Denk an einen Wasserhahn. Du drehst mit einem Finger, und ein dicker Strahl schießt heraus.
+  
+      Wer liefert die Kraft des Wassers?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: w
+            label: Wasserwerk
+          - id: h
+            label: Hahn
+            tone: accent
+          - id: s
+            label: Strahl
+      interactive: false
+    choices:
+      - label: Mein Finger.
+        reply: Dann hättest du starke Finger! Was drückt schon im Rohr, bevor du drehst?
+      - label: Das Wasserwerk.
+        correct: true
+        reply: Genau. Dein Finger entscheidet nur, wie viel durchkommt. Er steuert.
+      - label: Der Hahn.
+        reply: Ein Hahn ohne Leitung tropft nicht einmal. Was ist dahinter?
+    nudges:
+      - Der Druck steckt schon in der Leitung.
+
+  - kind: talk
+    id: c3
+    goal: Den Transistor als steuerbaren Widerstand erleben
+    say: |-
+      Der Transistor ist so ein Hahn: ein Widerstand, den ein winziger Strom verstellt. Hier ist er R₂.
+  
+      Stell ihn halb offen: Am Ausgang soll genau die halbe Spannung liegen.
+    watch:
+      - when: out > 6.5
+        say: "Zu weit zu: Jetzt bleibt fast alle Spannung am Transistor."
+    task:
+      widget: sim
+      prompt: Bring den Ausgang auf 6 V.
+      params:
+        scene: divider
+        controls:
+          voltage:
+            value: 12
+            fixed: true
+          r1:
+            value: 10
+            fixed: true
+          r2:
+            value: 1
+      answer:
+        out: 6
+      explanation: Sind R₁ und R₂ gleich groß, teilen sie sich die 12 V gerecht.
+      hints:
+        - R₁ hat 10 kΩ.
+        - Für die Hälfte müssen beide gleich groß sein.
+    nudges:
+      - R₁ hat 10 kΩ.
+      - Für die Hälfte müssen beide gleich groß sein.
+    done: "Halb offen ist der beste Ruhepunkt: Von hier geht es nach oben und nach unten."
+
+  - kind: talk
+    id: c4
+    goal: "Übersteuern: mehr als die Versorgung gibt es nicht"
+    say: |-
+      Jetzt kommt dein Signal dazu. a verstärkt es, c verschiebt den Ruhepunkt. Die Versorgung reicht von −5 bis +5 Volt.
+  
+      Dreh a ganz auf. Warum werden die Spitzen platt?
+    board:
+      widget: slider
+      params:
+        expr: (abs(a*sin(x) + c + 5) - abs(a*sin(x) + c - 5))/2
+        x:
+          - 0
+          - 12.6
+        y:
+          - -6
+          - 6
+        sliders:
+          - id: a
+            label: Verstärkung a
+            min: 1
+            max: 10
+            step: 0.5
+            initial: 2
+          - id: c
+            label: Ruhepunkt c
+            min: -4
+            max: 4
+            step: 0.5
+            initial: 0
+      alt: Ausgangsspannung eines Verstärkers über der Zeit
+      interactive: true
+    watch:
+      - when: a > 5
+        say: Hörst du es? So klingt eine verzerrte E-Gitarre.
+      - when: a <= 5 && (c >= 3.5 || c <= -3.5)
+        say: "Auch das kappt: Der Ruhepunkt liegt zu nah am Rand."
+    choices:
+      - label: Der Transistor ist kaputt.
+        reply: Nein, er macht alles richtig. Aber was gibt es über +5 Volt?
+      - label: Mehr als die Versorgung gibt es nicht.
+        correct: true
+        reply: Ja. Der Hahn ist ganz offen. Mehr Wasser hat die Leitung nicht.
+      - label: Das Signal ist zu leise.
+        reply: "Im Gegenteil: Bei kleinem a ist die Welle rund. Wann kippt es?"
+    nudges:
+      - Bei welcher Spannung ist Schluss? Schau auf die platten Stellen.
+
+  - kind: talk
+    id: c5
+    goal: Energie aus der Versorgung, Form vom Signal
+    say: |-
+      Jetzt weißt du genug. Sag es mir in deinen Worten:
+  
+      Woher kommt die Energie in der Box, und was macht der Transistor?
+    ask:
+      keywords:
+        - - steckdose
+          - netzteil
+          - versorgung
+          - batterie
+          - akku
+          - stromnetz
+          - quelle
+        - - steuer
+          - regel
+          - ventil
+          - hahn
+          - öffnet
+          - lässt durch
+          - dosier
+          - schalt
+      min: 2
+      sample: Die Energie kommt aus dem Netzteil. Der Transistor steuert nur, wie viel davon durchkommt.
+    nudges:
+      - Wer ist hier das Wasserwerk?
+      - "Nenne beide: die Quelle und den Hahn."
+    done: Ein Verstärker vergrößert also nichts. Er **kopiert** die Form deines Signals mit fremder Energie.
+
+  - kind: talk
+    id: c6
+    goal: Der Rest wird Wärme
+    say: |-
+      Ein Hahn, der halb offen ist, wird heiß. Jedenfalls in der Elektronik.
+  
+      Das Netzteil liefert 150 Watt, in der Box landen 100.
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: Netzteil
+            parts:
+              - size: 100
+                text: "Box: 100 W"
+              - size: 50
+                text: "?"
+                tone: bad
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Wie viel Watt werden zu Wärme?
+      params:
+        unit: W
+      answer:
+        value: 50
+      explanation: 150 − 100 = 50 W. Darum haben Verstärker dicke Kühlrippen.
+      hints:
+        - Energie verschwindet nicht.
+        - 150 − 100.
+    nudges:
+      - Energie verschwindet nicht.
+      - 150 − 100.
+    done: Schaltende Verstärker machen nur ganz auf oder ganz zu. So sparen sie fast die ganze Wärme.
+
+  - kind: talk
+    id: c7
+    goal: Das Prinzip übertragen
+    say: |-
+      Kleine Kraft steuert große Kraft: Das gibt es überall.
+  
+      Wer **steuert** hier nur, und wer **liefert** die Energie?
+    task:
+      widget: stream
+      prompt: Steuert oder liefert?
+      params:
+        lanes:
+          - Steuert
+          - Liefert
+        misses: 2
+        seconds: 8
+        cards:
+          - text: Gaspedal
+            lane: 0
+          - text: Benzintank
+            lane: 1
+          - text: Solarzelle
+            lane: 1
+          - text: Lichtschalter
+            lane: 0
+          - text: Basisstrom
+            lane: 0
+          - text: Netzteil
+            lane: 1
+          - text: Relaisspule
+            lane: 0
+          - text: Akku
+            lane: 1
+      explanation: Steuern kostet wenig. Darum kann ein winziger Chip einen Zug bewegen.
+      hints:
+        - "Frag dich: Ist hier ein Vorrat an Energie?"
+        - Ein Pedal bewegt kein Auto. Es öffnet nur einen Weg.
+    nudges:
+      - "Frag dich: Ist hier ein Vorrat an Energie?"
+      - Ein Pedal bewegt kein Auto. Es öffnet nur einen Weg.

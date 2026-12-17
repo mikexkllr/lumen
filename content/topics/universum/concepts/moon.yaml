@@ -1,0 +1,287 @@
+id: sci.space.moon
+type: concept
+title: "Warum nimmt der Mond ab?"
+summary: "Mit Lux herausfinden, wer den Mond jeden Monat verschwinden lässt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Mal ist der Mond rund, mal nur eine dünne Sichel.
+  
+      Was glaubst du: Wer nimmt ihm sein Licht?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🌒
+          - icon: 🌓
+          - icon: 🌕
+          - icon: 🌗
+          - icon: 🌘
+      interactive: false
+    choices:
+      - label: Der Schatten der Erde fällt auf ihn.
+        reply: Das denken sehr viele. Behalte die Idee im Kopf, wir prüfen sie gleich.
+      - label: Wolken schieben sich davor.
+        reply: Dann sähe die Sichel jede Nacht anders aus. Sie ändert sich aber ganz regelmäßig.
+      - label: Wir sehen ihn von einer anderen Seite.
+        reply: Spannend! Schauen wir, ob das reicht.
+
+  - kind: talk
+    id: c2
+    goal: Den Mond als beleuchtete Kugel sehen
+    say: |-
+      Stell dir einen Ball im Licht einer fernen Lampe vor.
+  
+      Welcher Teil des Balls ist hell?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 💡
+            label: Lampe
+          - icon: ⚽
+            label: Ball
+      interactive: false
+    choices:
+      - label: Immer die Hälfte zur Lampe hin
+        correct: true
+        reply: Ja. Die andere Hälfte liegt im eigenen Schatten des Balls.
+      - label: Der ganze Ball
+        reply: Geh in Gedanken um den Ball herum. Kommt das Licht auch auf die Rückseite?
+      - label: Nur ein kleiner Fleck
+        reply: Das gälte für eine Lampe ganz dicht davor. Unsere steht weit weg.
+    nudges:
+      - "Denk an die Erde: Wie viel von ihr hat gerade Tag?"
+    done: "So geht es auch dem Mond: Eine Hälfte ist immer hell."
+
+  - kind: talk
+    id: c3
+    goal: Den Vollmond finden
+    say: |-
+      Du stehst auf der Erde in der Mitte. Die Sonne leuchtet von rechts.
+  
+      Zieh den Mond dorthin, wo du seine **ganze helle Hälfte** siehst.
+    watch:
+      - when: state.points.m.x >= 2 && abs(state.points.m.y) <= 1
+        say: "Jetzt leuchtet die Sonne seine Rückseite an. Zu dir zeigt nur Dunkles: Das ist **Neumond**."
+      - when: state.points.m.x == 0 && state.points.m.y < 0
+        say: Von hier siehst du die helle Hälfte genau von der Seite.
+    task:
+      widget: graph
+      prompt: Wo steht der Mond?
+      params:
+        x:
+          - -5
+          - 5
+        y:
+          - -3
+          - 3
+        points:
+          - id: s
+            x: 5
+            y: 0
+            draggable: false
+            label: Sonne
+          - id: e
+            x: 0
+            y: 0
+            draggable: false
+            label: Erde
+          - id: m
+            x: 1
+            y: 3
+            label: Mond
+        showCoordinates: false
+      check:
+        predicate: state.points.m.x <= -2 && abs(state.points.m.y) <= 1
+      explanation: Steht der Mond der Sonne gegenüber, zeigt seine helle Hälfte genau zu uns.
+      hints:
+        - Die helle Hälfte zeigt immer nach rechts zur Sonne.
+        - Du musst zwischen der Sonne und dem Mond stehen.
+    nudges:
+      - Die helle Hälfte zeigt immer nach rechts zur Sonne.
+      - Du musst zwischen der Sonne und dem Mond stehen.
+    done: "**Vollmond!** Er steht der Sonne genau gegenüber. Darum geht er auf, wenn sie untergeht."
+
+  - kind: talk
+    id: c4
+    goal: Den Halbmond finden
+    say: Und wo muss er für einen **Halbmond** stehen?
+    watch:
+      - when: state.points.m.x > 0 && state.points.m.x < 3 && state.points.m.y != 0
+        say: "Hier siehst du nur einen schmalen hellen Rand: eine **Sichel**."
+    task:
+      widget: graph
+      prompt: Zieh den Mond zum Halbmond.
+      params:
+        x:
+          - -5
+          - 5
+        y:
+          - -3
+          - 3
+        points:
+          - id: s
+            x: 5
+            y: 0
+            draggable: false
+            label: Sonne
+          - id: e
+            x: 0
+            y: 0
+            draggable: false
+            label: Erde
+          - id: m
+            x: -3
+            y: 0
+            label: Mond
+        showCoordinates: false
+      check:
+        predicate: state.points.m.x == 0 && abs(state.points.m.y) >= 2
+      explanation: Steht der Mond im rechten Winkel zur Sonne, sehen wir halb Tag und halb Nacht auf ihm.
+      hints:
+        - Du willst gleich viel Helles wie Dunkles sehen.
+        - Sonne, Erde und Mond bilden dann einen rechten Winkel.
+    nudges:
+      - Du willst gleich viel Helles wie Dunkles sehen.
+      - Sonne, Erde und Mond bilden dann einen rechten Winkel.
+    done: "Genau. Oben und unten gilt es beide Male: einmal nimmt er zu, einmal ab."
+
+  - kind: talk
+    id: c5
+    goal: Die Schatten-Idee prüfen
+    say: |-
+      Zurück zur Idee mit dem **Erdschatten**. Er zeigt immer von der Sonne weg.
+  
+      Kann er einen Halbmond machen?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        x:
+          - -5
+          - 5
+        y:
+          - -3
+          - 3
+        points:
+          - x: 4.5
+            y: 0
+            label: Sonne
+          - x: 0
+            y: 0
+            label: Erde
+          - x: 0
+            y: 2.4
+            label: Mond
+        lines:
+          - from:
+              - -0.4
+              - 0
+            to:
+              - -4.5
+              - 0
+            label: Schatten
+            dashed: true
+      interactive: false
+    choices:
+      - label: Nein, er zeigt am Mond vorbei.
+        correct: true
+        reply: Genau. Beim Halbmond liegt der Schatten der Erde ganz woanders.
+      - label: Ja, er deckt ihn halb zu.
+        reply: Folge der gestrichelten Linie. Trifft sie den Mond irgendwo?
+    nudges:
+      - Such den Mond im Bild und dann den Schatten.
+    done: Die beliebteste Erklärung ist also falsch. Und du hast es selbst gezeigt.
+
+  - kind: talk
+    id: c6
+    goal: Die Mondphasen in eigenen Worten erklären
+    say: "Jetzt sag du es: Warum sieht der Mond jede Woche anders aus?"
+    ask:
+      keywords:
+        - - hälfte
+          - halb
+          - helle seite
+          - beleuchtet
+          - sonne
+          - hell
+        - - kreist
+          - umläuf
+          - dreht
+          - wander
+          - bahn
+          - stellung
+          - steht
+          - blick
+          - sehen
+          - seite
+          - winkel
+      sample: Eine Hälfte ist immer hell. Weil der Mond um uns kreist, sehen wir davon mal mehr und mal weniger.
+    nudges:
+      - Was bleibt immer gleich, egal wo der Mond steht?
+      - Und was ändert sich, während er um uns kreist?
+    done: Besser steht es in keinem Buch.
+
+  - kind: talk
+    id: c7
+    goal: Die Mondfinsternis verstehen
+    say: |-
+      Eine Sache ist noch seltsam. Bei Vollmond steht er genau hinter uns.
+  
+      Warum verdunkelt ihn die Erde dann nicht jeden Monat?
+    board:
+      widget: figure
+      params:
+        scene: orbit
+        center:
+          icon: 🌍
+        body:
+          icon: 🌕
+        angle: 190
+        caption: "Einmal herum: 29,5 Tage von Vollmond zu Vollmond"
+      interactive: false
+    choices:
+      - label: Seine Bahn ist ein wenig gekippt.
+        correct: true
+        reply: Ja, um 5°. Meist zieht er über oder unter dem Schatten vorbei. Trifft er ihn doch, gibt es eine Mondfinsternis.
+      - label: Der Schatten der Erde ist zu klein.
+        reply: Dort draußen ist er noch fast dreimal so breit wie der Mond. Such einen anderen Grund.
+      - label: Der Mond leuchtet selbst.
+        reply: Dann gäbe es keinen Neumond. Er spiegelt nur Sonnenlicht.
+    nudges:
+      - Im Bild liegt alles flach auf dem Papier. Im Weltall auch?
+
+  - kind: talk
+    id: c8
+    goal: Einen Mondmonat ordnen
+    say: Zum Schluss ein Blick an den Himmel. Ordne einen ganzen Monat, beginnend mit Neumond.
+    task:
+      widget: order
+      prompt: Was kommt nach dem Neumond?
+      params:
+        items:
+          - label: Neumond
+          - label: Zunehmende Sichel
+          - label: Zunehmender Halbmond
+          - label: Vollmond
+          - label: Abnehmender Halbmond
+      explanation: Erst sehen wir jede Nacht mehr von der hellen Hälfte, nach dem Vollmond wieder weniger.
+      hints:
+        - "Zunehmen heißt: jede Nacht etwas mehr."
+        - In der Mitte des Monats steht er der Sonne gegenüber.
+    nudges:
+      - "Zunehmen heißt: jede Nacht etwas mehr."
+      - In der Mitte des Monats steht er der Sonne gegenüber.
+    done: Schau heute Abend nach oben. Die helle Seite des Mondes zeigt dir, wo die Sonne gerade ist.

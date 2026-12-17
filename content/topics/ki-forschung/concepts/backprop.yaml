@@ -1,0 +1,546 @@
+id: ai.research.backprop
+type: concept
+title: "Die Kettenregel rückwärts"
+summary: "Wie ein Fehler in einem einzigen Durchlauf alle Gewichte erreicht."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Kleiner Dreh, große Wirkung
+    body: "Drei Zahnräder greifen ineinander. Ein kleiner Dreh am ersten bewegt auch das letzte. Dreh an a und b: Wie stark reagiert der Ausgang auf x?"
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: a*b*x
+        sliders:
+          - id: a
+            label: Rad a
+            min: 0
+            max: 3
+            step: 0.5
+            initial: 1
+          - id: b
+            label: Rad b
+            min: 0
+            max: 3
+            step: 0.5
+            initial: 1
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 12
+      alt: Gerade, deren Steigung das Produkt der zwei Regler ist
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: Rad A treibt B doppelt so schnell an, und B treibt C dreimal so schnell an. Du drehst A **einmal**. Wie oft dreht sich C?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: A
+          - id: b
+            label: B
+          - id: c
+            label: C
+        edges:
+          - from: a
+            to: b
+            label: × 2
+          - from: b
+            to: c
+            label: × 3
+    answer:
+      value: 6
+    hints:
+      - B dreht sich zweimal. Und C bei jeder Drehung von B?
+    explanation: 2 · 3 = 6. Wirkungen in einer Kette werden malgenommen.
+
+  - kind: explain
+    id: c2
+    title: Vorwärts rechnen, rückwärts lernen
+    body: "Ein Netz ist so eine Kette. **Backpropagation** geht sie rückwärts: vom Fehler zurück zu jedem Gewicht. An jeder Station wird einmal malgenommen."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: x
+            label: x
+            sub: Eingabe
+          - id: a
+            label: a
+            sub: a = w₁ · x
+          - id: y
+            label: y
+            sub: y = w₂ · a
+          - id: l
+            label: L
+            sub: L = (y − t)²
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Erst vorwärts. Die Eingabe ist x = 2, die Gewichte sind w₁ = 1 und w₂ = 3. Wie groß ist y?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: x
+            label: x = 2
+          - id: a
+            label: a = ?
+          - id: y
+            label: y = ?
+        edges:
+          - from: x
+            to: a
+            label: w₁ = 1
+          - from: a
+            to: y
+            label: w₂ = 3
+    answer:
+      value: 6
+    hints:
+      - Zuerst a = 1 · 2.
+      - Dann y = 3 · a.
+    explanation: a = 1 · 2 = 2 und y = 3 · 2 = 6. Merk dir a, das brauchen wir gleich wieder.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Richtig wäre t = 5. Der Fehler ist L = (y − t)². Wie steil ist L an der Stelle y = 6? Rechne 2 · (y − t).
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 2
+          - 8
+        y:
+          - 0
+          - 9
+        xLabel: y
+        yLabel: L
+        fns:
+          - expr: (x - 5)**2
+          - expr: 2*(x - 6) + 1
+            tone: warn
+            dashed: true
+        points:
+          - x: 6
+            y: 1
+            tone: warn
+    answer:
+      value: 2
+    hints:
+      - y − t = 6 − 5.
+    explanation: 2 · (6 − 5) = 2. Wächst y um ein kleines Stück, wächst der Fehler etwa doppelt so stark.
+
+  - kind: problem
+    id: c5
+    widget: match
+    prompt: Jede Station kennt nur ihre **eigene** Steigung. Was gehört zusammen?
+    params:
+      pairs:
+        - left: y auf L?
+          right: 2 · (y − t)
+        - left: w₂ auf y?
+          right: a
+        - left: a auf y?
+          right: w₂
+        - left: w₁ auf a?
+          right: x
+      leftTitle: Wie stark wirkt …
+      rightTitle: Steigung
+    hints:
+      - In y = w₂ · a ist a der Faktor vor w₂.
+    explanation: In einem Produkt ist die Steigung nach dem einen Faktor immer der andere.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Jetzt rückwärts. Wie stark wirkt w₂ auf den Fehler? Nimm 2 (von y auf L) mal a = 2.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: w
+            label: w₂
+            tone: warn
+          - id: y
+            label: y
+          - id: l
+            label: L
+        edges:
+          - from: w
+            to: y
+            label: × 2
+          - from: y
+            to: l
+            label: × 2
+    answer:
+      value: 4
+    hints:
+      - Wirkungen in einer Kette werden malgenommen.
+    explanation: 2 · 2 = 4. Das Vorzeichen ist plus, also muss w₂ kleiner werden.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Noch eine Station weiter zurück. Wie stark wirkt w₁ auf den Fehler?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: w
+            label: w₁
+            tone: warn
+          - id: a
+            label: a
+          - id: y
+            label: y
+          - id: l
+            label: L
+        edges:
+          - from: w
+            to: a
+            label: × 2
+          - from: a
+            to: y
+            label: × 3
+          - from: y
+            to: l
+            label: × 2
+    answer:
+      value: 12
+    hints:
+      - Lies alle drei Faktoren an den Pfeilen ab.
+      - 2 · 3 · 2
+    explanation: 2 · 3 · 2 = 12. Die ersten beiden Schritte von hinten hatten wir schon. Sie werden **wiederverwendet**.
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Ein Rückwärtslauf genügt für alle Gewichte
+          right: true
+          why: Jede Station gibt ihr Ergebnis einfach nach hinten weiter.
+        - text: Jedes Gewicht braucht einen eigenen Rückwärtslauf
+          right: false
+          why: Dann wäre das Training großer Netze unbezahlbar.
+        - text: Backpropagation ist dasselbe wie Gradientenabstieg
+          right: false
+          why: Backpropagation berechnet die Steigung. Der Abstieg benutzt sie.
+        - text: Die Zwischenwerte von vorwärts muss man sich merken
+          right: true
+          why: Sie sind die Faktoren auf dem Rückweg.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: Ein Netz hat 1 Million Gewichte. Wer an jedem einzeln wackelt, braucht 1 Million Durchläufe. Wie viele **Rückwärtsläufe** braucht Backpropagation?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 👆
+            label: einzeln wackeln
+            sub: 1 Million Läufe
+          - icon: ⏪
+            label: Backpropagation
+            sub: "?"
+        sep: vs
+    answer:
+      value: 1
+    hints:
+      - Alle Gewichte teilen sich den Weg zurück.
+    explanation: Einer genügt. Er kostet nur wenige Male so viel wie ein Vorwärtslauf, egal wie viele Gewichte es gibt.
+
+  - kind: problem
+    id: c10
+    widget: rewrite
+    prompt: Leite den Fehler selbst ab! D heißt »Steigung nach w«. Das t ist fest.
+    params:
+      start: D ( w a − t ) ²
+      target: 2 ( w a − t ) a
+      maxMoves: 6
+      rules:
+        - name: Außen ableiten, innen nachziehen
+          from: D ( *u ) ²
+          to: 2 ( *u ) D ( *u )
+        - name: Festes t fällt weg
+          from: D ( *u − t )
+          to: D ( *u )
+        - name: Faktor neben w bleibt
+          from: D ( w a )
+          to: a
+    hints:
+      - Beginne außen, beim Quadrat.
+      - Im zweiten D steckt noch das feste t.
+    explanation: "Das ist die Kettenregel in drei Zügen: $\\frac{\\partial L}{\\partial w} = 2(wa - t)\\,a$."
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: Ein altes Netz hat 10 Schichten. Jede nimmt das Signal rückwärts mal 0,25. Was kommt vorn an?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        xLabel: Schichten zurück
+        yLabel: Signal
+        fns:
+          - expr: 0.25**x
+    params:
+      options:
+        - label: Etwa ein Viertel
+          feedback: Das wäre nach nur einer Schicht so.
+        - label: Etwa ein Millionstel
+          correct: true
+        - label: Etwa ein Vierzigstel
+          feedback: Die Faktoren werden malgenommen, nicht addiert.
+    hints:
+      - Fünf Schichten machen schon etwa ein Tausendstel daraus.
+    explanation: 0,25 hoch 10 ist rund 0,000001. Die vorderen Schichten lernen dann fast nichts mehr.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Die Rettung ist ein Umweg: Ausgang = x + f(x). Die Steigung ist 1 + f′(x). Wie groß ist sie, wenn f′(x) = 0 ist?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: x
+            label: x
+            x: 8
+            y: 50
+          - id: f
+            label: f(x)
+            x: 45
+            y: 22
+          - id: s
+            label: +
+            x: 85
+            y: 50
+        edges:
+          - from: x
+            to: f
+          - from: f
+            to: s
+          - from: x
+            to: s
+            label: Umweg
+            tone: ok
+    answer:
+      value: 1
+    hints:
+      - Setz 0 für f′(x) ein.
+    explanation: Der Umweg lässt mindestens eine 1 stehen. Mit diesen **Residualverbindungen** lernen auch Netze mit hundert Schichten.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Der Optimierer **Adam** merkt sich einen laufenden Mittelwert: m = 0,9 · m + 0,1 · g. Am Anfang ist m = 0. Dann kommt g = 10. Wie groß ist m?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: neues m
+            parts:
+              - size: 9
+                text: 0,9 · m
+              - size: 1.6
+                text: g
+                tone: warn
+    answer:
+      value: 1
+    hints:
+      - 0,9 · 0 + 0,1 · 10
+    explanation: m = 1, obwohl der Gradient 10 war. Am Anfang ist der Mittelwert also viel zu klein.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Adam behebt das. Nach einem Schritt teilt er m = 1 durch 1 − 0,9. Was kommt heraus?
+    answer:
+      value: 10
+      tolerance: 0.001
+    hints:
+      - 1 − 0,9 = 0,1.
+    explanation: "1 : 0,1 = 10. Genau der Gradient, den wir gesehen haben."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Adam teilt den Schritt durch die typische Größe des Gradienten. Lernrate 0,01. Einmal ist der erste Gradient 10, einmal 0,001. Wie groß ist der erste Schritt?
+    params:
+      options:
+        - label: Bei 10 viel größer
+          feedback: So wäre es beim einfachen Gradientenabstieg.
+        - label: Beide Male etwa 0,01
+          correct: true
+        - label: Bei 0,001 ist er null
+          feedback: Geteilt wird durch die Größe selbst. Was ist 0,001 durch 0,001?
+    hints:
+      - Zahl durch eigene Größe ergibt 1.
+    explanation: Beim ersten Schritt kürzt sich die Größe weg. Übrig bleibt nur die Richtung mal Lernrate.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: Ein Tal ist in eine Richtung 100-mal so stark gekrümmt wie in die andere. Stabil bleibt der Abstieg nur, wenn Lernrate · 100 kleiner als 2 ist. Wo liegt die Grenze?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - 0
+          - 9
+        numbers: false
+        fns:
+          - expr: 12*x**2
+            label: steil
+            tone: warn
+          - expr: 0.3*x**2
+            label: flach
+    answer:
+      value: 0.02
+      tolerance: 0.0001
+    hints:
+      - Teile 2 durch 100.
+    explanation: Die steile Richtung zwingt zu winzigen Schritten, und die flache kommt kaum voran. Adam gleicht das zum Teil aus.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Beweise: Ein Schritt mit Rate 1/L senkt f garantiert. Annahme: Die Steigung ändert sich höchstens L-mal so schnell wie der Ort."
+    params:
+      items:
+        - label: "Aus der Annahme: $f(y) \\le f(x) + \\nabla f \\cdot (y-x) + \\frac{L}{2}|y-x|^2$"
+        - label: Wähle den Schritt $y = x - \frac{1}{L}\nabla f$
+        - label: "Einsetzen: $f(y) \\le f(x) - \\frac{1}{L}|\\nabla f|^2 + \\frac{1}{2L}|\\nabla f|^2$"
+        - label: "Zusammenfassen: $f(y) \\le f(x) - \\frac{1}{2L}|\\nabla f|^2$"
+    hints:
+      - Am Anfang steht die Annahme, am Ende der Gewinn.
+    explanation: Das ist das **Abstiegslemma**. Es braucht keine Konvexität. Es verspricht aber auch kein globales Minimum.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Rechne es aus: L = 4 und das Quadrat der Steigung ist 8. Um wie viel sinkt f mindestens?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: f(y) \le f(x) - \frac{1}{2L}\,|\nabla f|^2
+    answer:
+      value: 1
+    hints:
+      - Teile 8 durch 2 · 4.
+    explanation: "8 : (2 · 4) = 1. Je flacher das Gelände, desto kleiner der garantierte Gewinn."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Bewiesen oder nicht?
+    params:
+      cards:
+        - text: Adam findet bei jedem konvexen Problem das Minimum
+          right: false
+          why: Reddi, Kale und Kumar fanden 2018 ein einfaches Gegenbeispiel.
+        - text: Es ist voll verstanden, warum Riesennetze gute Lösungen finden
+          right: false
+          why: Für sehr breite Netze gibt es Sätze. Für echte Modelle fehlt eine ganze Theorie.
+        - text: Steigung null kann auch ein Sattel sein
+          right: true
+          why: In vielen Dimensionen sind Sättel sogar häufig.
+        - text: Das Abstiegslemma braucht eine kleine Lernrate
+          right: true
+          why: In der Praxis trainiert man oft knapp an der Grenze, und es klappt trotzdem. Warum, ist offen.
+      left: falsch
+      right: stimmt
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär Lux: Warum rechnet man beim Lernen rückwärts statt jedes Gewicht einzeln zu testen?"
+    params:
+      keywords:
+        - - rückwärts
+          - hinten
+          - zurück
+          - vom Fehler
+        - - einmal
+          - ein Durchlauf
+          - einziger
+          - einzigen
+          - wiederverwend
+          - gemeinsam
+        - - alle Gewichte
+          - jedes Gewicht
+          - Gewichte
+          - Millionen
+      min: 2
+      sample: Der Fehler wandert einmal rückwärts durchs Netz. Dabei werden Zwischenergebnisse wiederverwendet, und alle Gewichte bekommen ihre Steigung in einem Durchlauf.
+    difficulty: 3
+
+srs:
+  cards_from: ["c7", "c8", "d4"]

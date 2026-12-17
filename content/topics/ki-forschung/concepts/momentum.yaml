@@ -1,0 +1,124 @@
+id: ai.research.momentum
+type: concept
+title: "Schwung im Fehlertal"
+summary: "Steuere einen Optimierer, der nicht sofort bremsen kann."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Schwung im Fehlertal
+    body: |-
+      Gute Optimierer haben **Schwung**: Sie rollen weiter, auch ohne neuen Stoß.
+  
+      In jedem Zug änderst du das Tempo nur um 1 je Richtung. Schwung macht schnell, aber bremsen musst du rechtzeitig.
+
+  - kind: problem
+    id: c2
+    widget: racer
+    prompt: Freie Bahn. Sammle Schwung und erreiche das Ziel.
+    params:
+      map:
+        - ............
+        - S..........F
+        - ............
+      maxMoves: 9
+    hints:
+      - Gib in jedem Zug nach rechts Gas.
+      - Das Tempo bleibt erhalten, auch wenn du nichts tust.
+    explanation: Zeigen alle Stöße in dieselbe Richtung, wächst das Tempo. So kommt ein Optimierer auf flachen Strecken voran.
+
+  - kind: problem
+    id: c3
+    widget: racer
+    prompt: Jetzt musst du **sanft** ankommen, höchstens mit Tempo 1.
+    params:
+      map:
+        - "##############"
+        - S...........F#
+        - "##############"
+      maxMoves: 10
+      landing: 1
+    hints:
+      - Fang schon auf halber Strecke an zu bremsen.
+      - Mit Tempo 3 rollst du noch 3 + 2 + 1 Felder.
+    explanation: Zu viel Schwung schießt über das Tal hinaus. Darum senkt man die Lernrate gegen Ende.
+
+  - kind: problem
+    id: c4
+    widget: curve
+    prompt: "Bau den Fahrplan für die Lernrate: a ist der Start, b die Dauer."
+    params:
+      expr: a*(1 + cos(pi*x/b))/2
+      params:
+        - id: a
+          min: 1
+          max: 6
+          step: 0.5
+          initial: 2
+        - id: b
+          min: 4
+          max: 12
+          step: 1
+          initial: 5
+      x:
+        - 0
+        - 10
+      y:
+        - -1
+        - 6
+      tolerance: 0.25
+      stars:
+        - x: 0
+          y: 4
+        - x: 5
+          y: 2
+        - x: 10
+          y: 0
+    hints:
+      - Beim Start, also x = 0, steht die Kurve genau auf a.
+      - Bei x = b ist sie unten angekommen.
+    explanation: Erst große Schritte, dann immer kleinere. Dieser **Kosinus-Fahrplan** steckt im Training vieler Sprachmodelle.
+
+  - kind: problem
+    id: c5
+    widget: racer
+    prompt: Eine enge Schlucht. Nimm Schwung mit, aber bleib nicht an der Wand hängen.
+    params:
+      map:
+        - S.....######
+        - ......######
+        - "#####.######"
+        - "#####.######"
+        - "#####......."
+        - "#####......F"
+      maxMoves: 13
+      landing: 1
+    hints:
+      - Bremse vor der ersten Kurve ganz ab.
+      - In der Schlucht darf es nur nach unten gehen.
+    explanation: "Echte Fehlertäler sind oft so eng: steil zur Seite, flach nach vorn. Schwung mittelt das Hin und Her weg."
+
+  - kind: problem
+    id: c6
+    widget: racer
+    prompt: "Finale: Umweg, Engstelle, Landung. Bring den Optimierer ins Ziel."
+    params:
+      map:
+        - S....#......
+        - .....#......
+        - .....#..##..
+        - ........##..
+        - ........##..
+        - "####....##.F"
+        - "####....##.."
+      maxMoves: 15
+      landing: 1
+    hints:
+      - Erst unter der Wand durch, dann über den Block hinweg.
+      - "Plane zwei Züge voraus: Wo stehst du, wenn du nicht bremst?"
+    explanation: Der kürzeste Weg nach unten ist selten gerade. Schwung hilft über flache Stellen und kleine Buckel hinweg.

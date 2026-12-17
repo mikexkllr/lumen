@@ -1,0 +1,285 @@
+id: stats.clustering.curse
+type: concept
+title: "The curse of dimensionality"
+summary: "Explore with Lux why nobody is average any more in high dimensions."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Look for the average person
+    say: |-
+      You are with the US Air Force in the 1950s. 4063 pilots are measured: arms, legs, chest – ten measurements.
+  
+      How many are in the middle third for **all ten**?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 3
+        step: 1
+        numbers: none
+        ranges:
+          - from: 1
+            to: 2
+            label: middle third
+        ends:
+          - small
+          - large
+      interactive: false
+    choices:
+      - label: More than 1000
+        reply: Average is common, isn’t it? Remember your number.
+      - label: About 100
+        reply: A cautious guess. Remember your number.
+      - label: Not a single one
+        reply: That would be crazy, wouldn’t it? Remember your answer.
+    done: You will get the answer at the end. First, let us look at the reason.
+
+  - kind: talk
+    id: c2
+    goal: Count the inside of the square
+    say: |-
+      Start small, with two measurements. Each person is then a dot in a square of 10 × 10 cells.
+  
+      The rim is one cell wide. How many cells are **not** on the rim?
+    board:
+      widget: pixels
+      params:
+        cells:
+          - "##########"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "##########"
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Cells on the inside
+      answer:
+        value: 64
+      explanation: "Two cells drop out in each direction: 8 · 8 = 64."
+      hints:
+        - In every row one cell drops out on the left and one on the right.
+        - Inside there are 8 rows of 8 cells.
+    nudges:
+      - In every row one cell drops out on the left and one on the right.
+      - Inside there are 8 rows of 8 cells.
+    done: 64 out of 100 are inside, 36 on the rim. Still harmless.
+
+  - kind: talk
+    id: c3
+    goal: Take the step into the third dimension
+    say: |-
+      A third measurement turns it into a cube of 1000 little boxes. Again the outermost layer is the rim.
+  
+      How many boxes are inside?
+    task:
+      widget: numeric
+      prompt: Boxes on the inside
+      answer:
+        value: 512
+      explanation: 8 · 8 · 8 = 512. Only just over half is inside.
+      hints:
+        - Before it was 8 · 8. Now there is one more direction.
+        - 64 · 8 = ?
+    nudges:
+      - Before it was 8 · 8. Now there is one more direction.
+      - 64 · 8 = ?
+    done: From 64% down to 51%. With every new measurement you multiply by **0.8** once more.
+
+  - kind: talk
+    id: c4
+    goal: See that in high dimensions everything lies on the rim
+    say: |-
+      Full speed ahead. The number of measurements grows to the right, the share **on the rim** in per cent upwards.
+  
+      The slider changes the width of the rim. What happens with a 10% rim and 20 measurements?
+    board:
+      widget: slider
+      params:
+        expr: 100*(1 - (1 - r/50)^x)
+        sliders:
+          - id: r
+            label: Rim in %
+            min: 1
+            max: 20
+            step: 1
+            initial: 5
+        x:
+          - 1
+          - 50
+        y:
+          - 0
+          - 100
+      interactive: true
+    watch:
+      - when: r == 10
+        say: Now the rim is as wide as before. Find 20 on the lower axis.
+      - when: r <= 2
+        say: A paper-thin rim! And still the curve keeps climbing to the right.
+    choices:
+      - label: About half is on the rim.
+        reply: Set the slider to 10 and go to 20 on the lower axis.
+      - label: Almost everything is on the rim.
+        correct: true
+        reply: Yes, about 99%. The inside is practically empty.
+      - label: Almost nothing is on the rim.
+        reply: Look which way the curve is going.
+    nudges:
+      - Set the slider to 10. How high is the curve at 20?
+
+  - kind: talk
+    id: c5
+    goal: Understand why closeness loses its meaning
+    say: |-
+      This affects neighbourhoods too. I scattered 100 random points: how many times further away than the **nearest** is the **farthest**?
+  
+      What does that mean for 1000 features?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: 2 features
+            value: 22
+            text: 22×
+          - label: 10 features
+            value: 2.6
+            text: 2.6×
+          - label: 100 features
+            value: 1.3
+            text: 1.3×
+          - label: 1000 features
+            value: 1.1
+            text: 1.1×
+      interactive: false
+    choices:
+      - label: The nearest point is extremely close.
+        reply: "Look at the last row: the farthest is only 1.1 times as far away."
+      - label: All are almost equally far away.
+        correct: true
+        reply: Exactly. “The nearest neighbour” then tells you hardly anything.
+    nudges:
+      - "1.1 times as far: is that much of a difference?"
+
+  - kind: talk
+    id: c6
+    goal: State the consequence for algorithms
+    say: Your turn to explain. K-means puts points that are **close** into one group. Why does that go wrong with 1000 random features?
+    ask:
+      keywords:
+        - - equally far
+          - same distance
+          - equally close
+          - distances
+          - distance
+          - no difference
+          - hardly any difference
+          - tell apart
+          - similarly far
+          - no neighbours
+          - all far
+          - closeness
+      sample: All distances are almost the same. Then no points are clearly close enough to form a group.
+    nudges:
+      - What do we know about the distances?
+      - Everyone is the same distance away. Then who belongs together?
+    done: That is right. Richard Bellman called this the **curse of dimensionality**.
+
+  - kind: talk
+    id: c7
+    goal: Solve the riddle from the beginning
+    say: |-
+      Back to the pilots. Measure some yourself: one tap on 10 gives the ten measurements of **one** person. Then reset.
+  
+      How many of the 4063 were in the middle **ten times**?
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: middle
+            weight: 1
+          - label: outside
+            weight: 2
+        sample:
+          - 1
+          - 10
+      interactive: true
+    watch:
+      - when: draws == 10 && count(0) >= 6
+        say: Pretty average already! But all ten would have to be in the middle.
+      - when: draws == 10 && count(0) < 6
+        say: That was one person. How many of the ten measurements are in the middle?
+    choices:
+      - label: About 1350, a third
+        reply: That would be a single measurement. But there are ten.
+      - label: About 400
+        reply: "Keep going: a third of a third of a third …"
+      - label: None
+        correct: true
+        reply: Really none. Gilbert Daniels found this out in 1952. After that, seats and pedals were built to be adjustable.
+    nudges:
+      - 4063 → 1354 → 451 → 150 → 50 → …
+    done: In many dimensions **nobody** is average.
+
+  - kind: talk
+    id: c8
+    goal: "Sense the way out: fewer real directions"
+    say: |-
+      And yet your phone recognises faces from thousands of pixels. How can that be, despite the curse?
+  
+      What do you suspect?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        points:
+          - x: 1
+            y: 1.6
+          - x: 2
+            y: 2.1
+          - x: 2.6
+            y: 3.2
+          - x: 3.5
+            y: 3.6
+          - x: 4.2
+            y: 4.7
+          - x: 5
+            y: 5.1
+          - x: 5.8
+            y: 5.6
+          - x: 6.5
+            y: 6.9
+          - x: 7.4
+            y: 7.2
+          - x: 8.2
+            y: 8.5
+          - x: 9
+            y: 8.8
+      interactive: false
+    choices:
+      - label: More pixels solve the problem.
+        reply: More features make the curse worse at first. Look at the dots.
+      - label: Real data do not fill the space at all.
+        correct: true
+        reply: Yes! Two measurements, but the dots lie almost on one line. We will look for such lines next.
+    nudges:
+      - Two axes, but how many directions do the dots really use?

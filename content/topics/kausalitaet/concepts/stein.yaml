@@ -1,0 +1,242 @@
+id: stats.causal.stein
+type: concept
+title: "Steins verrückte Entdeckung"
+summary: "Mit Lux herausfinden, warum man einzelne Messwerte nie ganz ernst nehmen sollte."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vorhersage wagen
+    say: |-
+      Baseball, Frühjahr 1970. Roberto Clemente trifft bei seinen ersten 45 Versuchen **40 %**. Das ist sensationell.
+  
+      Was schafft er im Rest der Saison?
+    choices:
+      - label: Wieder rund 40 %
+        reply: Er hat es ja gezeigt. Schauen wir, wie es den anderen Spielern ging.
+      - label: Etwas weniger
+        reply: Warum eigentlich? Schauen wir, wie es den anderen Spielern ging.
+      - label: Noch mehr
+        reply: Im Lauf ist im Lauf? Schauen wir, wie es den anderen Spielern ging.
+
+  - kind: talk
+    id: c2
+    goal: Den Rückfall zur Mitte sehen
+    say: |-
+      18 Spieler, jeder ein Punkt. Nach rechts: der Start in Prozent. Nach oben: der Rest der Saison.
+  
+      Auf der steilen Linie wäre beides gleich. Dreh sie, bis sie zu den Punkten passt. Was fällt dir auf?
+    board:
+      widget: slider
+      params:
+        expr: 26.5 + c*(x - 26.5)
+        sliders:
+          - id: c
+            label: Steilheit
+            min: 0
+            max: 1
+            step: 0.1
+            initial: 1
+        x:
+          - 10
+          - 45
+        y:
+          - 10
+          - 45
+        showCoordinates: false
+        markers:
+          - x: 40
+            y: 34.6
+          - x: 37.8
+            y: 29.8
+          - x: 35.6
+            y: 27.6
+          - x: 33.3
+            y: 22.2
+          - x: 31.1
+            y: 27.3
+          - x: 31.1
+            y: 27
+          - x: 28.9
+            y: 26.3
+          - x: 26.7
+            y: 21
+          - x: 24.4
+            y: 26.9
+          - x: 24.4
+            y: 23
+          - x: 22.2
+            y: 26.4
+          - x: 22.2
+            y: 25.6
+          - x: 22.2
+            y: 30.3
+          - x: 22.2
+            y: 22.6
+          - x: 20
+            y: 28.6
+          - x: 17.8
+            y: 31.6
+          - x: 15.6
+            y: 20
+      interactive: true
+    watch:
+      - when: c <= 0.3
+        say: Jetzt läuft die Linie mitten durch die Wolke. Sie ist fast flach!
+      - when: c <= 0.6
+        say: Schon besser. Geht es noch flacher?
+    choices:
+      - label: Alle liegen auf der Linie.
+        reply: "Schau ganz rechts: Liegen die Punkte dort auf, über oder unter der Linie?"
+      - label: Starke Starter fallen, schwache steigen.
+        correct: true
+        reply: Ja. Alle rutschen zur Mitte. Ein Teil des Starts war einfach Glück oder Pech.
+      - label: Starke Starter werden noch besser.
+        reply: "Lies den Punkt ganz rechts ab: Start 40, und der Rest?"
+    nudges:
+      - Vergleich die Punkte ganz rechts und ganz links mit der Linie.
+
+  - kind: talk
+    id: c3
+    goal: Die beste Schrumpfung blind finden
+    say: |-
+      Also ziehen wir alle zur Mitte. Aber wie stark? x = 1 heißt: Jeder behält seinen Startwert. x = 0: Alle bekommen den Durchschnitt.
+  
+      Die Höhe ist der **Gesamtfehler** bei allen 18. Such das Tal!
+    task:
+      widget: hunt
+      prompt: Wie viel vom eigenen Startwert soll übrig bleiben?
+      params:
+        mode: valley
+        min: 0
+        max: 1
+        tries: 6
+        tolerance: 0.06
+        expr: 82.51*x**2 - 31.26*x + 24.3
+      explanation: Das Tal liegt bei rund 0,19. Vom eigenen Vorsprung bleibt nur ein Fünftel.
+      hints:
+        - Miss zuerst in der Mitte.
+        - Das Tal liegt näher bei 0 als bei 1.
+    nudges:
+      - Miss zuerst in der Mitte.
+      - Das Tal liegt näher bei 0 als bei 1.
+    done: Nur etwa ein **Fünftel** des eigenen Abstands zählt! Der Gesamtfehler fällt von 76 auf gut 21.
+
+  - kind: talk
+    id: c4
+    goal: Die Schrumpfung an einer Person rechnen
+    say: |-
+      Jetzt schrumpfst du selbst. Alvis startete mit 15,6 %. Der Durchschnitt aller ist 26,5 %. Er liegt also 10,9 darunter.
+  
+      Behalte davon ein Fünftel. Welche Vorhersage ergibt das?
+    task:
+      widget: numeric
+      prompt: Vorhersage in Prozent, auf eine Stelle
+      params:
+        unit: "%"
+      answer:
+        value: 24.3
+        tolerance: 0.06
+      explanation: "10,9 : 5 ≈ 2,2 und 26,5 − 2,2 = 24,3."
+      hints:
+        - Ein Fünftel von 10,9 ist ungefähr 2,2.
+        - 26,5 − 2,2 = ?
+    nudges:
+      - Ein Fünftel von 10,9 ist ungefähr 2,2.
+      - 26,5 − 2,2 = ?
+    done: Er schaffte dann 20 %. Dein Wert ist knapp näher dran als die 15,6. Bei 16 von 18 Spielern gewinnt das Schrumpfen.
+
+  - kind: talk
+    id: c5
+    goal: Die Provokation spüren
+    say: |-
+      Und jetzt wird es verrückt. Charles Stein bewies 1956: Das klappt **immer**, sobald man drei oder mehr Größen schätzt.
+  
+      Sogar bei Fieber, Weizenpreis und Torquote zusammen, gleich genau gemessen. Glaubst du das?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🌡️
+            label: Fieber
+          - icon: 🌾
+            label: Preis
+          - icon: ⚽
+            label: Tore
+        sep: +
+      interactive: false
+    choices:
+      - label: Niemals, die haben nichts miteinander zu tun.
+        reply: So reagierten auch viele Fachleute. Suchen wir den Grund.
+      - label: Vielleicht, wenn man nur die Summe der Fehler zählt.
+        reply: Du bist auf einer heißen Spur. Suchen wir den Grund.
+
+  - kind: talk
+    id: c6
+    goal: Sehen, dass Messpunkte zu weit außen liegen
+    say: |-
+      Nimm drei Größen als Punkt im Raum. Sein wahrer Abstand zur Mitte ist 5, im Quadrat **25**.
+  
+      Jede der drei Messungen wackelt und legt im Schnitt 1 auf das Quadrat drauf. Wie groß ist der **gemessene** quadrierte Abstand im Schnitt?
+    task:
+      widget: numeric
+      prompt: Gemessener quadrierter Abstand
+      answer:
+        value: 28
+      explanation: 25 + 1 + 1 + 1 = 28.
+      hints:
+        - Drei Richtungen, jede legt 1 drauf.
+        - 25 + 3 = ?
+    nudges:
+      - Drei Richtungen, jede legt 1 drauf.
+      - 25 + 3 = ?
+    done: Das Rauschen schiebt den Punkt im Schnitt **nach außen**. Je mehr Größen, desto weiter. Also zieht man ihn ein Stück zurück.
+
+  - kind: talk
+    id: c7
+    goal: Schrumpfung selbst begründen
+    say: "Sag es in deinen Worten: Warum sollte man dem **besten** Wert einer langen Liste nicht ganz trauen?"
+    ask:
+      keywords:
+        - - glück
+          - zufall
+          - rauschen
+          - wackel
+          - schwank
+          - ausreißer
+          - zu hoch
+          - übertrieben
+          - zu weit
+          - mitte
+          - durchschnitt
+          - nicht nur können
+          - glücklich
+      sample: Wer ganz oben steht, hatte meist auch Glück. Der wahre Wert liegt wohl näher an der Mitte.
+    nudges:
+      - Was braucht man außer Können, um ganz oben zu stehen?
+      - Denk an Clementes Start und den Rest der Saison.
+    done: Genau. Ganz oben steht oft, wer gut war **und** Glück hatte.
+
+  - kind: talk
+    id: c8
+    goal: Die Grenze des Satzes erkennen
+    say: |-
+      Zum Schluss der Haken. Das Schrumpfen senkt den **Gesamtfehler**.
+  
+      Für wen kann es trotzdem ein schlechtes Geschäft sein?
+    choices:
+      - label: Für niemanden, jeder einzelne Wert wird besser.
+        reply: Stell dir jemanden vor, der wirklich einzigartig gut ist. Was macht das Schrumpfen mit ihm?
+      - label: Für echte Ausnahmetalente
+        correct: true
+        reply: Ja. Sie werden zu stark heruntergezogen. Der Satz verspricht nur etwas für die **Summe**.
+      - label: Für Spieler genau in der Mitte
+        reply: Wie weit werden die denn verschoben?
+    nudges:
+      - Wer liegt wirklich weit weg von der Mitte?

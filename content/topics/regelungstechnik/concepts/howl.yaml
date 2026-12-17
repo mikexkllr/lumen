@@ -1,0 +1,256 @@
+id: ee.control.howl
+type: concept
+title: "Warum pfeift das Mikrofon?"
+summary: "Dieselbe Rückkopplung kann alles beruhigen oder alles zerreißen. Finde die Grenze."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Jemand tippt ans Mikrofon. Die Box gibt das Klopfen aus, das Mikrofon hört es wieder, und so weiter.
+  
+      Wann wird daraus ein Pfeifen?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: m
+            label: Mikrofon
+          - id: v
+            label: Verstärker
+          - id: b
+            label: Box
+          - id: l
+            label: Luft
+      interactive: false
+    choices:
+      - label: Immer, sobald es einen Kreis gibt.
+        reply: Dann würde jedes Konzert pfeifen. Es muss noch etwas dazukommen.
+      - label: Wenn eine Runde lauter zurückkommt.
+        reply: Das klingt vernünftig. Machen wir es genau.
+      - label: Wenn das Mikrofon billig ist.
+        reply: Auch teure pfeifen. Es liegt am Kreis.
+
+  - kind: talk
+    id: c2
+    goal: Die Grenze k = 1 finden
+    say: |-
+      Jede Runde wird das Klopfen mit einer Zahl **k** malgenommen. Nach rechts laufen die Runden, nach oben die Lautstärke.
+  
+      Zieh an k. Wo liegt die Grenze?
+    board:
+      widget: slider
+      params:
+        expr: k^x
+        x:
+          - 0
+          - 12
+        y:
+          - 0
+          - 4
+        sliders:
+          - id: k
+            label: Faktor pro Runde k
+            min: 0.3
+            max: 1.3
+            step: 0.1
+            initial: 0.5
+      alt: Lautstärke des Echos über der Zahl der Runden
+      interactive: true
+    watch:
+      - when: k > 1.05
+        say: Jetzt ist jede Runde lauter als die letzte. So beginnt das Pfeifen.
+      - when: k > 0.95 && k < 1.05
+        say: "Genau auf der Kante: Der Ton stirbt nicht und wächst nicht."
+    choices:
+      - label: Bei k = 0,5.
+        reply: Da ist das Echo nach ein paar Runden weg. Dreh weiter.
+      - label: Bei k = 1.
+        correct: true
+        reply: Ja. Darunter stirbt jedes Echo, darüber wächst es ohne Ende.
+      - label: Es gibt keine.
+        reply: Vergleiche 0,9 mit 1,1. Was macht die Kurve?
+    nudges:
+      - Stell k einmal etwas unter 1 und einmal etwas darüber.
+
+  - kind: talk
+    id: c3
+    goal: Die unendliche Summe finden
+    say: |-
+      Unter der Grenze addieren sich alle Echos. Bei k = 0,5 hörst du 1 + ½ + ¼ + ⅛ + …
+  
+      Wie laut wird das zusammen?
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 8
+                text: "1"
+              - size: 4
+                text: ½
+              - size: 2
+                text: ¼
+              - size: 1
+                text: ⅛
+              - size: 1
+                text: …
+                tone: muted
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "Die ganze Summe ist:"
+      answer:
+        value: 2
+      explanation: "Jeder Schritt halbiert den Abstand zur 2. Allgemein ist die Summe 1 : (1 − k)."
+      hints:
+        - 1 + ½ = 1,5. Dann 1,75. Dann 1,875 …
+        - Der Abstand zu welcher Zahl halbiert sich jedes Mal?
+    nudges:
+      - 1 + ½ = 1,5. Dann 1,75. Dann 1,875 …
+      - Der Abstand zu welcher Zahl halbiert sich jedes Mal?
+    done: "Die Regel dahinter: 1 : (1 − k). Bei k = 0,9 wird aus eins schon zehn. Kurz vor dem Pfeifen hallt der ganze Saal."
+
+  - kind: talk
+    id: c4
+    goal: Gegenkopplung drückt Störungen weg
+    say: |-
+      Jetzt drehen wir das Vorzeichen um: Das Signal kommt zurück und wird **abgezogen**. Das ist Gegenkopplung.
+  
+      Von einer Störung bleibt dann nur 1 : (1 + K) übrig.
+    task:
+      widget: slider
+      prompt: Stell K so ein, dass von der Störung nur ein Zehntel bleibt.
+      params:
+        expr: 1/(1 + k)
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        sliders:
+          - id: k
+            label: Verstärkung K
+            min: 0
+            max: 20
+            step: 1
+            initial: 0
+        target:
+          expr: "0.1"
+          label: Ziel
+      answer:
+        values:
+          k: 9
+      explanation: "1 : (1 + 9) = 0,1."
+      hints:
+        - Unter dem Bruchstrich muss 10 stehen.
+        - 1 + K = 10.
+    nudges:
+      - Unter dem Bruchstrich muss 10 stehen.
+      - 1 + K = 10.
+    done: Je kräftiger die Gegenkopplung, desto weniger stört. Da könnte man K doch einfach riesig machen …
+
+  - kind: talk
+    id: c5
+    goal: Verspätung macht aus Minus ein Plus
+    say: |-
+      Nur kommt das Gegensignal nie sofort. Es braucht **Zeit** für seine Runde.
+  
+      Verzögere es, bis es mit der Störung im Gleichschritt schwingt.
+    watch:
+      - when: d > 60 && d < 150
+        say: Merkst du es? Es hilft schon weniger als am Anfang.
+    task:
+      widget: slider
+      prompt: Schieb die Kurve genau auf die gestrichelte Störung.
+      params:
+        expr: -sin(x - d*pi/180)
+        x:
+          - 0
+          - 12.6
+        y:
+          - -2
+          - 2
+        sliders:
+          - id: d
+            label: Verspätung in Grad
+            min: 0
+            max: 360
+            step: 15
+            initial: 0
+        target:
+          expr: sin(x)
+          label: Störung
+      answer:
+        values:
+          d: 180
+      explanation: Eine halbe Periode Verspätung, also 180°, dreht das Vorzeichen um.
+      hints:
+        - Am Anfang sind Berg und Tal genau vertauscht.
+        - Wie weit ist es vom Tal bis zum nächsten Berg?
+    nudges:
+      - Am Anfang sind Berg und Tal genau vertauscht.
+      - Wie weit ist es vom Tal bis zum nächsten Berg?
+    done: "Da ist die Falle: Zu spät heißt falsch herum. Dein Helfer schiebt jetzt mit."
+
+  - kind: talk
+    id: c6
+    goal: Die Schwingbedingung selbst formulieren
+    say: |-
+      Setz die zwei Teile zusammen.
+  
+      Wann fängt auch eine **Gegenkopplung** an zu pfeifen?
+    ask:
+      keywords:
+        - - spät
+          - verzöger
+          - verspät
+          - halbe periode
+          - "180"
+          - zeit
+          - umgedreht
+          - gleichschritt
+        - - verstärkung
+          - stark
+          - laut
+          - k = 1
+          - über 1
+          - größer als 1
+          - mindestens 1
+          - groß
+      min: 2
+      sample: Wenn das Signal eine halbe Periode zu spät kommt und die Verstärkung pro Runde mindestens 1 ist.
+    nudges:
+      - "Denk an die Grenze von vorhin: k = 1."
+      - "Nenne beides: die Verspätung und die Verstärkung."
+    done: Genau das prüfen Ingenieur:innen bei jedem Regler, vom Autopiloten bis zur Heizung.
+
+  - kind: talk
+    id: c7
+    goal: Das Wissen anwenden
+    say: |-
+      Zurück auf die Bühne. Es pfeift!
+  
+      Was hilft **nicht**?
+    choices:
+      - label: Das Mikrofon von der Box wegdrehen.
+        reply: "Doch, das hilft: Dann kommt pro Runde weniger zurück."
+      - label: Den Verstärker leiser stellen.
+        reply: "Doch, das hilft: k sinkt unter 1."
+      - label: Näher an die Box gehen.
+        correct: true
+        reply: Richtig, das macht es schlimmer. Jede Runde kommt lauter zurück.
+      - label: Den Pfeifton herausfiltern.
+        reply: "Doch, so machen es Profis: Sie senken k nur bei dieser einen Frequenz."
+    nudges:
+      - Such die Antwort, die k größer macht.

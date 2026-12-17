@@ -1,0 +1,174 @@
+id: ai.llm.forge
+type: concept
+title: "Token forge"
+summary: "Forge letters into tokens, the way a language model reads."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Token forge
+    body: |-
+      A language model does not read letters. It reads pieces: **tokens**. Rules glue neighbours together.
+  
+      Apply rules until you reach your target. Careful: the order matters!
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Forge four letters into one single token.
+    params:
+      start: w a r m
+      target: warm
+      maxMoves: 5
+      rules:
+        - from: a r
+          to: ar
+        - from: w ar
+          to: war
+        - from: war m
+          to: warm
+    hints:
+      - Which rule already fits the letters?
+      - First “a r”, then build outwards.
+    explanation: Each rule turns two neighbours into one piece. In the end the model sees just one single sign.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: One rule is a trap. Forge two tokens.
+    params:
+      start: f a s t e r
+      target: fast er
+      maxMoves: 6
+      rules:
+        - from: s t
+          to: st
+        - from: a st
+          to: ast
+        - from: f ast
+          to: fast
+        - from: t e
+          to: te
+        - from: e r
+          to: er
+    hints:
+      - The target needs “er” at the end. So which rule must not snatch the “e”?
+      - Start with “s t” and leave “t e” alone.
+    explanation: “er” is part of a great many words. That is why it deserves its own token.
+
+  - kind: problem
+    id: c4
+    widget: stream
+    prompt: Frequent pieces get a token of their own. Is it worth it here?
+    params:
+      lanes:
+        - Worth it
+        - Too rare
+      misses: 2
+      seconds: 6
+      cards:
+        - text: ing
+          lane: 0
+        - text: qzx
+          lane: 1
+        - text: and
+          lane: 0
+        - text: pre
+          lane: 0
+        - text: jpw
+          lane: 1
+        - text: ness
+          lane: 0
+        - text: vkq
+          lane: 1
+        - text: the
+          lane: 0
+        - text: xfj
+          lane: 1
+        - text: tion
+          lane: 0
+    hints:
+      - Think of a few words. Does the piece appear in them?
+      - What you can hardly pronounce is usually rare.
+    explanation: While learning, a tokeniser counts which neighbours appear together most often. It glues those first.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: Another model has different rules. Forge its target.
+    params:
+      start: b a n a n a
+      target: ba na na
+      maxMoves: 5
+      rules:
+        - from: b a
+          to: ba
+        - from: a n
+          to: an
+        - from: n a
+          to: na
+        - from: na na
+          to: nana
+    hints:
+      - In the target every piece starts with a b or an n.
+      - The rule “a n” would tear the syllables apart.
+    explanation: Same word, other rules, other tokens. That is why two models count the same text differently.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: Squeeze eight letters into two tokens.
+    params:
+      start: m a m a p a p a
+      target: mama papa
+      maxMoves: 8
+      rules:
+        - from: m a
+          to: ma
+        - from: a m
+          to: am
+        - from: p a
+          to: pa
+        - from: a p
+          to: ap
+        - from: ma ma
+          to: mama
+        - from: pa pa
+          to: papa
+    hints:
+      - Finish all the small pieces first.
+      - You need “ma” twice and “pa” twice.
+    explanation: Small pieces grow into bigger ones. That is how a long text fits into few tokens.
+
+  - kind: problem
+    id: c7
+    widget: rewrite
+    prompt: "Masterpiece: turn the tongue-twister into the target."
+    params:
+      start: r h u b a r b b a r b e r
+      target: rhu bar b bar ber
+      maxMoves: 11
+      rules:
+        - from: r h
+          to: rh
+        - from: rh u
+          to: rhu
+        - from: a r
+          to: ar
+        - from: b a
+          to: ba
+        - from: ba r
+          to: bar
+        - from: b e
+          to: be
+        - from: be r
+          to: ber
+    hints:
+      - Look for the piece “bar” in the target. Which two parts make it?
+      - Leave “a r” alone, or you will miss “ba”.
+    explanation: “bar” appears twice but needs only one place in the vocabulary. Even words never seen before can be read this way.

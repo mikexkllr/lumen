@@ -1,0 +1,267 @@
+id: cs.recursion.stop
+type: concept
+title: "Will it ever stop?"
+summary: "A function calls itself. Find out with Lux why that works – or why it does not."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      This function does something crazy: it calls **itself**.
+  
+      What do you think happens when you start f(3)?
+    board:
+      widget: figure
+      params:
+        scene: code
+        code: |-
+          f(n):
+              return n · f(n - 1)
+        marked:
+          - 2
+      interactive: true
+    choices:
+      - label: It runs forever.
+        reply: We will check that. Let us play computer ourselves.
+      - label: It finishes at some point.
+        reply: Quite possible. Then we have to find the place where it stops.
+      - label: The computer complains at once.
+        reply: No, this is allowed. It simply starts. Come on, so do we.
+
+  - kind: talk
+    id: c2
+    goal: Apply the rule once yourself
+    say: |-
+      f(3) turns into 3 · f(2).
+  
+      And what does f(2) turn into?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: f(3)
+          - id: b
+            label: 3 · f(2)
+          - id: c
+            label: "?"
+      interactive: true
+    choices:
+      - label: 2 · f(1)
+        correct: true
+        reply: Exactly. The same rule, just with a smaller number.
+      - label: "2"
+        reply: "That would be nice. But the rule says: n times f of n − 1. What is n here?"
+      - label: 3 · f(2)
+        reply: We were just there. Now n equals 2.
+    nudges:
+      - Put 2 in place of n in the rule.
+
+  - kind: talk
+    id: c3
+    goal: Notice that nothing stops the function
+    say: |-
+      On it goes: f(1), f(0), f(−1) …
+  
+      Where does this program stop?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - f(3)
+          - f(2)
+          - f(1)
+          - f(0)
+          - f(−1)
+          - …
+      interactive: true
+    choices:
+      - label: At f(0)
+        reply: To you 0 sounds like the end. But does the program say so?
+      - label: At f(1)
+        reply: That would be sensible. But nobody tells the computer.
+      - label: Nowhere
+        correct: true
+        reply: Right. Not a word in it says “stop”. Real computers give up at some point because the memory is full.
+    nudges:
+      - Read the program again. Can you find an “if”?
+
+  - kind: talk
+    id: c4
+    goal: Invent the stopping rule yourself
+    say: |-
+      The computer does exactly what is written there. Nothing more.
+  
+      What is our program missing? Say it in your own words.
+    ask:
+      keywords:
+        - - stop
+          - end
+          - finish
+          - exit
+          - quit
+          - base
+          - halt
+          - condition
+          - "if "
+          - limit
+          - rule
+          - done
+          - terminat
+      sample: "A rule that says when to stop: if n equals 1, return 1."
+    nudges:
+      - How is the computer supposed to know that it is done?
+      - What is missing is a sentence that begins with “If n equals 1 …”.
+    done: "Yes, a **stopping rule**: if n equals 1, simply return 1. Let us build it in."
+
+  - kind: talk
+    id: c5
+    goal: "Feel it: first down, then back up"
+    say: |-
+      Now with the stopping rule. Work out f(3) yourself.
+  
+      First unfold everything, then calculate from the back.
+    watch:
+      - when: row == '3 · 2 · f(1)'
+        say: Now the stopping rule kicks in. From here on it goes backwards.
+    task:
+      widget: rewrite
+      prompt: Turn f(3) into a single number.
+      params:
+        start: f(3)
+        target: "6"
+        rules:
+          - from: f(3)
+            to: 3 · f(2)
+          - from: f(2)
+            to: 2 · f(1)
+          - name: stop
+            from: f(1)
+            to: "1"
+          - from: 2 · 1
+            to: "2"
+          - from: 3 · 2
+            to: "6"
+        maxMoves: 7
+      explanation: f(3) = 3 · f(2) = 3 · 2 · f(1) = 3 · 2 · 1 = 6.
+      hints:
+        - Unfold until there is no f left.
+        - Work out 2 · 1 first, then 3 · 2.
+    nudges:
+      - Unfold until there is no f left.
+      - Work out 2 · 1 first, then 3 · 2.
+    done: Six! Down to the stopping rule, then back up piece by piece.
+
+  - kind: talk
+    id: c6
+    goal: Discover that you can jump past the stopping rule
+    say: |-
+      Is a stopping rule always enough? This new function stops at 0. But it takes away **2** every time.
+  
+      When does it stop?
+    task:
+      widget: swipe
+      prompt: Does it stop or run forever?
+      params:
+        cards:
+          - text: start at 7
+            right: false
+            why: "7, 5, 3, 1, −1: past the 0."
+          - text: start at 1
+            right: false
+            why: "1, −1, −3: the 0 never comes."
+          - text: start at 4
+            right: true
+            why: "4, 2, 0: done."
+          - text: start at 10
+            right: true
+            why: Every even number lands exactly on 0.
+        left: runs forever
+        right: stops
+      hints:
+        - "Write down the numbers: 7, 5, 3, 1 … and then?"
+        - Only even numbers hit the 0.
+    nudges:
+      - "Write down the numbers: 7, 5, 3, 1 … and then?"
+      - Only even numbers hit the 0.
+    done: "There is the catch: if you start odd, you jump **past** the 0."
+
+  - kind: talk
+    id: c7
+    goal: "Name the second ingredient: closer to the end every time"
+    say: |-
+      So a stopping rule alone is not enough.
+  
+      What has to happen at every call so that the function surely ends?
+    ask:
+      keywords:
+        - - smaller
+          - closer
+          - less
+          - shrink
+          - lower
+          - decreas
+          - down
+          - toward
+          - approach
+          - nearer
+        - - hit
+          - reach
+          - stop
+          - end
+          - arriv
+          - zero
+          - exact
+          - land
+          - past
+      min: 1
+      sample: The number has to get smaller every time and really hit the stopping rule.
+    nudges:
+      - What was different about 4, 2, 0 compared with 7, 5, 3, 1, −1?
+      - Every time it has to get a bit … to the end.
+    done: Exactly. Every call has to get **closer** to the end and finally hit it.
+
+  - kind: talk
+    id: c8
+    goal: Meet an open riddle
+    say: |-
+      One last thing, and it is bewitched: if n is even, halve it. If n is odd, work out 3 · n + 1. Stop at 1.
+  
+      Start at 6. How many steps does it take to reach 1?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 6
+          - 3
+          - 10
+          - …
+          - 1
+        pointers:
+          - at: 0
+            label: start
+          - at: 4
+            label: stop
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How many steps is it from 6 to 1?
+      answer:
+        value: 8
+      explanation: "6, 3, 10, 5, 16, 8, 4, 2, 1: that is eight steps."
+      hints:
+        - After 10 comes 5, then 3 · 5 + 1 = 16.
+        - From 16 on you only halve. Count the arrows, not the numbers.
+    nudges:
+      - After 10 comes 5, then 3 · 5 + 1 = 16.
+      - From 16 on you only halve. Count the arrows, not the numbers.
+    done: Eight. Whether it ends for **every** starting number, nobody knows to this day. The riddle goes back to Lothar Collatz, around 1937.

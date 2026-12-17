@@ -1,0 +1,260 @@
+id: math.eigen.stubborn
+type: concept
+title: "Stubborn arrows"
+summary: "Find the directions a matrix cannot tip."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      A matrix pulls on the whole plane. Almost every arrow tips into a new direction.
+  
+      Are there arrows that stay **stubborn**?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - -3
+          - 3
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 2
+              - 0
+            arrow: true
+          - from:
+              - 0
+              - 0
+            to:
+              - 1.6
+              - 1.6
+            arrow: true
+          - from:
+              - 0
+              - 0
+            to:
+              - 0
+              - 2
+            arrow: true
+          - from:
+              - 0
+              - 0
+            to:
+              - -1.6
+              - 1.6
+            arrow: true
+          - from:
+              - 0
+              - 0
+            to:
+              - -2
+              - -0.8
+            arrow: true
+          - from:
+              - 0
+              - 0
+            to:
+              - 1
+              - -2
+            arrow: true
+      interactive: false
+    choices:
+      - label: No, they all tip
+        reply: Possible. For a rotation that is really true. But our matrix does more than rotate.
+      - label: Yes, a few of them
+        reply: Good instinct. Then let us look for them.
+
+  - kind: talk
+    id: c2
+    goal: Find an eigendirection by experiment
+    say: |-
+      **m** sets the direction of your arrow. **t** lets the matrix (2 1 | 1 2) pull slowly, from 0 to 1.
+  
+      Find a direction that does not tip.
+    watch:
+      - when: m == 0 && t >= 0.4
+        say: See? The line tips upwards.
+      - when: m == 1 && t >= 0.4
+        say: Stop! Nothing moves here.
+      - when: m == -1 && t >= 0.4
+        say: Oh, here too everything stays as it is.
+    task:
+      widget: slider
+      prompt: Set a direction that stays stubborn and pull t up to 1.
+      params:
+        expr: (m + t*(1 + m))/(1 + t*(1 + m))*x
+        sliders:
+          - id: m
+            min: -1.5
+            max: 2
+            step: 0.5
+            initial: 0
+          - id: t
+            min: 0
+            max: 1
+            step: 0.1
+            initial: 0
+        x:
+          - -4
+          - 4
+        y:
+          - -4
+          - 4
+      check:
+        predicate: (m == 1 || m == -1) && t == 1
+      explanation: At m = 1 and at m = −1 the line does not move.
+      hints:
+        - Set t to 1 and then change m. When is the line exactly as steep as m says?
+        - Try m = 1.
+    nudges:
+      - Set t to 1 and then change m. When is the line exactly as steep as m says?
+      - Try m = 1.
+    done: "Found. There are even **two** stubborn directions: m = 1 and m = −1."
+
+  - kind: talk
+    id: c3
+    goal: Work out the eigenvalue 3
+    say: |-
+      Take the arrow (1, 1). The matrix turns it into (2 + 1, 1 + 2).
+  
+      Its direction stays. But what about its **length**?
+    board:
+      widget: figure
+      params:
+        scene: formula
+        tex: \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix} \begin{pmatrix} 1 \\ 1 \end{pmatrix} = \;? \cdot \begin{pmatrix} 1 \\ 1 \end{pmatrix}
+      interactive: false
+    task:
+      widget: numeric
+      prompt: How many times as long does the arrow (1, 1) get?
+      answer:
+        value: 3
+      explanation: (1, 1) becomes (3, 3). That is three times as long.
+      hints:
+        - 2 + 1 = 3 and 1 + 2 = 3.
+        - Compare (3, 3) with (1, 1).
+    nudges:
+      - 2 + 1 = 3 and 1 + 2 = 3.
+      - Compare (3, 3) with (1, 1).
+    done: Three times as long, same direction. This 3 is called the **eigenvalue**.
+
+  - kind: talk
+    id: c4
+    goal: Recognise the eigenvalue 1
+    say: |-
+      And the other stubborn one, (1, −1)? On top: 2 · 1 + 1 · (−1). Below: 1 · 1 + 2 · (−1).
+  
+      What happens to it?
+    choices:
+      - label: It stays exactly the same
+        correct: true
+        reply: "Yes: (1, −1) becomes (1, −1). Its eigenvalue is 1."
+      - label: It gets three times as long too
+        reply: "Work out the top line: 2 − 1."
+      - label: It disappears
+        reply: Then you would get 0 twice. Work out the top line again.
+    nudges:
+      - The top gives 1. And the bottom 1 − 2.
+
+  - kind: talk
+    id: c5
+    goal: "Define an eigenvector: same direction, only stretched"
+    say: |-
+      Such arrows are called **eigenvectors**.
+  
+      How would you explain them in one sentence?
+    ask:
+      keywords:
+        - - direction
+          - does not tip
+          - do not tip
+          - does not turn
+          - do not turn
+          - stay
+          - stubborn
+          - same line
+        - - stretch
+          - scale
+          - long
+          - short
+          - factor
+          - multiple
+      sample: An eigenvector keeps its direction. The matrix only stretches it by a factor.
+    nudges:
+      - What stays the same, and what may change?
+      - "Think of (1, 1): same direction, but three times as long."
+    done: "Exactly. As a formula: A · v = λ · v."
+
+  - kind: talk
+    id: c6
+    goal: Split an arrow into eigenvectors
+    say: |-
+      Now for their trick. Every arrow can be built from them, for example (2, 0) = (1, 1) + (1, −1).
+  
+      Stretch the parts separately, by 3 and by 1. Where does (2, 0) land?
+    task:
+      widget: graph
+      prompt: Drag P to the image of (2, 0).
+      params:
+        x:
+          - -1
+          - 5
+        y:
+          - -2
+          - 4
+        points:
+          - id: O
+            x: 0
+            y: 0
+            draggable: false
+            label: "0"
+          - id: P
+            x: 2
+            y: 0
+        segments:
+          - - O
+            - P
+      answer:
+        points:
+          P:
+            x: 4
+            y: 2
+      explanation: 3 · (1, 1) + 1 · (1, −1) = (3, 3) + (1, −1) = (4, 2).
+      hints:
+        - (1, 1) becomes (3, 3). And (1, −1) stays.
+        - "Add them: (3, 3) + (1, −1)."
+    nudges:
+      - (1, 1) becomes (3, 3). And (1, −1) stays.
+      - "Add them: (3, 3) + (1, −1)."
+    done: "(4, 2). Check with the matrix: 2 · 2 + 0 = 4 and 1 · 2 + 0 = 2. It fits!"
+
+  - kind: talk
+    id: c7
+    goal: In the long run the largest eigenvalue wins
+    say: |-
+      Now apply the matrix again and again. The part (1, 1) triples every time, the part (1, −1) stays small.
+  
+      Where does (2, 0) point after many rounds?
+    choices:
+      - label: Almost exactly along (1, 1)
+        correct: true
+        reply: Yes, the strongest eigenvector wins. After 5 rounds you have (244, 242).
+      - label: Still to the right
+        reply: After one round it was already at (4, 2). And then?
+      - label: It goes round in circles
+        reply: For that the matrix would have to rotate. Which part grows here?
+    nudges:
+      - "Compare after 5 rounds: 243 times (1, 1) and once (1, −1)."
+    done: PageRank, the early core of Google Search, relies on exactly this effect.

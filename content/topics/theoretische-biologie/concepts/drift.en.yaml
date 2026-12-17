@@ -1,0 +1,513 @@
+id: bio.theory.drift
+type: concept
+title: "Evolution’s bag of sweets"
+summary: "The Wright–Fisher model: how pure chance makes genes disappear."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Evolution without a reason
+    body: Reach blindly into a bag, half red, half blue. Your ten sweets decide the colours of the **next** bag. From that one you draw ten again, and so on. Genes travel through time in just this way.
+    visual:
+      widget: figure
+      params:
+        scene: urn
+        balls:
+          - n: 5
+            tone: d
+            label: red
+          - n: 5
+            tone: e
+            label: blue
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: You play the game for a very, very long time. What does the bag look like in the end?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: bag 1
+            sub: 5 red, 5 blue
+          - id: b
+            label: bag 2
+            sub: 6 red, 4 blue
+          - id: c
+            label: bag 3
+            sub: 4 red, 6 blue
+          - id: d
+            label: "?"
+    params:
+      options:
+        - label: Always half and half
+          feedback: Each draw shifts things a little. Is there any force pulling back to the middle?
+        - label: Only one colour left
+          correct: true
+        - label: Now like this, now like that, for ever
+          feedback: What happens once a colour is missing altogether? Can it come back?
+    hints:
+      - What happens if you happen to draw red ten times?
+    explanation: Sooner or later one colour is missing. Then it can never come back.
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: These are the rules of the **Wright–Fisher model**. Fill in the gaps.
+    params:
+      text: Each new copy draws its parent [[at random]]. The same copy may be drawn [[several times]]. The number of all copies stays [[the same]].
+      distractors:
+        - by strength
+        - never
+    explanation: Sewall Wright and Ronald Fisher devised this around 1930. N animals carry 2N copies of a gene.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: 30% of the copies are blue. You draw 50 new ones. How many blue ones do you expect on average?
+    visual:
+      widget: figure
+      params:
+        scene: urn
+        balls:
+          - n: 7
+            tone: d
+            label: red
+          - n: 3
+            tone: e
+            label: blue
+    answer:
+      value: 15
+    hints:
+      - Take 30% of 50.
+    explanation: On average the share stays as it is. Drift does not pull in any direction.
+
+  - kind: problem
+    id: c4
+    widget: slider
+    prompt: The bell shows which share is likely after one generation. Match the dashed curve!
+    params:
+      expr: exp(-4*n*(x-0.5)^2)
+      sliders:
+        - id: n
+          label: "n: number of animals"
+          min: 5
+          max: 100
+          step: 5
+          initial: 10
+      x:
+        - 0
+        - 1
+      y:
+        - 0
+        - 1.1
+      target:
+        expr: exp(-200*(x-0.5)^2)
+        label: target
+      showCoordinates: false
+    answer:
+      matchTarget: true
+    hints:
+      - More animals make the bell narrower.
+      - Try around the middle of the slider.
+    explanation: With 50 animals the share wobbles by about 5 percentage points per generation. With 5 animals it is 16.
+
+  - kind: problem
+    id: c5
+    widget: estimate
+    prompt: Ten copies, half red, half blue. After how many generations is only one colour left on average?
+    visual:
+      widget: figure
+      params:
+        scene: urn
+        balls:
+          - n: 5
+            tone: d
+            label: red
+          - n: 5
+            tone: e
+            label: blue
+    params:
+      min: 1
+      max: 100
+    answer:
+      value: 13
+      within: 45
+    explanation: Worked out exactly it is 12.6 on average. With twice as many copies it takes about twice as long.
+
+  - kind: explain
+    id: c6
+    title: A stroll between two edges
+    body: When one colour takes everything, it is **fixed**. The other is lost. Nobody was better, nobody was stronger. It was a stroll that ends at one of the two edges.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        xLabel: Generation
+        yLabel: share
+        lines:
+          - from:
+              - 0
+              - 0.5
+            to:
+              - 1
+              - 0.6
+          - from:
+              - 1
+              - 0.6
+            to:
+              - 2
+              - 0.5
+          - from:
+              - 2
+              - 0.5
+            to:
+              - 3
+              - 0.7
+          - from:
+              - 3
+              - 0.7
+            to:
+              - 4
+              - 0.6
+          - from:
+              - 4
+              - 0.6
+            to:
+              - 5
+              - 0.8
+          - from:
+              - 5
+              - 0.8
+            to:
+              - 6
+              - 0.7
+          - from:
+              - 6
+              - 0.7
+            to:
+              - 7
+              - 0.9
+          - from:
+              - 7
+              - 0.9
+            to:
+              - 8
+              - 1
+          - from:
+              - 8
+              - 1
+            to:
+              - 10
+              - 1
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: 3 of 10 copies are blue. In what percentage of cases does everything end up blue?
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - B
+          - B
+          - B
+          - R
+          - R
+          - R
+          - R
+          - R
+          - R
+          - R
+        marked:
+          - 0
+          - 1
+          - 2
+        caption: ten copies
+    params:
+      unit: "%"
+    answer:
+      value: 30
+    hints:
+      - Think of each copy as a lottery ticket. In the end everything descends from a single one.
+      - All ten copies have the same chance.
+    explanation: In the end all descend from one of the ten copies. Three of them are blue.
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: This can be proved. Put the thoughts in the right order.
+    params:
+      items:
+        - label: On average the share of blue never changes. It starts at p.
+        - label: So its average is still p at the very end.
+        - label: But at the end the share is either 0 or 1.
+        - label: Then the average is exactly the chance of 1.
+        - label: So blue wins with probability p.
+    hints:
+      - Start with what never changes.
+    explanation: A process that stands still on average is called a **martingale**.
+
+  - kind: problem
+    id: c9
+    widget: slider
+    prompt: Draw two copies. H is the chance that they **differ**. The curve shows how H fades. Match the dashed one!
+    params:
+      expr: exp(-x/(2*n))
+      sliders:
+        - id: n
+          label: "n: number of animals"
+          min: 10
+          max: 200
+          step: 10
+          initial: 20
+      x:
+        - 0
+        - 300
+      y:
+        - 0
+        - 1.1
+      target:
+        expr: exp(-x/200)
+        label: target
+      showCoordinates: false
+    answer:
+      matchTarget: true
+    hints:
+      - More animals keep diversity for longer.
+    explanation: H is called **heterozygosity**. With 100 animals about a third of the diversity is left after 200 generations.
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: In each generation, on average 1 part in 2N of the diversity is lost. What percentage is that for 20 animals?
+    params:
+      unit: "%"
+    answer:
+      value: 2.5
+    hints:
+      - 20 animals carry 40 copies.
+      - Work out 1 divided by 40.
+    explanation: 1 ÷ 40 = 0.025, so 2.5%. For zoos this is an important number.
+
+  - kind: problem
+    id: c11
+    widget: swipe
+    prompt: Is this true in the Wright–Fisher model?
+    params:
+      cards:
+        - text: Without new mutations, diversity vanishes sooner or later.
+          right: true
+        - text: Drift favours useful genes.
+          right: false
+          why: Drift is blind. It knows nothing of usefulness.
+        - text: In large populations there is no drift.
+          right: false
+          why: It is always there. It just takes longer.
+        - text: In large populations drift works more slowly.
+          right: true
+
+  - kind: explain
+    id: d1
+    depth: 2
+    title: Where the 1/2N comes from
+    body: "Two copies have the same parent with chance $\\tfrac{1}{2N}$. Then they are alike. Otherwise they differ as their parents did: $$H_{t+1} = \\left(1 - \\tfrac{1}{2N}\\right) H_t$$"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: p
+            label: one parent
+          - id: a
+            label: copy 1
+          - id: b
+            label: copy 2
+        edges:
+          - from: p
+            to: a
+          - from: p
+            to: b
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: A herd has 1000, then 10, then 1000 animals again. Which generation decides how much diversity is left?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🦬
+            n: 3
+            label: "1000"
+          - icon: 🦬
+            label: "10"
+          - icon: 🦬
+            n: 3
+            label: "1000"
+    params:
+      options:
+        - label: The first
+          feedback: It loses only 1 part in 2000.
+        - label: The one with 10 animals
+          correct: true
+        - label: All equally
+          feedback: Compare 1/2N for 10 and for 1000 animals.
+    hints:
+      - In which generation is 1/2N largest?
+    explanation: The bottleneck costs 5% of the diversity, the others 0.05% each.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "The **effective size** is the number that would alone give the same drift: $$N_e = \\frac{3}{\\tfrac{1}{1000} + \\tfrac{1}{10} + \\tfrac{1}{1000}}$$ How large is it? Round your answer."
+    answer:
+      value: 29
+      tolerance: 1
+    hints:
+      - The denominator is 0.001 + 0.1 + 0.001.
+      - Work out 3 divided by 0.102.
+    explanation: 3 ÷ 0.102 ≈ 29. The ordinary average would be 670. Small numbers weigh heavily here.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: buckets
+    prompt: When is $N_e$ smaller than the number of animals you count?
+    params:
+      buckets:
+        - id: b1
+          label: Smaller
+        - id: b2
+          label: Not smaller
+      items:
+        - label: One male fathers all the young
+          bucket: b1
+        - label: Numbers swing widely
+          bucket: b1
+        - label: Everyone draws by the same lottery rules
+          bucket: b2
+        - label: Relatives often mate
+          bucket: b1
+        - label: Every pair has exactly two young
+          bucket: b2
+    hints:
+      - The more unequally offspring are shared out, the stronger the drift.
+    explanation: Inequality strengthens drift. If everyone has exactly the same number of young, $N_e$ is even almost twice as large.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: H halves after about $1.39 \cdot N$ generations. How many is that for 1000 animals?
+    answer:
+      value: 1390
+      tolerance: 10
+    hints:
+      - Put in N = 1000.
+    explanation: The 1.39 is 2 · ln 2. At 25 years per generation that is almost 35,000 years.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: "**Theorem:** a neutral allele with share p becomes fixed with probability p. Which assumption may you relax?"
+    params:
+      options:
+        - label: The population is always the same size.
+          correct: true
+        - label: There is no selection.
+          feedback: Then the average would drift in one direction. The proof breaks at the very first step.
+        - label: There are no new mutations.
+          feedback: Then 0 and 1 would no longer be end points.
+    hints:
+      - Which assumption does the proof with the average not need at all?
+    explanation: As long as N stays bounded, it may vary. Only the duration changes.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: If a new neutral mutation becomes fixed, this takes about 4N generations on average. How many years is that for N = 10,000 and 25 years per generation?
+    answer:
+      value: 1000000
+    hints:
+      - 4 · 10,000 = 40,000 generations.
+      - Times 25 years.
+    explanation: One million years. 10,000 is an often quoted estimate of the effective size for humans.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: Flies vastly outnumber whales. Yet their genetic diversity is only a little greater. What do researchers conclude?
+    params:
+      options:
+        - label: The riddle is not fully solved.
+          correct: true
+        - label: Drift does not exist.
+          feedback: Drift can be observed directly in the lab. Something else is missing.
+        - label: Whales mutate more on purpose.
+          feedback: There is no purpose in mutations.
+    hints:
+      - "The problem has had a name since 1974: Lewontin’s paradox."
+    explanation: Bottlenecks and selection on neighbouring genes are discussed. Whether both are enough is open.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why does a small population lose its diversity even if nobody has an advantage?"
+    params:
+      keywords:
+        - - chance
+          - random
+          - luck
+          - Drift
+          - lottery
+          - draw
+        - - vanish
+          - lose
+          - lost
+          - missing
+          - gone
+          - not come back
+          - fixed
+          - left
+        - - small
+          - few
+          - wobble
+          - 2N
+          - faster
+      sample: With few animals chance swings widely. If a variant is lost along the way, it does not come back.
+    difficulty: 3
+
+srs:
+  cards_from: ["c7", "c9", "d2", "x1"]

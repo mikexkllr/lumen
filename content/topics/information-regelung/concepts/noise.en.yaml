@@ -1,0 +1,306 @@
+id: ee.information.noise
+type: concept
+title: "Error-free through noise?"
+summary: "A channel flips one bit in ten. With Lux you discover what is possible all the same."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      This radio channel is lousy: on average it flips one bit in ten.
+  
+      Can you still send over it with almost no errors?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: "0"
+            x: 10
+            y: 20
+          - id: b
+            label: "1"
+            x: 10
+            y: 80
+          - id: c
+            label: "0"
+            x: 90
+            y: 20
+          - id: d
+            label: "1"
+            x: 90
+            y: 80
+        directed: true
+        edges:
+          - from: a
+            to: c
+            label: 90%
+          - from: b
+            to: d
+            label: 90%
+          - from: a
+            to: d
+            dashed: true
+            tone: bad
+          - from: b
+            to: c
+            dashed: true
+            tone: bad
+      interactive: false
+    choices:
+      - label: No, broken is broken.
+        reply: Many people thought so until 1948. Let us see whether something can be saved.
+      - label: Yes, but only infinitely slowly.
+        reply: That sounds sensible too. Keep it in mind for later.
+      - label: Yes, with a good trick.
+        reply: Then let us look for the trick. Off we go.
+
+  - kind: talk
+    id: c2
+    goal: Decode the repetition code yourself
+    say: |-
+      First attempt: I send every bit **three times**. The majority wins.
+  
+      Four groups of three came through. What did I want to say?
+    task:
+      widget: bits
+      prompt: Under each group set the bit that has the majority.
+      params:
+        bits: 4
+        initial: "1001"
+        placeValues: false
+        showValue: false
+        labels:
+          - "010"
+          - "111"
+          - "101"
+          - "001"
+      check:
+        predicate: bitstr == '0110'
+      explanation: 010 → 0, 111 → 1, 101 → 1, 001 → 0.
+      hints:
+        - "Count in each group: more zeros or more ones?"
+        - In 010 the 0 wins.
+    nudges:
+      - "Count in each group: more zeros or more ones?"
+      - In 010 the 0 wins.
+    done: Three groups had an error. You repaired them all.
+
+  - kind: talk
+    id: c3
+    goal: "Work out the gain: 10% → 2.8%"
+    say: |-
+      It only goes wrong if at least two of three bits flip.
+  
+      Three ways for exactly two: 3 · 0.1 · 0.1 · 0.9. Plus all three: 0.1 · 0.1 · 0.1.
+    task:
+      widget: numeric
+      prompt: What per cent of the groups are still wrong?
+      params:
+        unit: "%"
+      answer:
+        value: 2.8
+        tolerance: 0.05
+      explanation: 0.027 + 0.001 = 0.028.
+      hints:
+        - 3 · 0.1 · 0.1 · 0.9 = 0.027.
+        - 0.027 + 0.001 as a percentage.
+    nudges:
+      - 3 · 0.1 · 0.1 · 0.9 = 0.027.
+      - 0.027 + 0.001 as a percentage.
+    done: From 10 to 2.8 per cent. But now we send for three times as long.
+
+  - kind: talk
+    id: c4
+    goal: In the end repetition costs all the speed
+    say: |-
+      So repeat even more often? Here are the numbers.
+  
+      What happens if the error really has to go towards zero?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - repeated
+          - errors
+          - speed
+        rows:
+          - - 1×
+            - 10%
+            - "1"
+          - - 3×
+            - 2.8%
+            - ⅓
+          - - 5×
+            - 0.86%
+            - ⅕
+          - - 7×
+            - 0.27%
+            - ⅐
+      interactive: false
+    choices:
+      - label: The speed goes to zero as well.
+        correct: true
+        reply: Sadly, yes. Until 1948 almost everyone took that for a law of nature.
+      - label: The speed stays at ⅓.
+        reply: Look at the right-hand column. What does it do from row to row?
+      - label: The errors grow again.
+        reply: The middle column keeps sinking. The price is on the right.
+    nudges:
+      - Read the right-hand column from top to bottom.
+
+  - kind: talk
+    id: c5
+    goal: A lot of noise is predictable as a whole
+    say: |-
+      Now look at the noise itself. Send 10 bits, then 1,000.
+  
+      What do you notice about the share of flipped ones?
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: intact
+            weight: 9
+          - label: flipped
+            weight: 1
+        sample:
+          - 10
+          - 1000
+      interactive: true
+    watch:
+      - when: draws >= 1000
+        say: Look at the share. Feel free to press a few more times.
+    choices:
+      - label: It jumps about just as wildly.
+        reply: Compare the round of 10 with the round of 1,000. Which one wobbles more?
+      - label: With many bits it is almost exactly 10%.
+        correct: true
+        reply: Yes. One by one the noise is chaos, in bulk it is calculable.
+      - label: It drops to zero.
+        reply: The errors do not go away. But their share becomes very …
+    nudges:
+      - Press 10 a few times, then 1,000 a few times.
+
+  - kind: talk
+    id: c6
+    goal: Say the idea behind Shannon’s theorem yourself
+    say: |-
+      That is the lever! You do not protect each bit on its own but a long block as a whole.
+  
+      Why does **length** help against noise?
+    ask:
+      keywords:
+        - - long
+          - many
+          - block
+          - bulk
+          - lots
+          - large
+          - thousand
+        - - predict
+          - calcul
+          - exact
+          - share
+          - average
+          - mean
+          - "10"
+          - typical
+          - know
+          - reliable
+          - same
+          - number of errors
+      min: 2
+      sample: In a long block almost exactly 10% of the bits flip. You can count on that.
+    nudges:
+      - What was different with 1,000 bits compared with 10?
+      - "Name two things: many bits and what you know about the errors."
+    done: Exactly. The code only has to cope with the errors that really occur.
+
+  - kind: talk
+    id: c7
+    goal: Find the capacity by counting
+    say: |-
+      Take 1,000 bits. The noise has about 2⁴⁶⁹ typical patterns, as many as the loaded coin.
+  
+      So every message needs its own bubble of 2⁴⁶⁹ words.
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 8
+        axes: false
+        grid: false
+        numbers: false
+        caption: all 2¹⁰⁰⁰ words
+        circles:
+          - x: 1.8
+            y: 5.8
+            r: 1.3
+            tone: a
+          - x: 5
+            y: 6
+            r: 1.3
+            tone: b
+          - x: 8.2
+            y: 5.7
+            r: 1.3
+            tone: c
+          - x: 2.2
+            y: 2.2
+            r: 1.3
+            tone: d
+          - x: 5.2
+            y: 2.4
+            r: 1.3
+            tone: e
+          - x: 8.3
+            y: 2.1
+            r: 1.3
+            tone: accent
+      interactive: false
+    task:
+      widget: numeric
+      prompt: 2¹⁰⁰⁰ ÷ 2⁴⁶⁹ = 2ˣ bubbles fit in. What is x?
+      answer:
+        value: 531
+      explanation: 1,000 − 469 = 531. So 531 useful bits in 1,000 sent.
+      hints:
+        - When dividing you subtract the exponents.
+        - 1,000 − 469.
+    nudges:
+      - When dividing you subtract the exponents.
+      - 1,000 − 469.
+    done: "531 out of 1,000: the speed is 0.53. Not a third, not a seventh, and the errors still go to zero."
+
+  - kind: talk
+    id: c8
+    goal: Interpret the theorem correctly
+    say: |-
+      This 0.53 is called the channel’s **capacity**. Claude Shannon proved in 1948 that it is a sharp limit.
+  
+      What does it tell us?
+    choices:
+      - label: At 53% speed there are always some errors.
+        reply: "The surprise was precisely this: below it the errors become as small as you like."
+      - label: Below it you can get as few errors as you like, above it you cannot.
+        correct: true
+        reply: That is it. Shannon did not say how to build the code. The search took about 50 years.
+      - label: More repetition makes the channel better.
+        reply: The channel stays as it is. What can only the code change?
+    nudges:
+      - "Distinguish: what holds below the limit, what above it?"

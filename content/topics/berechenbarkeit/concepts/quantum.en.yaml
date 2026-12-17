@@ -1,0 +1,486 @@
+id: cs.theory.quantum
+type: concept
+title: "What quantum computers can do"
+summary: "Amplitudes, Grover, Deutsch–Jozsa and Shor – and where even they hit their limits."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Two coins, one fate
+    body: |-
+      Two coins lie in two cities. Each shows heads or tails, entirely at random.
+  
+      And yet both **always show the same**. Such pairs really exist. Can they help us compute faster?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: =
+        items:
+          - icon: 🪙
+            label: Hamburg
+          - icon: 🪙
+            label: Vienna
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: "Your coin in Hamburg shows 1. Now you know: the one in Vienna shows 1, too. Can you send a message this way?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: =
+        items:
+          - icon: 🪙
+            label: "Hamburg: 1"
+          - icon: 🪙
+            label: "Vienna: 1"
+    params:
+      options:
+        - label: Yes, even faster than light.
+          feedback: But you cannot choose the 1. So what does Vienna read?
+        - label: No.
+          correct: true
+          feedback: Right. Both only see chance. The match only shows when they compare.
+    hints:
+      - Can you decide whether a 0 or a 1 comes up?
+    explanation: Entanglement is a connection, not a telephone.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Every result carries a number, the **amplitude**. Its square is the chance. The amplitude of 0 is 0.6. With what per cent chance do you measure 0?
+    visual:
+      widget: figure
+      params:
+        scene: shapes
+        items:
+          - shape: square
+            w: 6
+            labels:
+              w: "0.6"
+    params:
+      unit: "%"
+    answer:
+      value: 36
+    hints:
+      - Work out 0.6 times 0.6.
+    explanation: "0.6² = 0.36. Even − 0.6 would give 36%: the sign vanishes when you measure."
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: One qubit has 2 amplitudes, two qubits have 4. How many do ten qubits have?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - Qubits
+            - "1"
+            - "2"
+            - "3"
+            - "10"
+          - - amplitudes
+            - "2"
+            - "4"
+            - "8"
+            - "?"
+    answer:
+      value: 1024
+    hints:
+      - Every new qubit doubles.
+    explanation: 2¹⁰ = 1024. With 300 qubits there are more numbers than atoms in the visible universe.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: Ten qubits carry 1024 amplitudes. You measure all ten. What do you get?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: 1024 amplitudes
+          - id: b
+            label: measure
+            tone: accent
+          - id: c
+            label: "?"
+    params:
+      options:
+        - label: All 1024 numbers
+          feedback: That would be nice. You never see the amplitudes themselves.
+        - label: Ten bits, drawn at random by their chances
+          correct: true
+          feedback: Yes. So the right answer must grow big beforehand.
+        - label: The largest amplitude
+          feedback: The result with the largest chance only comes most often, not always.
+    hints:
+      - How many zeros and ones do you read off?
+    explanation: The memory is huge, but the exit is the eye of a needle.
+
+  - kind: problem
+    id: c5
+    widget: swipe
+    prompt: Myth or true?
+    params:
+      cards:
+        - text: Quantum computers are faster at everything.
+          right: false
+          why: For most tasks they bring nothing.
+        - text: Ordinary computers can simulate quantum computers.
+          right: true
+          why: Yes, but in general probably very slowly.
+        - text: Small disturbances can ruin the computation.
+          right: true
+          why: That is why error correction with very many qubits is needed.
+        - text: They try everything and show you the best answer.
+          right: false
+          why: Measuring gives only one result. What is wrong must cancel out first.
+      left: myth
+      right: "true"
+    hints:
+      - Think of the needle’s eye when measuring.
+    explanation: They are useful where wrong paths can be made to cancel out.
+
+  - kind: explain
+    id: c6
+    title: Mark and mirror
+    body: |-
+      You are looking for one ticket among many. **Grover’s search** has two beats, always in turn.
+  
+      Beat 1: the box gives the right ticket a minus. Beat 2: mirror all numbers in their **mean**.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: a
+            label: mark
+            icon: ➖
+          - id: b
+            label: mirror
+            icon: 🪞
+
+  - kind: problem
+    id: c7
+    widget: qubit
+    prompt: "Play the box: mark 11 with a minus and change nothing else."
+    params:
+      qubits: 2
+      gates:
+        - H
+        - Z
+        - CZ
+      start:
+        - H 0
+        - H 1
+      target:
+        - H 0
+        - H 1
+        - CZ 0 1
+      maxGates: 4
+    hints:
+      - Z always makes a minus when its qubit is 1. You only want it when both are 1.
+    explanation: CZ checks both qubits at once. The chances are still equal, but 11 is marked.
+    difficulty: 2
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Four tickets now carry ½, ½, ½ and − ½. What is their mean?
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - ½
+          - ½
+          - ½
+          - − ½
+        marked:
+          - 3
+    answer:
+      value: 0.25
+      tolerance: 0.001
+    hints:
+      - Together they make 1. Divide by four.
+    explanation: (½ + ½ + ½ − ½) ÷ 4 = 1 ÷ 4 = 0.25.
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Mirroring in the mean 0.25 means: new = 2 · 0.25 − old. What becomes of the marked ticket with − 0.5?"
+    answer:
+      value: 1
+    hints:
+      - 0.5 minus (− 0.5).
+    explanation: 0.5 + 0.5 = 1. The others become 0.5 − 0.5 = 0. After one round the answer is certain!
+    difficulty: 2
+
+  - kind: problem
+    id: c10
+    widget: estimate
+    prompt: With four tickets one look is enough. With $N$ tickets Grover needs about $\tfrac{\pi}{4}\sqrt{N}$ looks. How many for a million?
+    params:
+      min: 10
+      max: 1000000
+      scale: log
+    answer:
+      value: 785
+      within: 1.5
+    hints:
+      - The square root of a million is 1000.
+    explanation: About 785 instead of 500,000 on average. The gain is quadratic, not infinite.
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: SAT with 100 switches has 2¹⁰⁰ settings. Grover needs about 2⁵⁰ looks. Does that crack SAT?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - switches
+          - all
+          - Grover
+        rows:
+          - - "100"
+            - 2¹⁰⁰
+            - 2⁵⁰
+          - - "102"
+            - 2¹⁰²
+            - 2⁵¹
+          - - "200"
+            - 2²⁰⁰
+            - 2¹⁰⁰
+    params:
+      options:
+        - label: Yes, 2⁵⁰ is small.
+          feedback: That is more than a quadrillion looks. And with 200 switches?
+        - label: No, it still grows explosively.
+          correct: true
+          feedback: Exactly. Two more switches still double the work.
+    hints:
+      - What happens to 2⁵⁰ if there are 200 switches?
+    explanation: No fast quantum method for NP-complete problems is known. Most believe there is none.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "**Deutsch–Jozsa:** a box has 2¹⁰ = 1024 inputs. It is either the same everywhere or 1 on exactly half of them. How many looks does an ordinary computer need in the worst case to be **certain**?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "0"
+          - "0"
+          - "0"
+          - "0"
+          - "0"
+          - "?"
+          - "?"
+          - "?"
+        pointers:
+          - at: 4
+            label: so far
+    answer:
+      value: 513
+    hints:
+      - You might see nothing but zeros all the time.
+      - After 512 zeros “half” would still be possible.
+    explanation: 512 + 1 = 513. A quantum computer needs exactly **one** look, thanks to interference.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: Does this prove that quantum computers are vastly superior? Think of the spoonful of soup.
+    params:
+      options:
+        - label: Yes, 513 against 1 is clear.
+          feedback: If you may use chance and accept tiny errors, you need far fewer than 513.
+        - label: No, with chance a few looks are enough.
+          correct: true
+          feedback: True. After 20 equal random answers you are hardly ever wrong.
+    hints:
+      - How likely are 20 equal answers if the box is half and half?
+    explanation: A real gap over chance as well only came with Bernstein–Vazirani and Simon, from 1993 on. Simon’s idea led to Shor.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "**Shor’s trick:** factor 15. Take the powers of 2 and keep only the remainder after dividing by 15. After how many steps does the sequence repeat?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 1
+          - 2
+          - "?"
+          - 8
+          - 1
+          - 2
+          - "?"
+          - 8
+        index: 0
+    answer:
+      value: 4
+    hints:
+      - When does the 1 appear again for the first time?
+    explanation: 2⁴ = 16 = 15 + 1. This length is called the **period**. It is all the quantum computer finds, the rest is school maths.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: The period is 4, half of it is 2. Now 15 divides the product (2² − 1) · (2² + 1). The first factor gives the divisor 3. Which one does the second give?
+    answer:
+      value: 5
+    hints:
+      - Work out 2² + 1.
+    explanation: 3 · 5 = 15. This works if the period is even and the result does not happen to be −1. Otherwise you take another number instead of 2.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: order
+    prompt: This is how Shor’s method factors a large number $N$.
+    params:
+      items:
+        - label: Choose a random number a with no common divisor with N.
+        - label: Compute all powers of a in superposition.
+        - label: "Let wrong periods cancel out: quantum Fourier."
+        - label: Measure, and read off the period r.
+        - label: The gcd of N and a^(r/2) ± 1 gives the divisors.
+    hints:
+      - First spread, then cancel, then measure.
+    explanation: Peter Shor found this in 1994. The time grows only polynomially with the number of digits.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "**BQP** means: a quantum computer solves the problem in polynomial time and errs in at most a third of the runs. Order the classes: each is contained in the next."
+    params:
+      items:
+        - label: P
+        - label: BPP
+        - label: BQP
+        - label: PP
+        - label: PSPACE
+      direction: horizontal
+      startLabel: small
+      endLabel: large
+    hints:
+      - A quantum computer can flip coins, too.
+      - The largest only limits the memory.
+    explanation: Nobody knows whether even one of these steps is strict. How BQP relates to NP is open as well.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: "Bennett, Bernstein, Brassard and Vazirani proved in 1997: for a search that may only look into the box, every quantum computer needs at least about $\\sqrt{N}$ looks. What follows?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: ❓
+            label: question
+          - icon: 📦
+            label: box
+          - icon: 💡
+            label: yes or no
+    params:
+      options:
+        - label: NP is not in BQP.
+          feedback: That would be the big breakthrough. But a real formula is not a closed box.
+        - label: Grover is optimal if you only use the box.
+          correct: true
+          feedback: Exactly. Whoever solves SAT faster has to look inside the formula.
+        - label: Quantum computers never help.
+          feedback: They do help here, quadratically.
+    hints:
+      - What may such a method know about the box?
+    explanation: "Such a theorem about boxes is an **oracle result**: strong evidence, but no proof about real problems."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: A large, error-free quantum computer is built. What breaks?
+    params:
+      buckets:
+        - id: b1
+          label: Shor breaks it
+        - id: b2
+          label: Holds as far as we know
+      items:
+        - label: RSA
+          bucket: b1
+        - label: Diffie-Hellman
+          bucket: b1
+        - label: Elliptic curves
+          bucket: b1
+        - label: ML-KEM with lattices
+          bucket: b2
+        - label: AES-256
+          bucket: b2
+    hints:
+      - Shor finds periods. Where is there a period in the encryption?
+    explanation: ML-KEM has been a US standard since 2024 (FIPS 203). That it is secure is conjectured, not proven.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why a quantum computer does not simply solve “everything at once”.
+    params:
+      keywords:
+        - - measur
+          - read
+          - only one
+          - one result
+          - random
+          - chance
+        - - cancel
+          - interfer
+          - sign
+          - amplif
+          - path
+          - minus
+      min: 2
+      sample: Measuring gives only one random result. It only becomes useful if the wrong paths cancel out first.
+    hints:
+      - What do you see when you measure? And what has to happen first?
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c4", "c8", "c9", "d3", "x2"]

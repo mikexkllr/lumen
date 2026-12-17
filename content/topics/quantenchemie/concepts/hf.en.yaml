@@ -1,0 +1,438 @@
+id: chem.quantum.hf
+type: concept
+title: "Guessing with a guarantee"
+summary: "How computers calculate molecules that nobody can solve exactly."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: A floor nobody breaks through
+    body: |-
+      Even for helium there is no ready formula. Two electrons disturb each other. So people guess.
+  
+      The beauty: no guess ever lands **below** the true energy. Lower the line to the lowest point.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: a + 0*x
+        target:
+          expr: x^2 - 3.375*x
+        x:
+          - 0.8
+          - 2.6
+        y:
+          - -3.2
+          - -1.6
+        showCoordinates: false
+        sliders:
+          - id: a
+            label: Line
+            min: -3
+            max: -1.8
+            step: 0.05
+            initial: -2
+
+  - kind: problem
+    id: c1
+    widget: swipe
+    prompt: The true energy of helium is −2.90. Which values can a guessed wave give?
+    params:
+      cards:
+        - text: −2.75
+          right: true
+        - text: −3.10
+          right: false
+          why: That would be below the truth.
+        - text: −2.95
+          right: false
+          why: Even slightly below is impossible.
+        - text: −2.86
+          right: true
+        - text: −1.00
+          right: true
+          why: A bad guess, but allowed.
+      left: Impossible
+      right: Possible
+
+  - kind: explain
+    id: c2
+    title: Lower is better
+    body: |-
+      This is the **variational principle**. Every guess is too high or exactly right.
+  
+      So whoever gets lower has guessed better. Guessing turns into a search for the valley.
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: -3
+        max: -2.6
+        step: 0.1
+        marks:
+          - at: -2.9
+            label: truth
+            tone: ok
+          - at: -2.75
+            label: first try
+          - at: -2.85
+            label: better
+            tone: e
+
+  - kind: problem
+    id: c3
+    widget: hunt
+    prompt: In helium the nucleus pulls with 2. But how much of it does each electron really feel? Find the lowest energy.
+    params:
+      mode: valley
+      min: 1
+      max: 2.4
+      tries: 8
+      tolerance: 0.05
+      expr: x*x - 3.375*x
+    hints:
+      - The valley is symmetric. Take the middle between two points of equal height.
+    explanation: The valley lies at 27/16, so about 1.69, with the energy −2.85. Only 2% off the truth!
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: Each electron feels only a charge of 1.69 instead of 2. Why?
+    visual:
+      widget: figure
+      params:
+        scene: atom
+        symbol: He
+        shells:
+          - 2
+        nucleus: 2+
+    params:
+      options:
+        - label: The other electron hides the nucleus a little.
+          correct: true
+        - label: Part of the nucleus decays.
+          feedback: Helium is stable. What else is in the atom?
+        - label: The electrons are too far away.
+          feedback: Even far away the full charge counts. What lies in between?
+    hints:
+      - What is sometimes between an electron and the nucleus?
+    explanation: This is called **shielding**. It explains why outer electrons sit so loosely.
+
+  - kind: explain
+    id: c5
+    title: Everyone sees only the average
+    body: |-
+      With many electrons you simplify: each sees only the **average cloud** of the others. This is the idea of **Hartree and Fock**.
+  
+      But the cloud itself depends on the electrons. Chicken and egg! So you go round in circles.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        directed: true
+        nodes:
+          - id: w
+            label: cloud
+          - id: e
+            label: electrons
+
+  - kind: problem
+    id: c6
+    widget: order
+    prompt: Put one run of a Hartree–Fock program in order.
+    params:
+      items:
+        - label: Guess a cloud
+        - label: Work out the force field from it
+        - label: Place the electrons in this field
+        - label: Compare the new cloud with the old one
+        - label: Stop when nothing changes any more
+    hints:
+      - Without a cloud there is no force field.
+    explanation: When the cloud fits itself, it is called **self-consistent**. This usually takes 10 to 20 rounds.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: "This is what it feels like: new value = half the old value + 3. At which value does nothing change any more?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 2
+          - 4
+          - 5
+          - 5.5
+          - 5.75
+          - …
+    answer:
+      value: 6
+    hints:
+      - "Keep going: 5.875, then 5.94 …"
+      - You want x = x ÷ 2 + 3.
+    explanation: 6 ÷ 2 + 3 = 6. The value reproduces itself. That is just what the program seeks for the cloud.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: If you swap two electrons, the sign of the wave flips. Now two identical electrons sit at the same place. Then ψ = −ψ. What is ψ?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \psi(1,2) = -\psi(2,1)
+    answer:
+      value: 0
+    hints:
+      - Which number equals its own opposite?
+    explanation: Only 0. So such pairs never exist. This is the **Pauli principle**, and it builds the whole periodic table.
+
+  - kind: explain
+    id: c9
+    title: The blind spot
+    body: |-
+      Hartree–Fock has a blind spot. Real electrons dodge each other **at the very same moment**, like people in a station.
+  
+      What gets lost by averaging is called **correlation**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        grid: false
+        numbers: false
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 5
+        points:
+          - x: 3
+            y: 2.5
+            tone: e
+            label: −
+          - x: 7
+            y: 2.5
+            tone: e
+            label: −
+        lines:
+          - from:
+              - 3
+              - 2
+            to:
+              - 2
+              - 0.8
+            arrow: true
+            tone: a
+          - from:
+              - 7
+              - 3
+            to:
+              - 8
+              - 4.2
+            arrow: true
+            tone: a
+        circles:
+          - x: 5
+            y: 2.5
+            r: 0.2
+            tone: bad
+            label: +
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: "Energy of helium in **hartree**, the unit of quantum chemistry: Hartree–Fock gives −2.862, the exact value is −2.904. How much is missing?"
+    answer:
+      value: 0.042
+      tolerance: 0.001
+    hints:
+      - Take the difference between the two.
+    explanation: 0.042, only 1.4%. That sounds like little. You will soon see why it matters anyway.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: Every guessed energy lies [[above]] the true one or hits it exactly. Hartree–Fock works with the [[average]] cloud of the others. What is missing is the [[correlation]].
+      distractors:
+        - below
+        - exact
+        - charge
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Prove the variational principle. Put the steps in order.
+    params:
+      items:
+        - label: "Split the guess into the true states: $\\psi = \\sum_n c_n \\psi_n$"
+        - label: Its energy is the average $E = \sum_n |c_n|^2 E_n$
+        - label: No $E_n$ is smaller than the lowest value $E_0$
+        - label: So $E \ge E_0 \sum_n |c_n|^2$
+        - label: The shares add up to 1, so $E \ge E_0$
+    hints:
+      - An average is never below the smallest value.
+    explanation: The whole theorem is just a statement about averages. It needs a normalised wave and a lowest energy.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: A guess consists of 90% ground state (energy −3) and 10% excited state (energy −1). What is its energy?
+    answer:
+      value: -2.8
+    hints:
+      - 0.9 · (−3) + 0.1 · (−1)
+    explanation: −2.7 − 0.1 = −2.8. The wave is 10% wrong, the energy only 7%. That is why energies are often better than the waves behind them.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: 1 hartree is 2625.5 kJ/mol. How much are the missing 0.042 hartree in helium?
+    params:
+      unit: kJ/mol
+    answer:
+      value: 110
+      tolerance: 2
+    hints:
+      - 0.042 · 2625.5
+    explanation: About 110 kJ/mol. That is as strong as a weak chemical bond. So for chemistry the small error is huge.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "Two electrons in the orbitals a and b are described by the **Slater determinant**: a(1)·b(2) [[−]] a(2)·b(1). If a and b are equal, you get [[0]]. Swapping 1 and 2 changes the [[sign]]."
+      distractors:
+        - +
+        - "1"
+        - orbital
+    hints:
+      - Just put a in place of b.
+    explanation: So the Pauli principle is built into the form of the wave. Nobody has to add it.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: In the simplest case the cost of Hartree–Fock grows as N⁴. The molecule gets twice as big. How many times as long does the computer take?
+    answer:
+      value: 16
+    hints:
+      - 2 · 2 · 2 · 2
+    explanation: 2⁴ = 16. Modern programs skip tiny contributions and get away much cheaper.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Pull H₂ apart in your mind. Both electrons keep sharing **one** orbital. Simple Hartree–Fock ends up far too high. Why?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0.5
+          - 8
+        y:
+          - -1.3
+          - 1.6
+        numbers: false
+        fns:
+          - expr: (1-exp(-1.2*(x-1.5)))**2-1
+            label: exact
+            tone: ok
+          - expr: 1.95*(1-exp(-0.85*(x-1.45)))**2-0.93
+            label: Hartree–Fock
+            tone: bad
+        xLabel: distance
+        yLabel: energy
+    params:
+      options:
+        - label: Half of the time both electrons then sit on the same atom.
+          correct: true
+        - label: The nuclei then repel each other more.
+          feedback: With distance their repulsion gets weaker. Where can the two electrons be?
+        - label: The program is not precise enough.
+          feedback: The error stays even with perfect maths. It is in the approach.
+    hints:
+      - Each electron is 50% left and 50% right, ignoring the other.
+    explanation: Half of it would be H⁺ and H⁻. In reality each atom takes one. Such cases are called **strongly correlated**.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: It would be exact if you mixed all arrangements. Water has 10 electrons. The smallest model has 14 places. How many arrangements is that?
+    answer:
+      value: 1001
+    hints:
+      - Choose the 4 empty places out of 14.
+      - 14 · 13 · 12 · 11 ÷ 24
+    explanation: 1001 even in the smallest model. The number grows **exponentially**. Even medium-sized molecules break any computer.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Does the guarantee “never below the truth” hold for this method?
+    params:
+      cards:
+        - text: Hartree–Fock
+          right: true
+          why: It looks for the best single determinant.
+        - text: Mixing all arrangements (full CI)
+          right: true
+        - text: Perturbation theory (MP2)
+          right: false
+          why: It estimates the correlation and can land too low.
+        - text: Coupled cluster, CCSD(T)
+          right: false
+          why: The “gold standard” is accurate, but without a guarantee.
+      left: No
+      right: Yes
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why you may guess with molecules and still know something for sure.
+    params:
+      keywords:
+        - - energy
+          - value
+        - - never
+          - above
+          - below
+          - low
+          - too high
+          - floor
+          - at least
+          - small
+      sample: Every guessed wave has an energy that is never below the true one. So the lowest guess is the best.
+    difficulty: 3
+
+srs:
+  cards_from: ["c1", "c6", "d1", "d3"]

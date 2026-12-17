@@ -1,0 +1,285 @@
+id: stats.clustering.curse
+type: concept
+title: "Der Fluch der Dimension"
+summary: "Mit Lux erkunden, warum in hohen Dimensionen niemand mehr durchschnittlich ist."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Den durchschnittlichen Menschen suchen
+    say: |-
+      Du bist in den 1950ern bei der US-Luftwaffe. 4063 Piloten werden vermessen: Arme, Beine, Brust – zehn Maße.
+  
+      Wie viele liegen bei **allen zehn** im mittleren Drittel?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 3
+        step: 1
+        numbers: none
+        ranges:
+          - from: 1
+            to: 2
+            label: mittleres Drittel
+        ends:
+          - klein
+          - groß
+      interactive: false
+    choices:
+      - label: Mehr als 1000
+        reply: Der Durchschnitt ist doch häufig, oder? Merk dir deine Zahl.
+      - label: Ungefähr 100
+        reply: Vorsichtig geschätzt. Merk dir deine Zahl.
+      - label: Kein einziger
+        reply: Das wäre verrückt, oder? Merk dir deine Antwort.
+    done: Die Auflösung kommt am Ende. Erst schauen wir uns den Grund an.
+
+  - kind: talk
+    id: c2
+    goal: Das Innere des Quadrats zählen
+    say: |-
+      Fang klein an, mit zwei Maßen. Jeder Mensch ist dann ein Punkt in einem Quadrat aus 10 × 10 Feldern.
+  
+      Der Rand ist ein Feld breit. Wie viele Felder liegen **nicht** am Rand?
+    board:
+      widget: pixels
+      params:
+        cells:
+          - "##########"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "#........#"
+          - "##########"
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Felder im Inneren
+      answer:
+        value: 64
+      explanation: "In jeder Richtung fallen zwei Felder weg: 8 · 8 = 64."
+      hints:
+        - In jeder Zeile fallen links und rechts ein Feld weg.
+        - Innen sind es 8 Zeilen mit je 8 Feldern.
+    nudges:
+      - In jeder Zeile fallen links und rechts ein Feld weg.
+      - Innen sind es 8 Zeilen mit je 8 Feldern.
+    done: 64 von 100 liegen innen, 36 am Rand. Das ist noch harmlos.
+
+  - kind: talk
+    id: c3
+    goal: Den Schritt in die dritte Dimension gehen
+    say: |-
+      Ein drittes Maß macht daraus einen Würfel aus 1000 Kästchen. Wieder ist die äußerste Schicht der Rand.
+  
+      Wie viele Kästchen liegen innen?
+    task:
+      widget: numeric
+      prompt: Kästchen im Inneren
+      answer:
+        value: 512
+      explanation: 8 · 8 · 8 = 512. Nur noch gut die Hälfte liegt innen.
+      hints:
+        - Eben waren es 8 · 8. Jetzt kommt eine Richtung dazu.
+        - 64 · 8 = ?
+    nudges:
+      - Eben waren es 8 · 8. Jetzt kommt eine Richtung dazu.
+      - 64 · 8 = ?
+    done: Von 64 % auf 51 %. Mit jedem neuen Maß nimmst du noch einmal **mal 0,8**.
+
+  - kind: talk
+    id: c4
+    goal: Sehen, dass in hohen Dimensionen alles am Rand liegt
+    say: |-
+      Jetzt volle Fahrt. Nach rechts wächst die Zahl der Maße, nach oben der Anteil **am Rand** in Prozent.
+  
+      Der Regler ändert, wie breit der Rand ist. Was passiert bei 10 % Rand und 20 Maßen?
+    board:
+      widget: slider
+      params:
+        expr: 100*(1 - (1 - r/50)^x)
+        sliders:
+          - id: r
+            label: Rand in %
+            min: 1
+            max: 20
+            step: 1
+            initial: 5
+        x:
+          - 1
+          - 50
+        y:
+          - 0
+          - 100
+      interactive: true
+    watch:
+      - when: r == 10
+        say: Jetzt hat der Rand die Breite von eben. Such 20 auf der unteren Achse.
+      - when: r <= 2
+        say: Ein hauchdünner Rand! Und trotzdem steigt die Kurve nach rechts immer weiter.
+    choices:
+      - label: Etwa die Hälfte liegt am Rand.
+        reply: Stell den Regler auf 10 und geh auf der unteren Achse bis 20.
+      - label: Fast alles liegt am Rand.
+        correct: true
+        reply: Ja, rund 99 %. Das Innere ist praktisch leer.
+      - label: Fast nichts liegt am Rand.
+        reply: Schau, in welche Richtung die Kurve läuft.
+    nudges:
+      - Stell den Regler auf 10. Wie hoch ist die Kurve bei 20?
+
+  - kind: talk
+    id: c5
+    goal: Verstehen, warum Nähe ihre Bedeutung verliert
+    say: |-
+      Das trifft auch Nachbarschaften. Ich habe 100 Zufallspunkte gestreut: Wievielmal so weit weg wie der **nächste** ist der **fernste**?
+  
+      Was heißt das für 1000 Merkmale?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: 2 Merkmale
+            value: 22
+            text: 22×
+          - label: 10 Merkmale
+            value: 2.6
+            text: 2,6×
+          - label: 100 Merkmale
+            value: 1.3
+            text: 1,3×
+          - label: 1000 Merkmale
+            value: 1.1
+            text: 1,1×
+      interactive: false
+    choices:
+      - label: Der nächste Punkt ist extrem nah.
+        reply: "Schau auf die letzte Zeile: Der fernste ist nur 1,1-mal so weit weg."
+      - label: Alle sind fast gleich weit weg.
+        correct: true
+        reply: Genau. »Der nächste Nachbar« sagt dann kaum noch etwas aus.
+    nudges:
+      - "1,1-mal so weit: Ist das viel Unterschied?"
+
+  - kind: talk
+    id: c6
+    goal: Die Folge für Algorithmen aussprechen
+    say: "Erklär es mir: Warum bekommt eine Methode wie k-Means, die nach **Nähe** gruppiert, mit 1000 zufälligen Merkmalen Ärger?"
+    ask:
+      keywords:
+        - - gleich weit
+          - gleich fern
+          - gleich nah
+          - abstände
+          - abstand
+          - kein unterschied
+          - kaum unterschied
+          - unterscheiden
+          - ähnlich weit
+          - keine nachbarn
+          - alle weit
+          - nähe
+      sample: Alle Abstände sind fast gleich. Dann gibt es keine klar nahen Punkte mehr, die eine Gruppe bilden.
+    nudges:
+      - Was wissen wir über die Abstände?
+      - Wenn alle gleich weit weg sind, wer gehört dann zusammen?
+    done: So ist es. Richard Bellman nannte das den **Fluch der Dimension**.
+
+  - kind: talk
+    id: c7
+    goal: Das Rätsel vom Anfang lösen
+    say: |-
+      Zurück zu den Piloten. Miss selbst welche: Ein Tipp auf 10 sind die zehn Maße **eines** Menschen. Setz danach zurück.
+  
+      Wie viele der 4063 lagen **zehnmal** in der Mitte?
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: Mitte
+            weight: 1
+          - label: außerhalb
+            weight: 2
+        sample:
+          - 1
+          - 10
+      interactive: true
+    watch:
+      - when: draws == 10 && count(0) >= 6
+        say: Schon ganz schön durchschnittlich! Aber alle zehn müssten in der Mitte liegen.
+      - when: draws == 10 && count(0) < 6
+        say: Das war ein Mensch. Wie viele seiner zehn Maße liegen in der Mitte?
+    choices:
+      - label: Ungefähr 1350, ein Drittel
+        reply: Das wäre ein einziges Maß. Es sind aber zehn.
+      - label: Ungefähr 400
+        reply: "Rechne weiter: ein Drittel vom Drittel vom Drittel …"
+      - label: Keiner
+        correct: true
+        reply: Wirklich keiner. Das fand Gilbert Daniels 1952 heraus. Danach baute man Sitze und Pedale, die sich verstellen lassen.
+    nudges:
+      - 4063 → 1354 → 451 → 150 → 50 → …
+    done: In vielen Dimensionen ist **niemand** durchschnittlich.
+
+  - kind: talk
+    id: c8
+    goal: "Den Ausweg ahnen: weniger echte Richtungen"
+    say: |-
+      Trotzdem erkennt dein Handy Gesichter aus Tausenden Pixeln. Wie geht das, trotz Fluch?
+  
+      Was vermutest du?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        points:
+          - x: 1
+            y: 1.6
+          - x: 2
+            y: 2.1
+          - x: 2.6
+            y: 3.2
+          - x: 3.5
+            y: 3.6
+          - x: 4.2
+            y: 4.7
+          - x: 5
+            y: 5.1
+          - x: 5.8
+            y: 5.6
+          - x: 6.5
+            y: 6.9
+          - x: 7.4
+            y: 7.2
+          - x: 8.2
+            y: 8.5
+          - x: 9
+            y: 8.8
+      interactive: false
+    choices:
+      - label: Mehr Pixel lösen das Problem.
+        reply: Mehr Merkmale machen den Fluch erst einmal schlimmer. Schau dir die Punkte an.
+      - label: Echte Daten füllen den Raum gar nicht aus.
+        correct: true
+        reply: Ja! Zwei Maße, aber die Punkte liegen fast auf einer Linie. Solche Linien suchen wir als Nächstes.
+    nudges:
+      - Zwei Achsen, aber wie viele Richtungen nutzen die Punkte wirklich?

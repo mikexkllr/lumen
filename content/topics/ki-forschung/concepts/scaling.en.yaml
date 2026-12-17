@@ -1,0 +1,427 @@
+id: ai.research.scaling
+type: concept
+title: "Bigger, but how?"
+summary: "Power laws, the Chinchilla recipe and the strange second descent."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 14
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: The price of size
+    body: Bigger models make fewer mistakes. But how many fewer? Move the slider and see how fast the error falls with computing time.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: 4*x^(-a)
+        sliders:
+          - id: a
+            label: exponent a
+            min: 0.05
+            max: 1
+            step: 0.05
+            initial: 0.05
+        x:
+          - 1
+          - 20
+        y:
+          - 0
+          - 5
+      alt: Error against computing time, falling gently or steeply depending on the exponent
+
+  - kind: problem
+    id: c1
+    widget: estimate
+    prompt: "Guess: a language model gets **ten times** the computing time. By roughly how many per cent does its error fall?"
+    params:
+      min: 0
+      max: 100
+      unit: "%"
+    answer:
+      value: 11
+      tolerance: 9
+    hints:
+      - It is much less than most people think.
+    explanation: According to measurements from 2020 it is about 11%. So big progress takes huge jumps.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: A model has an error of 3. Every tenfold increase in computing time multiplies it by 0.9. What is it after **two** tenfold increases?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: "3"
+            sub: 1 ×
+          - id: b
+            label: "?"
+            sub: 10 ×
+          - id: c
+            label: "?"
+            sub: 100 ×
+        edges:
+          - from: a
+            to: b
+            label: × 0.9
+          - from: b
+            to: c
+            label: × 0.9
+    answer:
+      value: 2.43
+      tolerance: 0.005
+    hints:
+      - After the first it is 2.7.
+    explanation: 3 · 0.9 · 0.9 = 2.43. One hundred times the computing time buys 19% less error.
+
+  - kind: explain
+    id: c3
+    title: The curve becomes a line
+    body: "The same factor for every tenfold increase: that is called a **power law**. If both axes count in steps of ten, it becomes a straight line."
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 6
+        y:
+          - 0
+          - 3
+        xLabel: computing time (powers of ten)
+        yLabel: error
+        numbers: false
+        fns:
+          - expr: 2.6 - 0.3*x
+        points:
+          - x: 1
+            y: 2.28
+          - x: 2
+            y: 2.02
+          - x: 3
+            y: 1.69
+          - x: 4
+            y: 1.41
+          - x: 5
+            y: 1.09
+
+  - kind: problem
+    id: c4
+    widget: graph
+    prompt: The slope of this line is the exponent. Drag point B so that the slope is exactly **−0.5**.
+    params:
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 5
+      points:
+        - id: a
+          x: 0
+          y: 4
+          label: A
+          draggable: false
+        - id: b
+          x: 6
+          y: 4
+          label: B
+      segments:
+        - - a
+          - b
+    check:
+      predicate: state.points.b.x > 0 && 2*(4 - state.points.b.y) == state.points.b.x
+    hints:
+      - For every step down, go two to the right.
+    explanation: "A slope of −0.5 means: 100 times the effort, a tenth of the error. Language models only reach about −0.05."
+
+  - kind: problem
+    id: c5
+    widget: hunt
+    prompt: "Your budget is fixed: on the left a small model with lots of text, on the right a huge one with little text. Find the smallest error."
+    params:
+      mode: valley
+      min: 0.5
+      max: 10
+      tries: 7
+      tolerance: 0.4
+      expr: 6/x + 0.5*x + 1
+    hints:
+      - Both ends are bad.
+      - Follow the slope until it gets flat.
+    explanation: Too small learns too little, too big has read too little. Researchers measured such a valley in 2022; the numbers here are simplified.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Their rule of thumb, named after the model **Chinchilla**: 20 tokens per weight. How many trillion tokens does a model with 70 billion weights need?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧠
+            label: 70 billion
+            sub: weights
+          - icon: 📚
+            label: × 20
+            sub: tokens per weight
+        sep: ·
+    answer:
+      value: 1.4
+      tolerance: 0.001
+    hints:
+      - 20 · 70 billion = 1,400 billion.
+      - 1,000 billion make a trillion.
+    explanation: 1,400 billion is 1.4 trillion. That is exactly how much text Chinchilla was given.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: GPT-3 had 175 billion weights and read 300 billion tokens. How many tokens was that **per weight**? To one decimal place.
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: weights
+            value: 175
+          - label: tokens
+            value: 300
+        unit: bn
+    answer:
+      value: 1.7
+      tolerance: 0.05
+    hints:
+      - Divide 300 by 175.
+    explanation: Only about 1.7 instead of 20. The model was far too big for so little text.
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: What follows from this?
+    params:
+      cards:
+        - text: A smaller model can beat a bigger one
+          right: true
+          why: Chinchilla (70 billion) beat Gopher (280 billion).
+        - text: For a heavily used model, a small one with more text pays off
+          right: true
+          why: You pay for training once, for answering every time.
+        - text: The 20 is a law of nature
+          right: false
+          why: It depends on the data, the model and the goal.
+        - text: More text alone is always enough
+          right: false
+          why: At some point the model is too small to make use of it.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Strange: the error on **new** data has a peak too. It lies where a simple model has as many weights as examples. There are 20 examples. At how many weights is the peak?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 60
+        y:
+          - 0
+          - 6
+        numbers: false
+        xLabel: weights
+        yLabel: error
+        fns:
+          - expr: 1 + 3.8/(1 + ((x - 20)/5)**2) + 1.2*exp(0 - x/6)
+    answer:
+      value: 20
+    hints:
+      - As many weights as examples.
+    explanation: "At 20 just one very jagged solution fits. After that the error falls again: **double descent**."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: graph
+    prompt: "Why does it fall again? One equation, two unknowns: x + y = 4. Every point on the line fits. Drag P to the solution **closest to 0**."
+    params:
+      x:
+        - -1
+        - 6
+      y:
+        - -1
+        - 6
+      points:
+        - id: p
+          x: 4
+          y: 0
+          label: P
+      functions:
+        - expr: 4 - x
+          label: x + y = 4
+    answer:
+      points:
+        p:
+          x: 2
+          y: 2
+    hints:
+      - The shortest path from 0 meets the line at a right angle.
+    explanation: It is (2, 2). Gradient descent starting at 0 ends exactly there. More weights make the smallest solution even smaller and smoother.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "For linear models the error caused by noise is known exactly: p ÷ (n − p − 1). What is it for n = 100 examples and p = 90 weights?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 100
+        y:
+          - 0
+          - 20
+        xLabel: p
+        yLabel: error
+        fns:
+          - expr: x/(99 - x)
+        points:
+          - x: 50
+            y: 1.02
+            label: p = 50
+    answer:
+      value: 10
+    hints:
+      - 100 − 90 − 1 = 9.
+    explanation: 90 ÷ 9 = 10. With 50 weights it was only about 1. Just before the peak the error explodes.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: How should model N and text D grow together? Derive it from the Chinchilla recipe.
+    params:
+      items:
+        - label: "Computing effort: $C = 6 \\cdot N \\cdot D$"
+        - label: "Insert the recipe: $D = 20 \\cdot N$"
+        - label: This gives $C = 120 \cdot N^2$
+        - label: "Solve: $N = \\sqrt{C/120}$"
+    hints:
+      - Substitute first, then solve.
+    explanation: Model and text both grow with the square root. Four times the computing effort means doubling both.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: You have $1.2 \cdot 10^{22}$ operations. We know $N = \sqrt{C/120}$. How many **billion** weights should your model have?
+    answer:
+      value: 10
+    hints:
+      - First divide by 120. That gives a clean power of ten.
+      - $\sqrt{10^{20}} = 10^{10}$
+    explanation: C divided by 120 is $10^{20}$, and its square root is $10^{10}$. That is 10 billion weights and 200 billion tokens.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: Beyond the peak (p > n + 1) the noise part is n ÷ (p − n − 1). What is it for n = 100 and p = 201?
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: "|\\beta|^2\\left(1-\\tfrac{n}{p}\\right) + \\sigma^2\\,\\frac{n}{p-n-1}"
+        note: "Left: missing signal, right: noise (here σ² = 1)"
+    answer:
+      value: 1
+    hints:
+      - 201 − 100 − 1 = 100.
+    explanation: 100 ÷ 100 = 1. The theorem holds for independent Gaussian inputs and the smallest fitting solution (Belkin, Hsu and Xu 2020).
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fill in the gaps.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: "|\\beta|^2\\left(1-\\tfrac{n}{p}\\right) + \\sigma^2\\,\\frac{n}{p-n-1}"
+    params:
+      text: To the right of the peak the noise part gets [[smaller]]. The missing signal, however, gets [[larger]]. So whether more weights pay off depends on the [[noise]].
+      distractors:
+        - date
+        - equal
+    hints:
+      - Let p grow and grow in the formula.
+    explanation: As p tends to infinity, the right part goes to 0 and the left part to $|\beta|^2$. So the second descent is no free ride.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Settled or disputed?
+    params:
+      cards:
+        - text: Large models gain abilities all of a sudden
+          right: false
+          why: A 2023 study shows that the jump often comes from the way of measuring.
+        - text: Double descent already occurs in linear regression
+          right: true
+          why: There it can even be proven.
+        - text: The power laws are measured, not proven in general
+          right: true
+          why: So far there are derivations only for simple models.
+        - text: The laws also hold for models a thousand times larger
+          right: false
+          why: Nobody knows. You are extending a line into the unknown.
+      left: disputed
+      right: settled
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain to Lux: why is the biggest model not automatically the best for your budget?"
+    params:
+      keywords:
+        - - budget
+          - computing
+          - cost
+          - expensive
+          - money
+        - - text
+          - data
+          - token
+          - read
+        - - balance
+          - both
+          - smaller
+          - too little
+          - less
+          - more
+      min: 2
+      sample: A huge model eats up the budget and gets too little text. A smaller one that reads more data often makes fewer mistakes.
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c6", "d2"]

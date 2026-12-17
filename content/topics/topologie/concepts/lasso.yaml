@@ -1,0 +1,293 @@
+id: math.topology.lasso
+type: concept
+title: "Das Lasso"
+summary: "Warum du ein Seil um einen Pfahl nicht loswirst – und was das mit ganzen Zahlen zu tun hat."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Ein endlos hoher Pfahl. Darum liegt ein Seil, zu einem Ring geschlossen.
+  
+      Du darfst ziehen und schieben, nur nicht schneiden. Bekommst du es los?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -4
+          - 4
+        y:
+          - -3
+          - 3
+        axes: false
+        circles:
+          - x: 0
+            y: 0
+            r: 2
+            tone: a
+            label: Seil
+        points:
+          - x: 0
+            y: 0
+            label: Pfahl
+      interactive: false
+    choices:
+      - label: Nein, nie
+        reply: Das sagt das Bauchgefühl. Aber wie **beweist** man, dass etwas niemals klappt?
+      - label: Ja, mit einem Trick
+        reply: Such ihn ruhig! Wenn es keinen gibt, müssen wir das beweisen können.
+
+  - kind: talk
+    id: c2
+    goal: Zusammenziehbare und feste Schleifen unterscheiden
+    say: |-
+      Jetzt liegen zwei Seile da. Eines liegt um den Pfahl, eines daneben.
+  
+      Welches kannst du zu einem Punkt zusammenziehen?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -4
+          - 6
+        y:
+          - -3
+          - 3
+        axes: false
+        circles:
+          - x: 0
+            y: 0
+            r: 1.8
+            tone: a
+            label: "1"
+          - x: 4
+            y: 0
+            r: 1.5
+            tone: b
+            label: "2"
+        points:
+          - x: 0
+            y: 0
+      interactive: false
+    choices:
+      - label: Seil 1
+        reply: In seiner Mitte steht der Pfahl. Er ist im Weg.
+      - label: Seil 2
+        correct: true
+        reply: Ja, es schrumpft ohne Hindernis. Seil 1 hängt fest.
+      - label: Beide
+        reply: Zieh Seil 1 in Gedanken zu. Woran bleibt es hängen?
+    nudges:
+      - Der Punkt ist der Pfahl. Welches Seil umschließt ihn?
+
+  - kind: talk
+    id: c3
+    goal: Nur ganze Windungszahlen schließen die Schleife
+    say: |-
+      Ich laufe um den Pfahl und zähle meine Runden. Links beginnt der Weg, rechts bei 1 endet er.
+  
+      **w** sind die Runden am Ende, **a** ist mein Torkeln. Wann ist das Seil wieder **geschlossen**?
+    board:
+      widget: slider
+      params:
+        expr: w*x + a*sin(2*pi*x)
+        sliders:
+          - id: w
+            min: -2
+            max: 3
+            step: 0.25
+            initial: 0.25
+          - id: a
+            min: 0
+            max: 1
+            step: 0.25
+            initial: 0
+        x:
+          - 0
+          - 1
+        y:
+          - -3
+          - 4
+      interactive: true
+    watch:
+      - when: w == 0.5
+        say: "Halb herum: Ich stehe auf der anderen Seite. Das Seil ist offen."
+      - when: w == 1
+        say: Eine ganze Runde. Ich stehe wieder am Start!
+      - when: w == 0
+        say: "Null Runden: Auch so komme ich zurück."
+      - when: w == 2 && a >= 0.5
+        say: Ich torkle, aber am Ende sind es genau zwei Runden.
+    choices:
+      - label: Wenn w eine ganze Zahl ist
+        correct: true
+        reply: Genau. Diese Zahl heißt **Windungszahl**.
+      - label: Nur wenn w = 0 ist
+        reply: Stell w auf 1. Wo stehe ich nach einer ganzen Runde?
+      - label: Immer
+        reply: Stell w auf 0,5. Dann stehe ich auf der anderen Seite des Pfahls.
+    nudges:
+      - Nach 1 Runde bin ich am Start. Nach 1,5 Runden?
+
+  - kind: talk
+    id: c4
+    goal: Die Windungszahl ablesen, trotz Umwegen
+    say: |-
+      Noch ein Weg, diesmal mit großen Umwegen. Die Linie zeigt wieder meine Runden.
+  
+      Wie oft liegt das Seil am Ende um den Pfahl?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - -2
+          - 4
+        fns:
+          - expr: -x + 3*sin(pi*x)
+        points:
+          - x: 0
+            y: 0
+            label: Start
+          - x: 1
+            y: -1
+            label: Ende
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Welche Windungszahl hat das Seil?
+      answer:
+        value: -1
+      explanation: Nur der Endwert zählt, nicht der Umweg.
+      hints:
+        - Schau nur auf das Ende der Linie.
+        - "Das Ende liegt unter 0: Es ging andersherum."
+    nudges:
+      - Schau nur auf das Ende der Linie.
+      - "Das Ende liegt unter 0: Es ging andersherum."
+    done: "Minus eins: einmal rechts herum. Zwischendurch war ich bei etwa 2,5, aber das zählt nicht."
+
+  - kind: talk
+    id: c5
+    goal: "Stetig und ganzzahlig heißt: bleibt gleich"
+    say: |-
+      Jetzt zum Beweis. Du ziehst ganz sanft am Seil, ohne es zu zerreißen.
+  
+      Kann die Windungszahl dabei von 1 auf 0 wandern?
+    choices:
+      - label: Nein, sie müsste springen
+        correct: true
+        reply: Ja! Sanftes Ziehen springt nicht, und zwischen 1 und 0 liegt keine ganze Zahl.
+      - label: Ja, ganz langsam über 0,5
+        reply: Bei 0,5 wäre das Seil offen. Darf es das?
+      - label: Ja, wenn man stark zieht
+        reply: Stärke hilft nicht. Welche Werte kann w überhaupt annehmen?
+    nudges:
+      - "Denk an die Lektion über Stetigkeit: Was gleitet, lässt nichts aus."
+
+  - kind: talk
+    id: c6
+    goal: Den Beweis selbst formulieren
+    say: |-
+      Erklär es mir noch einmal mit deinen Worten.
+  
+      Warum bekommt niemand das Seil vom Pfahl?
+    ask:
+      keywords:
+        - - ganze zahl
+          - ganzzahl
+          - ganze zahlen
+          - runden
+          - windung
+          - zähl
+          - einmal herum
+        - - spring
+          - sprung
+          - stetig
+          - bleibt
+          - ändert sich nicht
+          - gleich
+          - zwischen
+          - reiß
+          - schneid
+      sample: Die Zahl der Runden ist immer eine ganze Zahl. Beim sanften Ziehen kann sie nicht springen, also bleibt sie 1.
+    nudges:
+      - Welche Zahl gehört zu dem Seil?
+      - Was müsste mit dieser Zahl passieren, damit es frei ist?
+    done: Das ist ein vollständiger Beweis. Er benutzt nur Stetigkeit und ganze Zahlen.
+
+  - kind: talk
+    id: c7
+    goal: Hintereinanderlegen heißt addieren
+    say: |-
+      Seile kann man hintereinander legen. **a** ist eine Runde links herum, **A** eine rechts herum, **e** gar keine.
+  
+      Zieh dieses Seil stramm!
+    task:
+      widget: rewrite
+      prompt: Kürze a a A A A so weit wie möglich.
+      params:
+        start: a a A A A
+        target: A
+        rules:
+          - name: hin und zurück
+            from: a A
+            to: e
+          - name: e weglassen
+            from: e ?x
+            to: ?x
+          - name: e weglassen
+            from: ?x e
+            to: ?x
+        maxMoves: 7
+        maxLength: 8
+      explanation: "2 − 3 = −1: Es bleibt eine Runde rechts herum."
+      hints:
+        - In der Mitte heben sich a und A auf.
+        - Streich jedes e, sobald es entsteht.
+    nudges:
+      - In der Mitte heben sich a und A auf.
+      - Streich jedes e, sobald es entsteht.
+    done: "Aus Seilen ist Rechnen geworden: 2 + (−3) = −1."
+
+  - kind: talk
+    id: c8
+    goal: Bei zwei Pfählen zählt die Reihenfolge
+    say: |-
+      Zum Schluss zwei Pfähle. Erst links um Rot, dann links um Blau, dann rechts um Rot, dann rechts um Blau.
+  
+      Um jeden Pfahl macht das null Runden. Ist das Seil **frei**?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: "1"
+            label: Rot links
+          - id: "2"
+            label: Blau links
+          - id: "3"
+            label: Rot rechts
+          - id: "4"
+            label: Blau rechts
+      interactive: false
+    choices:
+      - label: Ja, es hebt sich alles auf
+        reply: Das dachte ich auch! Aber die zwei roten Runden liegen nicht nebeneinander. Blau steckt dazwischen.
+      - label: Nein, es hängt trotzdem fest
+        correct: true
+        reply: Ja, verblüffend, oder? Hier zählt nicht nur wie oft, sondern auch die Reihenfolge.
+    nudges:
+      - Was steht direkt neben »Rot links«?
+    done: Solche Reihenfolgen rechnet die **Fundamentalgruppe**. Die lernst du jetzt kennen.

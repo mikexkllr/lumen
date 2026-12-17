@@ -1,0 +1,285 @@
+id: ee.information.fusion
+type: concept
+title: "Wem glaubst du mehr?"
+summary: "Zwei Sensoren widersprechen sich. Mit Lux findest du die beste Mischung und damit den Kalman-Filter."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Du gehst einen geraden Weg. Das GPS sagt: 100 Meter. Dein Schrittzähler sagt: 104 Meter.
+  
+      Wo bist du wirklich?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 94
+        max: 108
+        step: 2
+        unit: m
+        ranges:
+          - from: 97
+            to: 103
+            label: GPS
+            tone: a
+        marks:
+          - at: 100
+            label: GPS
+            tone: a
+          - at: 104
+            label: Schritte
+            tone: b
+      interactive: false
+    choices:
+      - label: Genau in der Mitte, bei 102.
+        reply: Fair gedacht. Aber sind beide gleich gut?
+      - label: Beim Schrittzähler, denn er ist genauer.
+        reply: Und das GPS wirfst du weg? Mal sehen, ob das klug ist.
+      - label: Irgendwo dazwischen, näher an 104.
+        reply: Das klingt vernünftig. Wie nah genau?
+
+  - kind: talk
+    id: c2
+    goal: Das beste Mischgewicht blind finden
+    say: |-
+      Das GPS irrt sich typisch um 3 Meter, der Schrittzähler nur um 1 Meter.
+  
+      Ich mische beide. Such den GPS-Anteil, bei dem die Mischung am wenigsten irrt.
+    task:
+      widget: hunt
+      prompt: x ist der Anteil des GPS, von 0 bis 1. Finde das Tal.
+      params:
+        mode: valley
+        tries: 6
+        min: 0
+        max: 1
+        expr: 9*x**2 + (1-x)**2
+        tolerance: 0.05
+      explanation: "Bei x = 0,1 ist der Fehler am kleinsten: ein Zehntel GPS, neun Zehntel Schritte."
+      hints:
+        - Dem Schrittzähler solltest du mehr glauben.
+        - Probier kleine Anteile, weit unter der Hälfte.
+    nudges:
+      - Dem Schrittzähler solltest du mehr glauben.
+      - Probier kleine Anteile, weit unter der Hälfte.
+    done: "Ein Zehntel GPS. Das Verhältnis 1 zu 9 kommt von 1² zu 3²: Die Fehler zählen im Quadrat."
+
+  - kind: talk
+    id: c3
+    goal: Die Mischung schlägt jeden einzelnen Sensor
+    say: |-
+      Jetzt vergleich die Fehlerquadrate.
+  
+      Was ist daran erstaunlich?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - Fehler²
+        rows:
+          - - nur GPS
+            - "9"
+          - - nur Schritte
+            - "1"
+          - - beste Mischung
+            - 0,9
+        rowHead: true
+      interactive: false
+    choices:
+      - label: Die Mischung liegt in der Mitte von 1 und 9.
+        reply: Lies noch einmal die letzte Zeile. Ist 0,9 zwischen 1 und 9?
+      - label: Die Mischung ist besser als der beste Sensor.
+        correct: true
+        reply: Ja! Sogar ein schlechter Sensor macht dich genauer.
+      - label: Das GPS macht alles schlechter.
+        reply: Vergleiche die zweite mit der dritten Zeile.
+    nudges:
+      - Welche Zahl ist die kleinste?
+
+  - kind: talk
+    id: c4
+    goal: Den gewichteten Mittelwert rechnen
+    say: |-
+      Dann rechnen wir es aus: ein Zehntel von 100 und neun Zehntel von 104.
+  
+      Wo bist du am wahrscheinlichsten?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 99
+        max: 105
+        step: 1
+        unit: m
+        marks:
+          - at: 100
+            label: "GPS: 0,1"
+            tone: a
+          - at: 104
+            label: "Schritte: 0,9"
+            tone: b
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "Beste Schätzung in Metern:"
+      params:
+        unit: m
+      answer:
+        value: 103.6
+        tolerance: 0.01
+      explanation: 0,1 · 100 + 0,9 · 104 = 10 + 93,6 = 103,6.
+      hints:
+        - 0,1 · 100 = 10.
+        - 0,9 · 104 = 93,6.
+    nudges:
+      - 0,1 · 100 = 10.
+      - 0,9 · 104 = 93,6.
+    done: "Anders gesagt: Nimm 104 und rück ein Zehntel des Unterschieds zum GPS."
+
+  - kind: talk
+    id: c5
+    goal: Unabhängige Fehler gleichen sich aus
+    say: |-
+      Das GPS ist dreimal so ungenau, und trotzdem hilft es.
+  
+      Warum macht auch ein schlechter Sensor das Ergebnis besser?
+    ask:
+      keywords:
+        - - unabhängig
+          - verschieden
+          - eigene fehler
+          - anderer fehler
+          - andere fehler
+          - zufällig
+          - nicht gleich
+          - mal zu viel
+          - zweite meinung
+          - information
+        - - ausgleich
+          - gleichen sich
+          - heben
+          - mittel
+          - durchschnitt
+          - kleiner
+          - weniger
+          - besser
+          - genauer
+          - zusatz
+          - mehr
+      min: 2
+      sample: Beide irren sich unabhängig voneinander. Beim Mischen gleichen sich die Fehler teilweise aus.
+    nudges:
+      - Irren sich beide immer in dieselbe Richtung?
+      - Was passiert mit Fehlern, wenn man sie mittelt?
+    done: Genau. Der Trick versagt nur, wenn beide denselben Fehler machen.
+
+  - kind: talk
+    id: c6
+    goal: Den Kalman-Faktor K verstehen
+    say: |-
+      Wie stark hörst du auf eine neue Messung? Das sagt die Zahl **K**, von 0 bis 1.
+  
+      Nach rechts wächst deine eigene Unsicherheit. Zieh r hoch, das Rauschen der Messung.
+    board:
+      widget: slider
+      params:
+        expr: x/(x+r)
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        sliders:
+          - id: r
+            label: Rauschen der Messung r
+            min: 1
+            max: 40
+            step: 1
+            initial: 4
+      alt: Das Vertrauen K in die Messung über der eigenen Unsicherheit
+      interactive: true
+    watch:
+      - when: r >= 30
+        say: So geht es dem GPS im Tunnel. K sinkt gegen null.
+      - when: r <= 1
+        say: Ein fast perfekter Sensor. K geht schnell nach oben.
+    choices:
+      - label: "Viel Rauschen heißt: Ich glaube mir selbst."
+        correct: true
+        reply: Ja. Und bist du selbst unsicher, steigt K wieder. Das läuft ganz automatisch.
+      - label: "Viel Rauschen heißt: Ich glaube der Messung."
+        reply: Zieh r ganz nach rechts. Was macht die Kurve?
+      - label: K bleibt immer gleich.
+        reply: Vergleiche r = 1 mit r = 40.
+    nudges:
+      - Stell r einmal ganz klein und einmal ganz groß.
+
+  - kind: talk
+    id: c7
+    goal: Vorhersagen und Korrigieren unterscheiden
+    say: |-
+      Jetzt läufst du weiter. Manches macht dich unsicherer, manches sicherer.
+  
+      Sortiere, so schnell du kannst.
+    task:
+      widget: stream
+      prompt: Wird deine Schätzung unsicherer oder sicherer?
+      params:
+        lanes:
+          - Unsicherer
+          - Sicherer
+        misses: 2
+        seconds: 9
+        cards:
+          - text: Im Tunnel nur Schritte zählen
+            lane: 0
+          - text: Das GPS meldet sich zurück
+            lane: 1
+          - text: Ein Straßenschild lesen
+            lane: 1
+          - text: Augen zu und weitergehen
+            lane: 0
+          - text: Rakete fliegt ohne Funk
+            lane: 0
+          - text: Radar misst den Abstand
+            lane: 1
+          - text: Uhr läuft wochenlang allein
+            lane: 0
+          - text: Uhr empfängt ein Zeitsignal
+            lane: 1
+      explanation: Vorhersagen macht unsicher, Messen macht sicher.
+      hints:
+        - Kommt gerade neue Information von außen?
+        - Ohne Messung sammeln sich kleine Fehler an.
+    nudges:
+      - Kommt gerade neue Information von außen?
+      - Ohne Messung sammeln sich kleine Fehler an.
+    done: Vorhersagen, messen, korrigieren, immer im Kreis. Das ist der Filter, den Rudolf Kálmán 1960 veröffentlichte. Er half Apollo zum Mond.
+
+  - kind: talk
+    id: c8
+    goal: Die Idee auf einen Ausreißer anwenden
+    say: |-
+      Letzter Test. Du gehst am Ufer entlang. Plötzlich meldet das GPS: 80 Meter weiter, mitten im Fluss!
+  
+      Was macht ein guter Filter?
+    choices:
+      - label: Er springt sofort in den Fluss.
+        reply: Dann wäre K = 1, und deine Vorhersage würde gar nichts zählen.
+      - label: Er rückt nur ein wenig und bleibt misstrauisch.
+        correct: true
+        reply: Genau. Die Überraschung ist zu groß für das übliche Rauschen. Viele Filter werfen so einen Wert ganz weg.
+      - label: Er schaltet das GPS für immer ab.
+        reply: Dann wächst die Unsicherheit ohne Ende. Was ist, wenn das GPS gleich wieder stimmt?
+    nudges:
+      - Wie weit kannst du in einer Sekunde wirklich kommen?

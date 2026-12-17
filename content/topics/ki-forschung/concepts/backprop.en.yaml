@@ -1,0 +1,546 @@
+id: ai.research.backprop
+type: concept
+title: "The chain rule in reverse"
+summary: "How one error reaches every weight in a single pass."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Small turn, big effect
+    body: "Three gears interlock. A small turn of the first also moves the last. Turn a and b: how strongly does the output react to x?"
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: a*b*x
+        sliders:
+          - id: a
+            label: gear a
+            min: 0
+            max: 3
+            step: 0.5
+            initial: 1
+          - id: b
+            label: gear b
+            min: 0
+            max: 3
+            step: 0.5
+            initial: 1
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 12
+      alt: A line whose slope is the product of the two sliders
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: Gear A turns B twice as fast, and B turns C three times as fast. You turn A **once**. How often does C turn?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: A
+          - id: b
+            label: B
+          - id: c
+            label: C
+        edges:
+          - from: a
+            to: b
+            label: × 2
+          - from: b
+            to: c
+            label: × 3
+    answer:
+      value: 6
+    hints:
+      - B turns twice. And C for each turn of B?
+    explanation: 2 · 3 = 6. Effects along a chain multiply.
+
+  - kind: explain
+    id: c2
+    title: Compute forwards, learn backwards
+    body: "A network is such a chain. **Backpropagation** walks it backwards: from the error back to every weight. At each station you multiply once."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: x
+            label: x
+            sub: input
+          - id: a
+            label: a
+            sub: a = w₁ · x
+          - id: y
+            label: y
+            sub: y = w₂ · a
+          - id: l
+            label: L
+            sub: L = (y − t)²
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Forwards first. The input is x = 2, the weights are w₁ = 1 and w₂ = 3. What is y?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: x
+            label: x = 2
+          - id: a
+            label: a = ?
+          - id: y
+            label: y = ?
+        edges:
+          - from: x
+            to: a
+            label: w₁ = 1
+          - from: a
+            to: y
+            label: w₂ = 3
+    answer:
+      value: 6
+    hints:
+      - First a = 1 · 2.
+      - Then y = 3 · a.
+    explanation: a = 1 · 2 = 2 and y = 3 · 2 = 6. Remember a, we need it again soon.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: The right answer would be t = 5. The error is L = (y − t)². How steep is L at y = 6? Compute 2 · (y − t).
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 2
+          - 8
+        y:
+          - 0
+          - 9
+        xLabel: y
+        yLabel: L
+        fns:
+          - expr: (x - 5)**2
+          - expr: 2*(x - 6) + 1
+            tone: warn
+            dashed: true
+        points:
+          - x: 6
+            y: 1
+            tone: warn
+    answer:
+      value: 2
+    hints:
+      - y − t = 6 − 5.
+    explanation: 2 · (6 − 5) = 2. If y grows by a tiny bit, the error grows about twice as much.
+
+  - kind: problem
+    id: c5
+    widget: match
+    prompt: Each station only knows its **own** slope. What belongs together?
+    params:
+      pairs:
+        - left: y affect L?
+          right: 2 · (y − t)
+        - left: w₂ affect y?
+          right: a
+        - left: a affect y?
+          right: w₂
+        - left: w₁ affect a?
+          right: x
+      leftTitle: How strongly does …
+      rightTitle: slope
+    hints:
+      - In y = w₂ · a, the factor next to w₂ is a.
+    explanation: In a product, the slope with respect to one factor is always the other factor.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Now backwards. How strongly does w₂ affect the error? Take 2 (from y to L) times a = 2.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: w
+            label: w₂
+            tone: warn
+          - id: y
+            label: y
+          - id: l
+            label: L
+        edges:
+          - from: w
+            to: y
+            label: × 2
+          - from: y
+            to: l
+            label: × 2
+    answer:
+      value: 4
+    hints:
+      - Effects along a chain multiply.
+    explanation: 2 · 2 = 4. The sign is plus, so w₂ has to get smaller.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: One station further back. How strongly does w₁ affect the error?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: w
+            label: w₁
+            tone: warn
+          - id: a
+            label: a
+          - id: y
+            label: y
+          - id: l
+            label: L
+        edges:
+          - from: w
+            to: a
+            label: × 2
+          - from: a
+            to: y
+            label: × 3
+          - from: y
+            to: l
+            label: × 2
+    answer:
+      value: 12
+    hints:
+      - Read off all three factors on the arrows.
+      - 2 · 3 · 2
+    explanation: 2 · 3 · 2 = 12. We already had the first steps from the back. They are **reused**.
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: One backward pass is enough for all weights
+          right: true
+          why: Each station simply passes its result back.
+        - text: Every weight needs its own backward pass
+          right: false
+          why: Then training large networks would be unaffordable.
+        - text: Backpropagation is the same as gradient descent
+          right: false
+          why: Backpropagation computes the slope. Descent uses it.
+        - text: You must store the values from the forward pass
+          right: true
+          why: They are the factors on the way back.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: A network has 1 million weights. Wiggling each one separately takes 1 million passes. How many **backward passes** does backpropagation need?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 👆
+            label: wiggle one by one
+            sub: 1 million passes
+          - icon: ⏪
+            label: Backpropagation
+            sub: "?"
+        sep: vs
+    answer:
+      value: 1
+    hints:
+      - All weights share the way back.
+    explanation: One is enough. It costs only a few times as much as a forward pass, however many weights there are.
+
+  - kind: problem
+    id: c10
+    widget: rewrite
+    prompt: Differentiate the error yourself! D means “slope with respect to w”. The t is fixed.
+    params:
+      start: D ( w a − t ) ²
+      target: 2 ( w a − t ) a
+      maxMoves: 6
+      rules:
+        - name: Outer slope times inner slope
+          from: D ( *u ) ²
+          to: 2 ( *u ) D ( *u )
+        - name: A fixed t drops out
+          from: D ( *u − t )
+          to: D ( *u )
+        - name: The factor next to w stays
+          from: D ( w a )
+          to: a
+    hints:
+      - Start on the outside, with the square.
+      - The second D still contains the fixed t.
+    explanation: "That is the chain rule in three moves: $\\frac{\\partial L}{\\partial w} = 2(wa - t)\\,a$."
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: An old network has 10 layers. Each multiplies the backward signal by 0.25. What arrives at the front?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        xLabel: layers back
+        yLabel: signal
+        fns:
+          - expr: 0.25**x
+    params:
+      options:
+        - label: About a quarter
+          feedback: That would be after just one layer.
+        - label: About one millionth
+          correct: true
+        - label: About one fortieth
+          feedback: The factors multiply, they do not add up.
+    hints:
+      - Five layers already leave about one thousandth.
+    explanation: 0.25 to the power of 10 is roughly 0.000001. The front layers then learn almost nothing.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "A bypass saves the day: output = x + f(x). The slope is 1 + f′(x). What is it when f′(x) = 0?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: x
+            label: x
+            x: 8
+            y: 50
+          - id: f
+            label: f(x)
+            x: 45
+            y: 22
+          - id: s
+            label: +
+            x: 85
+            y: 50
+        edges:
+          - from: x
+            to: f
+          - from: f
+            to: s
+          - from: x
+            to: s
+            label: bypass
+            tone: ok
+    answer:
+      value: 1
+    hints:
+      - Put 0 in for f′(x).
+    explanation: The bypass keeps a 1 in place. With these **residual connections** even networks with a hundred layers learn.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "The optimiser **Adam** keeps a running average: m = 0.9 · m + 0.1 · g. At first m = 0. Then g = 10 arrives. What is m?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: new m
+            parts:
+              - size: 9
+                text: 0.9 · m
+              - size: 1.6
+                text: g
+                tone: warn
+    answer:
+      value: 1
+    hints:
+      - 0.9 · 0 + 0.1 · 10
+    explanation: m = 1 although the gradient was 10. So at the start the average is far too small.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Adam fixes that. After one step it divides m = 1 by 1 − 0.9. What is the result?
+    answer:
+      value: 10
+      tolerance: 0.001
+    hints:
+      - 1 − 0.9 = 0.1.
+    explanation: 1 ÷ 0.1 = 10. Exactly the gradient we saw.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Adam divides the step by the typical size of the gradient. Learning rate 0.01. The first gradient is 10 in one case, 0.001 in the other. How big is the first step?
+    params:
+      options:
+        - label: Much bigger for 10
+          feedback: That is how plain gradient descent would behave.
+        - label: About 0.01 both times
+          correct: true
+        - label: Zero for 0.001
+          feedback: It is divided by its own size. What is 0.001 over 0.001?
+    hints:
+      - A number over its own size gives 1.
+    explanation: In the first step the size cancels out. Only the direction times the learning rate is left.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: A valley curves 100 times more in one direction than in the other. Descent stays stable only if learning rate · 100 is less than 2. Where is the limit?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - 0
+          - 9
+        numbers: false
+        fns:
+          - expr: 12*x**2
+            label: steep
+            tone: warn
+          - expr: 0.3*x**2
+            label: flat
+    answer:
+      value: 0.02
+      tolerance: 0.0001
+    hints:
+      - Divide 2 by 100.
+    explanation: The steep direction forces tiny steps, so the flat one hardly moves. Adam partly makes up for that.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Prove it: a step with rate 1/L is guaranteed to lower f. Assumption: the slope changes at most L times as fast as the position."
+    params:
+      items:
+        - label: "From the assumption: $f(y) \\le f(x) + \\nabla f \\cdot (y-x) + \\frac{L}{2}|y-x|^2$"
+        - label: Choose the step $y = x - \frac{1}{L}\nabla f$
+        - label: "Substitute: $f(y) \\le f(x) - \\frac{1}{L}|\\nabla f|^2 + \\frac{1}{2L}|\\nabla f|^2$"
+        - label: "Combine: $f(y) \\le f(x) - \\frac{1}{2L}|\\nabla f|^2$"
+    hints:
+      - The assumption comes first, the gain last.
+    explanation: This is the **descent lemma**. It does not need convexity. But it does not promise a global minimum either.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Work it out: L = 4 and the squared slope is 8. By how much does f fall at least?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: f(y) \le f(x) - \frac{1}{2L}\,|\nabla f|^2
+    answer:
+      value: 1
+    hints:
+      - Divide 8 by 2 · 4.
+    explanation: 8 ÷ (2 · 4) = 1. The flatter the ground, the smaller the guaranteed gain.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Proven or not?
+    params:
+      cards:
+        - text: Adam finds the minimum of every convex problem
+          right: false
+          why: Reddi, Kale and Kumar found a simple counterexample in 2018.
+        - text: It is fully understood why huge networks find good solutions
+          right: false
+          why: There are theorems for very wide networks. For real models a full theory is missing.
+        - text: Zero slope can also be a saddle
+          right: true
+          why: In many dimensions saddles are even common.
+        - text: The descent lemma needs a small learning rate
+          right: true
+          why: In practice people often train close to the limit and it still works. Why is an open question.
+      left: "false"
+      right: "true"
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain to Lux: why do we go backwards and not test each weight one by one?"
+    params:
+      keywords:
+        - - backward
+          - from the end
+          - back
+          - from the error
+        - - once
+          - one pass
+          - single
+          - one go
+          - reuse
+          - share
+        - - all weights
+          - every weight
+          - weights
+          - millions
+      min: 2
+      sample: The error travels backwards through the network once. Intermediate results are reused, and all weights get their slope in one pass.
+    difficulty: 3
+
+srs:
+  cards_from: ["c7", "c8", "d4"]

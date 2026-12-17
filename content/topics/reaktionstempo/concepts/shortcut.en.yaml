@@ -1,0 +1,267 @@
+id: chem.kinetics.shortcut
+type: concept
+title: "The potato trick"
+summary: "Find out with Lux what a catalyst really does."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Hydrogen peroxide keeps for months in its bottle. Add a piece of **potato** and it foams wildly.
+  
+      What does the potato do?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧴
+            label: peroxide
+          - icon: 🥔
+            label: potato
+          - icon: 🫧
+            label: foam
+      interactive: true
+    choices:
+      - label: It heats the liquid.
+        reply: It is as cool as the room. And still the foam starts at once.
+      - label: It gets used up.
+        reply: Easy to test! Fish it out and drop it into a new glass. It foams again.
+      - label: It knows a shortcut.
+        reply: A lovely suspicion. Then let us look for the shortcut.
+
+  - kind: talk
+    id: c2
+    goal: Challenge the gut feeling about exponentials
+    say: |-
+      Every reaction has an energy hill in front of it. For peroxide it is 75 kJ/mol high.
+  
+      Take a guess: the hill gets just over a quarter lower. How much faster does it go then?
+    choices:
+      - label: About a quarter faster.
+        reply: That would be the obvious guess. Let us try it.
+      - label: About ten times as fast.
+        reply: Bold. Let us try it.
+      - label: More than a thousand times as fast.
+        reply: Very bold! Let us try it.
+
+  - kind: talk
+    id: c3
+    goal: Experience how strongly the rate reacts to the height
+    say: |-
+      Here is your lab. Temperature and hill are fixed, only the catalyst can be set.
+  
+      How far do you have to lower the hill to go **1,000 times** as fast?
+    watch:
+      - when: catalyst >= 5 && factor < 1000
+        say: Just a little lower, and already so much faster. Go on!
+      - when: catalyst >= 40
+        say: Now you are in the league of enzymes.
+    task:
+      widget: sim
+      prompt: Lower the hill until it runs at least 1,000 times as fast.
+      params:
+        scene: arrhenius
+        controls:
+          temperature:
+            value: 25
+            fixed: true
+          ea:
+            value: 75
+            fixed: true
+          catalyst:
+            value: 0
+            fixed: false
+      answer:
+        factor:
+          - 1000
+          - 1000000000000
+      explanation: Just 20 kJ/mol less makes the reaction more than 3,000 times as fast.
+      hints:
+        - Drag the control for the catalyst.
+        - Try 20 kJ/mol.
+    nudges:
+      - Drag the control for the catalyst.
+      - Try 20 kJ/mol.
+    done: 20 out of 75, just over a quarter. And it runs more than 3,000 times as fast!
+
+  - kind: talk
+    id: c4
+    goal: The share of fast particles grows enormously
+    say: |-
+      The picture shows how much energy the particles have. Only those to the right of a line make it over that hill.
+  
+      Why does a slightly smaller hill matter so much?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 0.5
+        fns:
+          - expr: 1.13*sqrt(x)*exp(-x)
+        areas:
+          - expr: 1.13*sqrt(x)*exp(-x)
+            from: 3
+            to: 10
+            tone: ok
+        lines:
+          - from:
+              - 3
+              - 0
+            to:
+              - 3
+              - 0.4
+            label: small hill
+            tone: ok
+          - from:
+              - 6
+              - 0
+            to:
+              - 6
+              - 0.4
+            label: big hill
+            tone: bad
+        xLabel: energy
+        yLabel: particles
+        numbers: false
+      interactive: true
+    ask:
+      keywords:
+        - - more
+          - many
+          - share
+          - bigger
+          - amount
+          - hardly any
+          - few
+          - rare
+        - - particle
+          - enough
+          - energy
+          - make it
+          - over
+          - across
+          - fast
+          - right
+      sample: Many more particles make it over the small hill, because very fast ones are rare.
+    nudges:
+      - Compare the area to the right of the two lines.
+      - Very fast particles are extremely rare.
+    done: Exactly. A bit less height, and instead of single particles whole crowds get across.
+
+  - kind: talk
+    id: c5
+    goal: The catalyst takes part and comes back
+    say: |-
+      But how do you lower a hill? Instead of the potato we take an iodide ion, I⁻.
+  
+      Play the reaction through and keep an eye on the I⁻.
+    task:
+      widget: rewrite
+      prompt: Turn two H₂O₂ into water and oxygen.
+      params:
+        start: H2O2 I- H2O2
+        target: H2O I- O2 H2O
+        maxMoves: 4
+        show:
+          H2O2: H₂O₂
+          H2O: H₂O
+          O2: O₂
+          I-: I⁻
+          IO-: IO⁻
+        rules:
+          - name: Step A
+            from: H2O2 I-
+            to: H2O IO-
+          - name: Step B
+            from: IO- H2O2
+            to: I- O2 H2O
+      explanation: I⁻ becomes IO⁻ and then I⁻ again. Two small hills replace one big one.
+      hints:
+        - Only one rule fits at the start.
+        - First A, then B.
+    nudges:
+      - Only one rule fits at the start.
+      - First A, then B.
+    done: Did you see it? The I⁻ takes part, changes and is **back again** at the end. That makes two small hills instead of one big one.
+
+  - kind: talk
+    id: c6
+    goal: Rate yes, yield no
+    say: |-
+      Make the hill smaller and bigger. Watch the start and the goal.
+  
+      Does a catalyst also give you **more** product in the end?
+    board:
+      widget: slider
+      params:
+        expr: a*exp(0 - (x - 5)^2) - 3/(1 + exp(10 - 2*x))
+        x:
+          - 0
+          - 10
+        y:
+          - -5
+          - 9
+        showCoordinates: false
+        sliders:
+          - id: a
+            label: Height of the hill
+            min: 2
+            max: 9
+            step: 1
+            initial: 8
+      interactive: true
+    watch:
+      - when: a < 5
+        say: Look at the two ends of the curve. They do not move.
+    choices:
+      - label: No, only the rate changes.
+        correct: true
+        reply: Yes. The way back gets easier too, by just as much. The equilibrium stays where it is.
+      - label: Yes, you get more.
+        reply: "Look at start and goal: are they any different from before?"
+    nudges:
+      - The hill got smaller from both sides.
+
+  - kind: talk
+    id: c7
+    goal: "A catalyst in your own words: another route, comes back"
+    say: |-
+      Your turn. Imagine someone who has never heard of it.
+  
+      What does a catalyst do?
+    ask:
+      keywords:
+        - - route
+          - shortcut
+          - hill
+          - barrier
+          - lower
+          - faster
+          - speed
+          - activation energy
+        - - not used up
+          - left
+          - again
+          - back
+          - remain
+          - unchanged
+          - intact
+          - at the end
+      min: 2
+      sample: It opens a route with a smaller hill. At the end it is back again.
+    nudges:
+      - Say something about the hill.
+      - And what about the I⁻ at the end?
+    done: Perfect. The potato is full of catalase, an enzyme that does exactly this. So is your blood, by the way.

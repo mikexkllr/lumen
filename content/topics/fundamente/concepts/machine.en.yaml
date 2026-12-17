@@ -1,0 +1,145 @@
+id: logic.foundations.machine
+type: concept
+title: "The proof machine"
+summary: "Assemble proofs like programs: apply, pair, copy, swap."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: The proof machine
+    body: |-
+      Proofs lie on the belt. Every formula stands for a piece of knowledge you already have.
+  
+      Tap **rules** until only the target is left.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: You have A and two functions. Produce C.
+    params:
+      start: A , ( A ⇒ B ) , ( B ⇒ C )
+      target: C
+      maxMoves: 4
+      maxLength: 24
+      rules:
+        - name: Apply
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+    hints:
+      - Which function takes an A?
+    explanation: "Call the functions f and g. Then the program is g(f(a)): two conclusions are two function calls."
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: This function wants **both** at once.
+    params:
+      start: A , B , ( ( A ∧ B ) ⇒ C )
+      target: C
+      maxMoves: 4
+      maxLength: 24
+      rules:
+        - name: Apply
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Make a pair
+          from: ?x , ?y
+          to: ( ?x ∧ ?y )
+    hints:
+      - First make a parcel of A and B.
+    explanation: "f((a, b)): a proof of “A and B” is simply a pair."
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Careful: A is needed **twice** here, but you have only one."
+    params:
+      start: A , ( A ⇒ ( A ⇒ B ) )
+      target: B
+      maxMoves: 6
+      maxLength: 24
+      rules:
+        - name: Apply
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Copy the first
+          from: ^ ?x
+          to: ?x , ?x
+    hints:
+      - After applying, A is gone. What do you have to do first?
+    explanation: Knowledge may be copied, money may not. Jean-Yves Girard’s **linear logic** forbids copying and keeps exact count.
+    difficulty: 2
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: The order is wrong. Put it right.
+    params:
+      start: ( B ⇒ C ) , A , ( A ⇒ B )
+      target: C
+      maxMoves: 6
+      maxLength: 24
+      rules:
+        - name: Apply
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Swap neighbours
+          from: ?x , ?y
+          to: ?y , ?x
+    hints:
+      - What can you apply at once, without swapping?
+      - After that, B lies to the right of its function.
+    explanation: In logic the order of the assumptions does not matter. A program still has to know who comes first.
+    difficulty: 2
+
+  - kind: problem
+    id: c6
+    widget: memory
+    prompt: "Find the pairs: statement and program."
+    params:
+      pairs:
+        - a: A ⇒ A
+          b: x ↦ x
+        - a: A ⇒ (B ⇒ A)
+          b: a ↦ b ↦ a
+        - a: (A ∧ B) ⇒ B
+          b: p ↦ p.2
+        - a: A ⇒ (A ∧ A)
+          b: a ↦ (a, a)
+        - a: (A ∧ B) ⇒ (B ∧ A)
+          b: p ↦ (p.2, p.1)
+    hints:
+      - "p.2 means: the second part of the pair p."
+      - Read on the right what comes out in the end.
+    explanation: The type almost gives the program away. That is why some proof assistants write it themselves.
+    difficulty: 2
+
+  - kind: problem
+    id: c7
+    widget: rewrite
+    prompt: "Final: apply, copy, swap. All at once!"
+    params:
+      start: A , ( A ⇒ ( B ⇒ C ) ) , ( A ⇒ B )
+      target: C
+      maxMoves: 9
+      maxLength: 28
+      rules:
+        - name: Apply
+          from: ?x , ( ?x ⇒ ?y )
+          to: ?y
+        - name: Copy the first
+          from: ^ ?x
+          to: ?x , ?x
+        - name: Swap neighbours
+          from: ?x , ?y
+          to: ?y , ?x
+    hints:
+      - Both functions want an A.
+      - After the first application, ( B ⇒ C ) is in the way. Swap it to the back.
+    explanation: "You have built the block **S**: f(a)(g(a)). Together with K, throwing away, it is enough for every proof with ⇒."
+    difficulty: 3

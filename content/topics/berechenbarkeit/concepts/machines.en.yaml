@@ -1,0 +1,524 @@
+id: cs.theory.machines
+type: concept
+title: "Turing machines and their limit"
+summary: "From a strip of paper to a proof: what can be decided, what only halfway – and what not at all."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Paper, head, rules
+    body: |-
+      A strip of paper, a reading head and a short list of rules. A computer needs nothing more.
+  
+      You will run such a machine. Then you will look for the point where **every** machine fails.
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "1"
+          - "0"
+          - "1"
+          - "1"
+          - _
+        pointers:
+          - at: 0
+            label: head
+
+  - kind: problem
+    id: c1
+    widget: rewrite
+    prompt: Run the machine. The ▶ stands in front of the cell it is reading.
+    params:
+      start: ▶ 1 0 1 1 _
+      target: 0 1 0 0 ■
+      rules:
+        - name: read 0
+          from: ▶ 0
+          to: 1 ▶
+        - name: read 1
+          from: ▶ 1
+          to: 0 ▶
+        - name: read blank
+          from: ▶ _
+          to: ■
+      maxMoves: 8
+    hints:
+      - Which symbol is directly to the right of the ▶?
+      - At the blank cell it stops.
+    explanation: "The machine flips every bit and then stops. The ■ means: done."
+
+  - kind: problem
+    id: c2
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: A snapshot of the machine is called a **configuration**. It contains the [[state]], the position of the [[head]] and the content of the [[tape]].
+      distractors:
+        - price
+        - user
+    hints:
+      - What would you have to note down to carry on from exactly here tomorrow?
+    explanation: There is nothing more to it. Every further step follows from this snapshot.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: A machine has 3 states and a tape with just 4 cells. Each holds 0 or 1. How many configurations are there?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - options
+        rows:
+          - - state
+            - "3"
+          - - head
+            - "4"
+          - - tape
+            - 2 · 2 · 2 · 2
+    answer:
+      value: 192
+    hints:
+      - There are 2 · 2 · 2 · 2 = 16 options for the tape.
+      - "Multiply everything: 3 · 4 · 16."
+    explanation: 3 · 4 · 16 = 192. That is a lot, but finite.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: After 192 steps this small machine is still not done. What do you know?
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - S1
+          - S2
+          - S3
+          - …
+          - S192
+          - "?"
+        pointers:
+          - at: 0
+            label: start
+          - at: 5
+            label: new?
+    params:
+      options:
+        - label: It runs forever.
+          correct: true
+          feedback: Exactly. It has now shown 193 snapshots, so one of them twice. From there on everything repeats.
+        - label: It will stop soon.
+          feedback: There are only 192 different snapshots. So what must have happened?
+        - label: Nothing at all.
+          feedback: You do! Count how many different snapshots there are.
+    hints:
+      - "Think of socks in drawers: 193 socks, 192 drawers."
+    explanation: So with a **finite** tape the question “does it stop?” can be solved. It only gets hard when the tape may grow.
+
+  - kind: explain
+    id: c5
+    title: Fully or halfway?
+    body: |-
+      A problem is **decidable** if a program always ends with yes or no.
+  
+      It is **semi-decidable** if the program finds every yes, but may search forever when the answer is no.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - yes
+          - no
+        rows:
+          - - fully
+            - stops
+            - stops
+          - - halfway
+            - stops
+            - may run on
+        rowHead: true
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: You are looking for your key in a flat with infinitely many rooms. What kind of problem is that?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🚪
+            label: "1"
+          - icon: 🚪
+            label: "2"
+          - icon: 🚪
+            label: "3"
+          - icon: 🚪
+            label: …
+    params:
+      options:
+        - label: Decidable
+          feedback: "After which room could you say: “It is not here”?"
+        - label: Semi-decidable
+          correct: true
+          feedback: Yes. If it is there, you will find it some day. If not, you search forever.
+        - label: Not solvable at all
+          feedback: If it is in room 12, you will find it, won’t you?
+    hints:
+      - What happens if it is there? And what if it is not?
+    explanation: "Halting is just like that: you run the program. If it stops, you will see it."
+
+  - kind: problem
+    id: c7
+    widget: buckets
+    prompt: Where does the problem belong?
+    params:
+      buckets:
+        - id: b1
+          label: Decidable
+        - id: b2
+          label: Only halfway
+      items:
+        - label: Is n a prime?
+          bucket: b1
+        - label: Does this program stop?
+          bucket: b2
+        - label: Does it stop within 1000 steps?
+          bucket: b1
+        - label: Does it ever print a 7?
+          bucket: b2
+        - label: Does the program have 50 lines?
+          bucket: b1
+        - label: Does a program ever show your password?
+          bucket: b2
+    hints:
+      - Is there a fixed limit after which you may safely say no?
+    explanation: The word “ever” is the catch. Without a limit there is no safe no.
+
+  - kind: problem
+    id: c8
+    widget: cloze
+    prompt: Put Turing’s proof together.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: x
+            label: x
+            icon: 📄
+          - id: h
+            label: H
+            sub: does x stop on x?
+            tone: accent
+          - id: d
+            label: D
+            sub: flips it
+    params:
+      text: "Suppose $H$ decides the halting problem. Build $D$: it asks $H$ whether a program $x$ stops on input $x$, and does the [[opposite]]. Now $D$ is given [[itself]] as input. Then $D$ stops exactly if it [[does not stop]]. So $H$ does [[not exist]]."
+      distractors:
+        - same
+        - a number
+    hints:
+      - "Remember the diagonal: every row is flipped in one place."
+    explanation: "D flips the diagonal. Row x, square x: what does program x say about itself?"
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: "Show: “Does program P ever print Hello?” is not decidable. Order the proof."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: p
+            label: P
+            icon: 📄
+          - id: q
+            label: P without output
+          - id: r
+            label: + Hello
+            tone: accent
+    params:
+      items:
+        - label: Suppose a program T could decide this.
+        - label: Take any program P and delete all its outputs.
+        - label: "Add at the end: print Hello."
+        - label: Now it prints Hello exactly if P stops.
+        - label: So T would solve the halting problem. Contradiction!
+    hints:
+      - The assumption comes first, the contradiction last.
+      - First P is rebuilt, then T is asked.
+    explanation: Such a rebuild is called a **reduction**. Whoever solves the new problem solves the old one, too.
+    difficulty: 2
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Can a program answer this for every program?
+    params:
+      cards:
+        - text: Does it always calculate correctly?
+          right: false
+          why: That is about everything it ever does.
+        - text: Does it contain the word “while”?
+          right: true
+          why: Reading the text is enough for this.
+        - text: Does it use cell 90 within 100 steps?
+          right: true
+          why: You can simply run it for a hundred steps.
+        - text: Does it ever output a 0?
+          right: false
+          why: It could happen after a million years.
+        - text: Does it do the same as that other one?
+          right: false
+          why: Equal behaviour cannot be checked in general.
+      left: no
+      right: yes
+    hints:
+      - Text and fixed time are fine. Behaviour forever is not.
+    explanation: This is the heart of Rice’s theorem. You will soon get to know it precisely.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "A problem and its **opposite** are both semi-decidable. Show: then it is fully decidable."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: w
+            label: input
+            x: 8
+            y: 50
+          - id: a
+            label: A
+            sub: looks for yes
+            x: 55
+            y: 8
+            tone: ok
+          - id: b
+            label: B
+            sub: looks for no
+            x: 55
+            y: 92
+            tone: bad
+        edges:
+          - from: w
+            to: a
+          - from: w
+            to: b
+    params:
+      items:
+        - label: Machine A finds every yes, machine B every no.
+        - label: Let both run in turn, one step each.
+        - label: One answer is true, so one of the two reports back.
+        - label: If A reports, say yes. If B reports, say no.
+        - label: "This always ends: the problem is decidable."
+    hints:
+      - If you let A run to the end first, you may wait forever.
+    explanation: It follows that the opposite of the halting problem is not even semi-decidable.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: buckets
+    prompt: Sort the languages. $M$ is a Turing machine, $w$ an input.
+    params:
+      buckets:
+        - id: b1
+          label: Decidable
+        - id: b2
+          label: Halfway
+        - id: b3
+          label: Not even halfway
+      items:
+        - label: M stops on w
+          bucket: b2
+        - label: M does not stop on w
+          bucket: b3
+        - label: M has 5 states
+          bucket: b1
+        - label: M stops on some input
+          bucket: b2
+        - label: M stops on every input
+          bucket: b3
+        - label: M stops on w within 99 steps
+          bucket: b1
+    hints:
+      - What would you have to see to say yes for sure?
+      - For “every input” you would have to wait for infinitely many runs.
+    explanation: "“Some input” works halfway: run all inputs in turn, always a few more steps."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: choice
+    prompt: You want to show that problem $B$ is undecidable. What do you have to build?
+    params:
+      options:
+        - label: A rebuild from the halting problem to B
+          correct: true
+          feedback: Right. If B could be solved, so could the halting problem.
+        - label: A rebuild from B to the halting problem
+          feedback: That only shows that B is at most as hard. Easy problems can be rebuilt like this, too.
+        - label: A program that fails at B
+          feedback: Another one might succeed. You need a statement about all programs.
+    hints:
+      - "The hard one comes first: known to be hard is rebuilt into B."
+    explanation: You write $\mathrm{HALT} \le_m B$. Mixing up the direction is the most common mistake in such proofs.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: The busiest halting machine with 5 states makes 47,176,870 steps. Your machine with 5 states has been running for 50 million steps. What now?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: record
+            value: 47.2
+            text: 47,176,870
+          - label: yours
+            value: 50
+            text: 50,000,000
+    params:
+      options:
+        - label: Wait, it might still stop.
+          feedback: Then it would be busier than the busiest.
+        - label: It never stops.
+          correct: true
+          feedback: Exactly. Whoever knows this number can solve the halting problem for 5 states.
+        - label: It is broken.
+          feedback: No, running forever is allowed.
+    hints:
+      - Compare the two numbers.
+    explanation: The record is called $\mathrm{BB}(5)$, starting on a blank tape. That is why $\mathrm{BB}(n)$ grows faster than any computable function.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: "**Rice’s theorem:** every non-trivial property of the computed **function** is undecidable. Which question does it **not** cover?"
+    params:
+      options:
+        - label: Does M output 0 on all inputs?
+          feedback: That describes the function. Only some programs have this property.
+        - label: Is the function of M defined everywhere?
+          feedback: This, too, says something about the function itself.
+        - label: Does M visit more than 9 cells on input 1?
+          correct: true
+          feedback: "Right. That describes the run, not the function. And it is decidable: 9 cells have only finitely many configurations."
+    hints:
+      - Two different programs can compute the same function. Does the answer then depend on the function alone?
+    explanation: "Two conditions matter: the property depends on the function alone, and there are programs with it and without it."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: order
+    prompt: ZFC is the usual rulebook of mathematics. Why can it not prove every value $\mathrm{BB}(n)$? Order the steps.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: a
+            label: next proof
+            icon: 📄
+          - id: b
+            label: contradiction?
+            icon: ❓
+          - id: c
+            label: "no: go on"
+            icon: 🔁
+    params:
+      items:
+        - label: "Build a machine Z: it searches ZFC for a contradiction."
+        - label: Z stops exactly if ZFC is contradictory.
+        - label: Z has k states. Suppose ZFC proves the value BB(k).
+        - label: "Then a finite run shows within ZFC: Z never stops."
+        - label: So ZFC would prove its own consistency. Gödel forbids that.
+    hints:
+      - First build, then assume, then conclude.
+    explanation: This holds provided ZFC is consistent. People have built such machines with fewer than 750 states.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: "State of research: true or false?"
+    params:
+      cards:
+        - text: For 6 states nobody knows the exact value of BB.
+          right: true
+          why: There are only lower bounds, and they are enormous.
+        - text: Quantum computers solve the halting problem.
+          right: false
+          why: Every quantum computer can be simulated, only slowly.
+        - text: Every true no about halting can be proved.
+          right: false
+          why: Otherwise the halting problem would be decidable.
+        - text: There are problems that are harder than the halting problem.
+          right: true
+          why: "For example: does M stop on every input?"
+    hints:
+      - Think of the machine Z from just now.
+    explanation: "Above the halting problem there is a whole ladder of harder and harder problems: the **arithmetical hierarchy**."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why no program can solve the halting problem.
+    params:
+      keywords:
+        - - opposite
+          - flip
+          - revers
+          - spite
+          - diagonal
+        - - itself
+          - own
+          - self
+          - on it
+        - - contradict
+          - impossible
+          - wrong
+          - cannot
+          - not exist
+      min: 2
+      sample: If there were such a program, I could build a second one that asks it about itself and then does the opposite. That is a contradiction.
+    hints:
+      - What does the program D do with the answer?
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c4", "c6", "c8", "d3", "x1"]

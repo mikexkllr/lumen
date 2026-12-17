@@ -1,0 +1,515 @@
+id: stats.causal.mcmc
+type: concept
+title: "Die Inselköchin"
+summary: "MCMC: aus einer Verteilung ziehen, die man nicht ausrechnen kann."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Eine Reise ohne Karte
+    body: |-
+      Eine Köchin fährt mit dem Boot von Insel zu Insel. Sie will jede Insel so oft besuchen, **wie Menschen dort wohnen**.
+  
+      Sie hat keine Karte und kennt nur die Nachbarinsel. Mit einem Würfel klappt es trotzdem.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🏝️
+            label: "1000"
+          - icon: 🏝️
+            label: "4000"
+          - icon: 🏝️
+            label: "2000"
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: "Erster Versuch: Sie fährt **nur** zu größeren Inseln. Was passiert?"
+    params:
+      options:
+        - label: Sie bleibt auf der größten Insel hängen.
+          correct: true
+        - label: Sie besucht alle gerecht.
+          feedback: Wie käme sie je auf eine kleine Insel zurück?
+        - label: Sie fährt ewig im Kreis.
+          feedback: Im Kreis müsste sie irgendwann auch zu einer kleineren Insel.
+    hints:
+      - Was macht sie auf der größten Insel?
+    explanation: "Sie muss **manchmal** auch zu kleineren Inseln fahren. Die Frage ist nur: wie oft?"
+
+  - kind: problem
+    id: c2
+    widget: stream
+    prompt: "Die Regel: Zur größeren Insel fährt sie **immer**. Zur kleineren nur **manchmal**."
+    params:
+      lanes:
+        - Immer
+        - Manchmal
+      misses: 1
+      seconds: 8
+      cards:
+        - text: 1000 → 3000
+          lane: 0
+        - text: 4000 → 1000
+          lane: 1
+        - text: 2000 → 1900
+          lane: 1
+        - text: 500 → 600
+          lane: 0
+        - text: 300 → 9000
+          lane: 0
+        - text: 800 → 80
+          lane: 1
+    hints:
+      - Vergleich nur die zwei Zahlen.
+    explanation: Sie braucht nie die Gesamtzahl aller Menschen. Der Blick auf **zwei** Inseln genügt.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Wie oft ist »manchmal«? So groß wie das Verhältnis. Sie ist auf der Insel mit 4000 Menschen, die Nachbarinsel hat 1000. Mit welcher Chance fährt sie?
+    answer:
+      value: 1/4
+    hints:
+      - Teile die neue Zahl durch die alte.
+    explanation: "1000 : 4000 = ¼. Man schreibt kurz: Annahme = min(1, neu : alt). Das ist die **Metropolis-Regel** von 1953."
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: "Alle Einwohnerzahlen waren falsch: Sie sind in Wahrheit **doppelt** so groß. Was ändert sich an der Reise?"
+    params:
+      options:
+        - label: Gar nichts, die Verhältnisse bleiben gleich.
+          correct: true
+        - label: Sie fährt doppelt so oft.
+          feedback: "Rechne nach: 2000 : 8000 = ?"
+        - label: Sie muss von vorn anfangen.
+          feedback: Benutzt sie irgendwo die Größe selbst oder nur den Vergleich?
+    hints:
+      - Wie groß ist 2000 geteilt durch 8000?
+    explanation: Das ist der ganze Zauber. In der Bayes-Formel ist der Nenner oft **unberechenbar**. Hier kürzt er sich einfach weg.
+
+  - kind: problem
+    id: c5
+    widget: chart
+    prompt: Drei Inseln mit 1000, 2000 und 1000 Menschen. Wie viel Prozent der Zeit soll sie auf jeder sein? Stell es ein.
+    params:
+      labels:
+        - "A: 1000"
+        - "B: 2000"
+        - "C: 1000"
+      values:
+        - 0
+        - 0
+        - 0
+      editable:
+        - 0
+        - 1
+        - 2
+      min: 0
+      max: 100
+      step: 5
+      unit: "%"
+    answer:
+      values:
+        - 25
+        - 50
+        - 25
+    hints:
+      - Zusammen leben dort 4000 Menschen.
+      - Die Balken müssen zusammen 100 ergeben.
+    explanation: 25, 50 und 25 %. Diese Aufteilung heißt **Zielverteilung** π. Ihr soll die Reise auf Dauer folgen.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Zwei Inseln: A mit 1000, B mit 4000 Menschen. Auf A ist sie 20 % der Zeit, und jede zweite Runde wird B vorgeschlagen. Wie viel Prozent aller Runden fährt sie von A nach B?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: a
+            label: A
+            sub: 20 %
+          - id: b
+            label: B
+            sub: 80 %
+            tone: accent
+        edges:
+          - from: a
+            to: b
+            label: ½
+    params:
+      unit: "%"
+    answer:
+      value: 10
+    hints:
+      - B ist größer. Also sagt sie zu jedem Vorschlag ja.
+      - 20 % · ½
+    explanation: 20 % · ½ = 10 %. Und zurück? Das rechnest du jetzt.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Auf B ist sie 80 % der Zeit. Jede zweite Runde wird A vorgeschlagen, und sie fährt mit Chance ¼. Wie viel Prozent aller Runden sind das?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: b
+            label: B
+            sub: 80 %
+            tone: accent
+          - id: a
+            label: A
+            sub: 20 %
+        edges:
+          - from: b
+            to: a
+            label: ½ · ¼
+    params:
+      unit: "%"
+    answer:
+      value: 10
+    hints:
+      - 80 % · ½ · ¼
+    explanation: Wieder 10 %! Hin und zurück fließt gleich viel. Darum bleibt die Aufteilung **stabil**.
+
+  - kind: explain
+    id: c8
+    body: |-
+      Das ist das **detaillierte Gleichgewicht**. Zwischen je zwei Orten fließt in beide Richtungen gleich viel.
+  
+      Wer diese Bedingung erfüllt, hat gewonnen: Die Verteilung π bleibt für immer erhalten.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \pi(a)\,P(a\to b)=\pi(b)\,P(b\to a)
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: Bau den ganzen Algorithmus zusammen.
+    params:
+      items:
+        - label: Starte irgendwo.
+        - label: Schlag einen Nachbarort vor.
+        - label: "Berechne das Verhältnis neu : alt."
+        - label: "Würfle: hinfahren oder bleiben."
+        - label: Schreib den jetzigen Ort auf.
+      endLabel: wiederholen
+    hints:
+      - Erst vorschlagen, dann prüfen.
+    explanation: Auch wenn sie bleibt, wird der Ort **noch einmal** aufgeschrieben. Genau so sammeln große Inseln ihre Besuche.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Die Kette startet weit draußen. Welche Werte wirfst du weg?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 12
+        y:
+          - 0
+          - 10
+        numbers: false
+        xLabel: Schritt
+        lines:
+          - from:
+              - 0
+              - 9.5
+            to:
+              - 1
+              - 8.4
+          - from:
+              - 1
+              - 8.4
+            to:
+              - 2
+              - 6.6
+          - from:
+              - 2
+              - 6.6
+            to:
+              - 3
+              - 4.3
+          - from:
+              - 3
+              - 4.3
+            to:
+              - 4
+              - 2.6
+          - from:
+              - 4
+              - 2.6
+            to:
+              - 5
+              - 3.2
+          - from:
+              - 5
+              - 3.2
+            to:
+              - 6
+              - 2.1
+          - from:
+              - 6
+              - 2.1
+            to:
+              - 7
+              - 3.4
+          - from:
+              - 7
+              - 3.4
+            to:
+              - 8
+              - 2.4
+          - from:
+              - 8
+              - 2.4
+            to:
+              - 9
+              - 3.1
+          - from:
+              - 9
+              - 3.1
+            to:
+              - 10
+              - 1.9
+          - from:
+              - 10
+              - 1.9
+            to:
+              - 11
+              - 2.9
+          - from:
+              - 11
+              - 2.9
+            to:
+              - 12
+              - 2.3
+    params:
+      options:
+        - label: Die ersten, bis sie sich eingependelt hat
+          correct: true
+        - label: Die letzten
+          feedback: Am Ende bewegt sie sich ja schon im richtigen Gebiet.
+        - label: Alle großen Werte
+          feedback: Auch seltene große Werte gehören zur Verteilung.
+    hints:
+      - Wo hängt die Kurve noch vom Start ab?
+    explanation: Diese Einlaufphase heißt **Burn-in** oder Warm-up.
+
+  - kind: problem
+    id: c11
+    widget: buckets
+    prompt: Die Schrittweite entscheidet. Was passiert wann?
+    params:
+      buckets:
+        - id: b1
+          label: Zu kleine Schritte
+        - id: b2
+          label: Zu große Schritte
+      items:
+        - label: Fast jeder Vorschlag wird angenommen
+          bucket: b1
+        - label: Die Kette steht ewig am selben Ort
+          bucket: b2
+        - label: Sie kriecht durch den Raum
+          bucket: b1
+        - label: Vorschläge landen im Nirgendwo
+          bucket: b2
+    hints:
+      - Ein winziger Schritt ändert das Verhältnis kaum.
+    explanation: Beides ist schlecht. In vielen Dimensionen ist es oft am besten, wenn rund **23 %** der Vorschläge durchgehen.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "Beweise: Detailliertes Gleichgewicht hält π **stabil**. Der Start ist der Zufluss nach b."
+    params:
+      items:
+        - label: $\sum_a \pi(a)\,P(a\to b)$
+        - label: $=\sum_a \pi(b)\,P(b\to a)$
+        - label: $=\pi(b)\sum_a P(b\to a)$
+        - label: $=\pi(b)\cdot 1=\pi(b)$
+    hints:
+      - Zuerst jeden Summanden mit dem Gleichgewicht umdrehen.
+      - Von b aus geht sie mit Sicherheit **irgendwohin**.
+    explanation: Ist die Kette in π, bleibt sie in π. Dass sie von jedem Start aus dorthin **findet**, braucht noch zwei Bedingungen.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: match
+    prompt: Die zwei Bedingungen des Konvergenzsatzes und ihr Bild.
+    params:
+      pairs:
+        - left: irreduzibel
+          right: Jede Insel ist erreichbar.
+        - left: aperiodisch
+          right: Kein starrer Takt
+        - left: stationär
+          right: Die Aufteilung bleibt.
+    hints:
+      - "Periodisch hieße: hin, her, hin, her im festen Takt."
+    explanation: "Auf endlich vielen Inseln gilt: irreduzibel + aperiodisch + π stationär ⇒ die Kette nähert sich von **überall** π."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "Schiefe Vorschläge: von a nach b mit 0,5, zurück nur mit 0,1. Ziel: π(a) = 0,2 und π(b) = 0,4. Wie groß ist die Annahme von a nach b?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \min\left(1,\;\frac{\pi(b)\,q(b\to a)}{\pi(a)\,q(a\to b)}\right)
+    answer:
+      value: 0.4
+      tolerance: 0.001
+    hints:
+      - "Oben: 0,4 · 0,1. Unten: 0,2 · 0,5."
+    explanation: "0,04 : 0,1 = 0,4. Obwohl b größer ist, bremst die Regel, weil b zu oft vorgeschlagen wird. Das ist die Korrektur von **Hastings** (1970)."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "10 000 Ziehungen, aber Nachbarn ähneln sich mit Korrelation ρ = 0,9. So viele **unabhängige** Werte sind sie wert: n · (1 − ρ) : (1 + ρ). Runde auf ganze Zahlen."
+    answer:
+      value: 526
+      tolerance: 1
+    hints:
+      - "10 000 · 0,1 : 1,9"
+    explanation: Nur rund 526. Diese **effektive Stichprobengröße** gehört in jeden Bericht. Die Formel gilt, wenn die Ähnlichkeit wie ρ, ρ², ρ³ … abklingt.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Vier Ketten starten an verschiedenen Orten. Wann glaubst du ihnen **nicht**?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        xLabel: Schritt
+        fns:
+          - expr: 8+0.5*sin(5*x)
+          - expr: 7.8+0.6*sin(7*x+1)
+            dashed: true
+          - expr: 2.2+0.5*sin(6*x)
+            tone: bad
+          - expr: 2+0.6*sin(4*x+2)
+            tone: bad
+            dashed: true
+    params:
+      options:
+        - label: Wenn sie sich in verschiedenen Gebieten aufhalten
+          correct: true
+        - label: Wenn sie wild durcheinanderlaufen
+          feedback: Genau so sollen sie aussehen, wie haarige Raupen.
+        - label: Wenn jede andere Zahlen liefert
+          feedback: Zufallszahlen sind immer verschieden. Wichtig ist der Bereich.
+    hints:
+      - Vergleich die Streuung **zwischen** den Ketten mit der **in** jeder Kette.
+    explanation: Genau das misst **R̂** von Gelman und Rubin (1992). Heute verlangt man meist R̂ < 1,01. Es warnt, aber es beweist nichts.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Random-Walk-Metropolis braucht in d Dimensionen etwa d Schritte, um sich zu lösen, **Hamiltonian Monte Carlo** etwa d^(1/4). Wie viele sind das bei d = 10 000?
+    answer:
+      value: 10
+    hints:
+      - Zieh zweimal hintereinander die Wurzel.
+      - √10 000 = 100
+    explanation: 10 statt 10 000. HMC folgt der Steigung wie eine rollende Kugel. Die Raten sind für einfache Produktverteilungen bewiesen.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: Was kann die Theorie, und was ist noch **offen**?
+    params:
+      buckets:
+        - id: b1
+          label: Geklärt
+        - id: b2
+          label: Offen
+      items:
+        - label: Dass die Kette am Ende ankommt
+          bucket: b1
+        - label: Wie lange es im Einzelfall dauert
+          bucket: b2
+        - label: Sicher alle Gipfel zu finden
+          bucket: b2
+        - label: Warum Hin und Her genügt
+          bucket: b1
+    hints:
+      - Ein Satz über »irgendwann« sagt nichts über »bald«.
+    explanation: Liegen zwei Gipfel weit auseinander, kann die Kette praktisch ewig auf einem bleiben. Gute **Mischzeit-Schranken** sind aktuelle Forschung.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wie kann die Köchin jede Insel gerecht besuchen, ohne die Gesamtzahl der Menschen zu kennen?"
+    params:
+      keywords:
+        - - verhältnis
+          - vergleich
+          - geteilt
+          - zwei inseln
+          - nachbar
+        - - größer
+          - immer
+          - manchmal
+          - würfel
+          - chance
+          - zufall
+        - - kürzt
+          - gleich viel
+          - gleichgewicht
+          - hin und zurück
+          - stabil
+          - bleibt
+      sample: Sie vergleicht nur zwei Nachbarinseln, die Gesamtzahl kürzt sich weg. Zur größeren fährt sie immer, zur kleineren mit der Chance neu durch alt. So fließt hin und zurück gleich viel.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c5", "d1"]

@@ -1,0 +1,478 @@
+id: ai.research.inside
+type: concept
+title: "Hineinsehen und lenken"
+summary: "Begriffe entwirren, Ursachen prüfen und fragen, was wir noch nicht wissen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 14
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Zutaten gesucht
+    body: "Ein fertiger Smoothie: Welche Früchte stecken drin? Genau das fragen Forscher bei den Zahlen in einem Sprachmodell. Deck die Karten auf."
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 🥤
+            front: Der Smoothie
+            back: Tausende Zahlen, in denen viele Begriffe vermischt sind.
+          - icon: 🍓
+            front: Die Zutaten
+            back: "Wenige Begriffe, die gerade aktiv sind: Brücke, Nebel, Rot."
+          - icon: 🔬
+            front: Das Werkzeug
+            back: Ein zweites Netz, das die Mischung wieder zerlegt.
+      alt: "Drei Karten: Smoothie, Zutaten und Werkzeug"
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: In der letzten Lektion teilten sich mehrere Begriffe ein Neuron. Wonach sucht man also besser?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - -3
+          - 3
+        numbers: false
+        xLabel: Neuron 1
+        yLabel: Neuron 2
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 0
+              - 2.5
+            arrow: true
+            tone: a
+          - from:
+              - 0
+              - 0
+            to:
+              - 2.2
+              - -1.25
+            arrow: true
+            tone: b
+          - from:
+              - 0
+              - 0
+            to:
+              - -2.2
+              - -1.25
+            arrow: true
+            tone: c
+    params:
+      options:
+        - label: Nach dem stärksten Neuron
+          feedback: Auch das gehört mehreren Begriffen zugleich.
+        - label: Nach Richtungen aus vielen Neuronen
+          correct: true
+        - label: Nach unbenutzten Neuronen
+          feedback: Dort steht nichts über die Begriffe.
+    hints:
+      - "Was war ein Begriff im Bild: eine Achse oder ein Pfeil?"
+    explanation: Ein Begriff ist ein Pfeil quer durch viele Neuronen.
+
+  - kind: explain
+    id: c2
+    title: Viel Auswahl, wenig Zutaten
+    body: Ein **Sparse Autoencoder** zerlegt die Zahlen in sehr viele mögliche Zutaten. Er darf aber immer nur wenige davon benutzen.
+    visual:
+      widget: figure
+      params:
+        scene: net
+        layers:
+          - 4
+          - 8
+          - 4
+        labels:
+          - Mischung
+          - Zutaten
+          - Mischung
+        marked:
+          - - 1
+            - 1
+          - - 1
+            - 5
+
+  - kind: problem
+    id: c3
+    widget: pixels
+    prompt: Jede Zeile ist ein Text, jede Spalte eine Zutat. Markiere alle Zutaten, die stärker als **5** sind.
+    params:
+      cells:
+        - ......
+        - ......
+        - ......
+        - ......
+      labels:
+        - - 0
+          - 9
+          - 0
+          - 0
+          - 1
+          - 0
+        - - 0
+          - 8
+          - 0
+          - 0
+          - 0
+          - 7
+        - - 1
+          - 0
+          - 0
+          - 9
+          - 0
+          - 0
+        - - 0
+          - 0
+          - 0
+          - 8
+          - 0
+          - 6
+    answer:
+      pattern:
+        - .#....
+        - .#...#
+        - ...#..
+        - ...#.#
+    hints:
+      - Je Zeile sind es nur ein oder zwei Felder.
+    explanation: Nur 6 von 24 Feldern sind stark. So etwas heißt **dünn besetzt**, und Menschen können es lesen.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "Der Autoencoder zahlt für Fehler **und** für Zutaten: Strafe = Fehler + 0,1 · Zutaten. Der Fehler ist 0,5, die Zutaten zusammen sind 3. Wie groß ist die Strafe?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: Strafe
+            parts:
+              - size: 5
+                text: Fehler
+                tone: a
+              - size: 3
+                text: Zutaten
+                tone: b
+            total: "?"
+    answer:
+      value: 0.8
+      tolerance: 0.001
+    hints:
+      - 0,1 · 3 = 0,3.
+    explanation: 0,5 + 0,3 = 0,8. Ohne den zweiten Teil nähme er von allem ein bisschen, und niemand könnte es deuten.
+
+  - kind: problem
+    id: c5
+    widget: buckets
+    prompt: Eine Zutat leuchtet bei Texten über Brücken. Was zeigt nur einen **Zusammenhang**, was eine **Ursache**?
+    params:
+      buckets:
+        - id: b1
+          label: Zusammenhang
+        - id: b2
+          label: Ursache
+      items:
+        - label: Leuchtet bei 100 Brückentexten
+          bucket: b1
+        - label: "Ausgeschaltet: keine Brücken mehr"
+          bucket: b2
+        - label: Klingt für Menschen einleuchtend
+          bucket: b1
+        - label: "Aufgedreht: ständig Brücken"
+          bucket: b2
+    hints:
+      - Hat jemand eingegriffen oder nur zugeschaut?
+    explanation: Erst ein Eingriff zeigt, ob das Modell die Zutat wirklich **benutzt**.
+
+  - kind: problem
+    id: c6
+    widget: order
+    prompt: "So findet man die Stelle, an der ein Modell eine Tatsache abruft: **Activation Patching**."
+    params:
+      items:
+        - label: Frage mit »Paris« stellen und alle Werte merken
+        - label: Dieselbe Frage mit »Rom« stellen
+        - label: Einen einzigen Wert aus dem Paris-Lauf einsetzen
+        - label: Prüfen, ob die Antwort zu Frankreich kippt
+    hints:
+      - Einsetzen kann man nur, was man vorher gemerkt hat.
+    explanation: Kippt die Antwort, saß an dieser Stelle die entscheidende Information.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Ohne Eingriff ist der Vorsprung von »Frankreich« 0, im Paris-Lauf 4. Nach dem Einsetzen ist er 3. Wie viel **Prozent** der Wirkung steckt an dieser Stelle?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Rom-Lauf
+            value: 0
+          - label: mit Einsetzen
+            value: 3
+          - label: Paris-Lauf
+            value: 4
+    params:
+      unit: "%"
+    answer:
+      value: 75
+    hints:
+      - 3 von 4.
+    explanation: "3 : 4 = 75 %. Der Rest läuft über andere Wege. Große Netze haben oft Umwege."
+
+  - kind: problem
+    id: c8
+    widget: match
+    prompt: Auch das Lenken hat seine Fachwörter. Was gehört zusammen?
+    params:
+      pairs:
+        - left: Alignment
+          right: Das Modell will, was wir meinen
+        - left: Reward Hacking
+          right: Punkte holen, Ziel verfehlen
+        - left: Interpretierbarkeit
+          right: Verstehen, was innen passiert
+        - left: Red Teaming
+          right: Absichtlich Schwächen suchen
+    hints:
+      - Die Nagelfabrik war ein Fall von Reward Hacking.
+    explanation: "Diese vier greifen ineinander: Wer hineinsieht, kann früher merken, ob ein Modell nur so tut."
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Reicht das als Beweis, dass ein Modell sicher ist?
+    params:
+      cards:
+        - text: Andere suchen gezielt nach Schwächen
+          right: true
+          why: Das findet viel, aber nie alles.
+        - text: Man prüft zusätzlich, was innen passiert
+          right: true
+          why: Innere Spuren sind schwerer zu fälschen als Antworten.
+        - text: Es hat im Test nie gelogen
+          right: false
+          why: Vielleicht erkennt es Tests oder die Fälle fehlten.
+        - text: Es sagt selbst, dass es sicher ist
+          right: false
+          why: Auch das ist nur erzeugter Text.
+      left: reicht nicht
+      right: hilft
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Bald lösen Modelle Aufgaben, die kein Mensch mehr nachrechnen kann. Wie könnte man sie trotzdem **beaufsichtigen**?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: m
+            label: Mensch
+            icon: 🧑‍⚖️
+          - id: a
+            label: Modell A
+            icon: 🤖
+          - id: b
+            label: Modell B
+            icon: 🤖
+        edges:
+          - from: m
+            to: a
+          - from: m
+            to: b
+    params:
+      options:
+        - label: Einfach vertrauen
+          feedback: Gerade dann fällt ein Fehler niemandem auf.
+        - label: Nur noch leichte Aufgaben stellen
+          feedback: Dann verschenkt man den Nutzen.
+        - label: Zwei Modelle streiten lassen, und ein Mensch urteilt
+          correct: true
+    hints:
+      - Einen Fehler zu prüfen ist oft leichter, als ihn zu finden.
+    explanation: Die Idee heißt **Debate**, vorgeschlagen 2018. Ob sie bei echten, schwierigen Fragen trägt, ist offen.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Ein Beispiel: Ein einfacher Test (**Probe**) liest aus einem Modell die Wortart zu 97 % richtig ab. Bei **zufällig** vergebenen Etiketten schafft er 85 %. Wie viele Prozentpunkte sind also wirklich Verdienst des Modells?"
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: echte Etiketten
+            value: 97
+          - label: zufällige
+            value: 85
+        unit: "%"
+        max: 100
+    answer:
+      value: 12
+    hints:
+      - Zieh die beiden Werte voneinander ab.
+    explanation: 97 − 85 = 12. Ein starker Test lernt vieles selbst auswendig. Darum braucht jede Probe eine Kontrolle.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: slider
+    prompt: Man kann ein Modell **lenken**, indem man eine Zutat aufdreht. Zu viel davon schadet. Stell k so ein, dass der Gipfel auf dem Punkt liegt.
+    params:
+      expr: 2*x - k*x^2
+      sliders:
+        - id: k
+          label: Schaden k
+          min: 0.1
+          max: 1
+          step: 0.05
+          initial: 0.1
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 6
+      markers:
+        - x: 4
+          y: 4
+    answer:
+      values:
+        k: 0.25
+    hints:
+      - Der Gipfel soll bei x = 4 liegen.
+    explanation: k = 0,25. 2024 drehte ein Labor die Zutat »Golden Gate Bridge« stark auf. Das Modell hielt sich daraufhin selbst für die Brücke.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: swipe
+    prompt: Wo sind die Grenzen der Zutaten-Methode?
+    params:
+      cards:
+        - text: Die Zerlegung gibt das Modell verlustfrei wieder
+          right: false
+          why: Setzt man sie ein, wird das Modell messbar schlechter.
+        - text: Mehr Zutaten sind immer besser
+          right: false
+          why: Dann zerfällt »Hund« in viele Spezialfälle.
+        - text: Zwei Läufe finden zum Teil verschiedene Zutaten
+          right: true
+          why: Das zeigte eine Studie von 2025 an gleichen Daten.
+        - text: Den Namen einer Zutat vergibt der Mensch
+          right: true
+          why: Er kann danebenliegen. Darum braucht man Eingriffe.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Für 1000 Achsen passen mindestens $e^{d \varepsilon^2/4}$ fast rechtwinklige Pfeile hinein. Sei d = 1000 und ε = 0,2. Wie groß ist der **Exponent**?
+    answer:
+      value: 10
+      tolerance: 0.001
+    hints:
+      - 0,2² = 0,04.
+      - "1000 · 0,04 : 4"
+    explanation: "40 : 4 = 10, und $e^{10}$ ist rund 22 000. So viele Begriffe haben Platz, mit höchstens 0,2 Störung."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: Beweise es. Würfle N Pfeile, deren Einträge alle +1 oder −1 sind, und teile durch √d.
+    params:
+      items:
+        - label: "Hoeffding für ein Paar: $P(|u \\cdot v| \\ge \\varepsilon) \\le 2e^{-d\\varepsilon^2/2}$"
+        - label: Es gibt weniger als $N^2/2$ Paare
+        - label: Also versagt irgendein Paar höchstens mit $N^2 e^{-d\varepsilon^2/2}$
+        - label: Für $N \le e^{d\varepsilon^2/4}$ ist das kleiner als 1
+        - label: Also gibt es einen Wurf, bei dem alle Paare passen
+    hints:
+      - Erst ein Paar, dann alle Paare.
+      - Der letzte Satz schließt von »möglich« auf »es gibt«.
+    explanation: Das ist ein Beweis durch Zufall. Er zeigt, dass es die Pfeile gibt. Er zeigt nicht, dass ein Netz sie auch findet.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: buckets
+    prompt: Was ist **gezeigt**, was ist noch **offen**?
+    params:
+      buckets:
+        - id: b1
+          label: Gezeigt
+        - id: b2
+          label: Noch offen
+      items:
+        - label: Kleine Netze nutzen Superposition
+          bucket: b1
+        - label: Jeder Begriff ist eine gerade Richtung
+          bucket: b2
+        - label: Man kann Modelle über Richtungen lenken
+          bucket: b1
+        - label: Wir erkennen jede Täuschung von innen
+          bucket: b2
+        - label: Die Zutaten sind eindeutig
+          bucket: b2
+    hints:
+      - Das Wort »jede« ist ein Warnzeichen.
+    explanation: "Für manche Begriffe fand man gekrümmte Formen: Wochentage liegen auf einem Kreis."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: teach
+    prompt: "Erklär Lux: Warum genügt es nicht, dass eine Zutat bei Brücken aufleuchtet?"
+    params:
+      keywords:
+        - - Ursache
+          - bewirk
+          - benutzt
+          - wirklich
+          - Wirkung
+        - - eingreif
+          - Eingriff
+          - ausschalt
+          - abschalt
+          - aufdreh
+          - veränder
+          - testen
+          - prüf
+        - - Zusammenhang
+          - Zufall
+          - gleichzeitig
+          - nur beobacht
+          - zuschau
+      min: 2
+      sample: Das Leuchten ist nur ein Zusammenhang. Erst wenn man eingreift und die Zutat ausschaltet, sieht man, ob das Modell sie wirklich benutzt.
+    difficulty: 3
+
+srs:
+  cards_from: ["c1", "c7", "d4"]

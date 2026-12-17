@@ -1,0 +1,436 @@
+id: ai.research.policy
+type: concept
+title: "Learning from reward"
+summary: "Policy gradients, advantage and the path from comparisons to a polite chatbot."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 14
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: What gets rewarded comes back
+    body: "A dog tries out tricks. If there is a treat, it does the trick more often. Move the slider to the left: that is how chance slowly turns into habit."
+    visual:
+      widget: distribution
+      interactive: true
+      params:
+        mode: tokens
+        context: The dog will
+        items:
+          - label: sit
+            logit: 3
+          - label: paw
+            logit: 2
+          - label: roll over
+            logit: 1
+          - label: bark
+            logit: 0
+        temperature:
+          min: 0.5
+          max: 8
+          step: 0.5
+          initial: 8
+        sample:
+          - 1
+          - 10
+      alt: Four tricks with adjustable probabilities
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: The dog sits 30% of the time (10 points), otherwise it barks (2 points). How many points is that on **average**?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: sit
+            value: 30
+          - label: bark
+            value: 70
+        unit: "%"
+        max: 100
+    answer:
+      value: 4.4
+      tolerance: 0.005
+    hints:
+      - 0.3 · 10 and 0.7 · 2.
+    explanation: 3 + 1.4 = 4.4. Learning is supposed to push this number up.
+
+  - kind: explain
+    id: c2
+    title: Loading the dice
+    body: "The rule an agent uses to roll its dice is called its **policy**. We turn its weights θ: good moves get more likely, bad ones rarer."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        directed: true
+        nodes:
+          - id: p
+            label: Policy
+            icon: 🎲
+          - id: a
+            label: action
+            icon: 🐾
+          - id: r
+            label: reward
+            icon: 🦴
+          - id: u
+            label: weights θ
+            icon: 🔧
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: "A problem: you cannot simply differentiate the dice. Rearrange so that only an **average E** is left."
+    params:
+      start: ∇ Σ p R
+      target: E ∇logp R
+      maxMoves: 6
+      show:
+        ∇logp: ∇ log p
+      rules:
+        - name: Move the slope into the sum
+          from: ∇ Σ
+          to: Σ ∇
+        - name: log trick
+          from: ∇ p
+          to: p ∇logp
+        - name: Weighting by p means averaging
+          from: Σ p
+          to: E
+    hints:
+      - Do not average too early! Otherwise the ∇ gets stuck.
+      - First the ∇ has to stand next to the p.
+    explanation: "You can estimate an average by trying. So you learn without knowing the world: $\\nabla J = E[\\nabla \\log p \\cdot R]$."
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "One learning step: new θ = θ + 0.1 · reward · slope. Let θ = 1, the reward 4 and the slope 0.5. What is the new θ?"
+    answer:
+      value: 1.2
+      tolerance: 0.0005
+    hints:
+      - 0.1 · 4 · 0.5 = 0.2.
+    explanation: 1 + 0.2 = 1.2. This method is called REINFORCE and dates from 1992.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: "Every trick earns points: sit 12, paw 10, bark 8. What goes wrong if you learn from the raw points?"
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: sit
+            value: 12
+          - label: paw
+            value: 10
+          - label: bark
+            value: 8
+    params:
+      options:
+        - label: Barking gets reinforced too
+          correct: true
+        - label: Sitting gets punished
+          feedback: 12 is positive. Positive numbers reinforce.
+        - label: Nothing, that is ideal
+          feedback: Look at the sign for “bark”.
+    hints:
+      - Every positive number makes the move more likely.
+    explanation: "All three numbers are positive. What is missing is a comparison: what would have been **normal**?"
+
+  - kind: problem
+    id: c6
+    widget: buckets
+    prompt: The average is 10. What gets reinforced if you subtract it?
+    params:
+      buckets:
+        - id: b1
+          label: More often
+        - id: b2
+          label: Less often
+      items:
+        - label: "sit: 12"
+          bucket: b1
+        - label: "bark: 8"
+          bucket: b2
+        - label: "beg: 15"
+          bucket: b1
+        - label: "chew a shoe: 1"
+          bucket: b2
+        - label: "roll over: 11"
+          bucket: b1
+    hints:
+      - Subtract 10 each time and look at the sign.
+    explanation: Points minus average is called the **advantage**. It tells you whether a move was better than usual.
+
+  - kind: problem
+    id: c7
+    widget: swipe
+    prompt: What does subtracting do to learning?
+    params:
+      cards:
+        - text: The estimate varies less
+          right: true
+          why: The numbers are smaller and come with both signs.
+        - text: The average may depend on the situation
+          right: true
+          why: It just must not depend on the chosen move.
+        - text: On average you learn something different
+          right: false
+          why: The average slope stays exactly the same. You will prove it later.
+        - text: You need a model of the world for it
+          right: false
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: With chatbots nobody awards points. People only say which of two answers is **better**. Answer A has the value 5, B has 3. How big is the gap?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -6
+          - 6
+        y:
+          - 0
+          - 1
+        xLabel: gap A − B
+        yLabel: A wins
+        fns:
+          - expr: 1/(1 + exp(0 - x))
+    answer:
+      value: 2
+    hints:
+      - 5 − 3.
+    explanation: "Read the curve at 2: A then wins about 88% of the comparisons. That is how the **Bradley–Terry model** turns comparisons into points."
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: This is how a text model becomes a helpful chatbot. Put it in order.
+    params:
+      items:
+        - label: Generate two answers
+        - label: People choose the better one
+        - label: A reward model learns their taste
+        - label: The policy collects many points there
+    hints:
+      - Without answers there is nothing to compare.
+    explanation: "This is **RLHF**. The last step is delicate: what gets optimised is a model of taste, not taste itself."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: Steps that are too big ruin a policy. So **PPO** puts a cap on them. Advantage 5, the move would now be 1.5 times as likely. At most 1.2 is allowed. Compute 1.2 · 5.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2
+        y:
+          - 0
+          - 10
+        xLabel: ratio
+        yLabel: gain
+        fns:
+          - expr: 5*x
+            dashed: true
+            tone: muted
+          - expr: 5*min(x, 1.2)
+            tone: accent
+    answer:
+      value: 6
+      tolerance: 0.001
+    hints:
+      - Take the smaller factor.
+    explanation: 6 instead of 7.5. Beyond 1.2 the move brings no further gain, so the model stops pulling.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: slider
+    prompt: The model should not drift too far from the original. Every distance x costs b · x². Set b so that the peak sits exactly on the dot.
+    params:
+      expr: 3*x - b*x^2
+      sliders:
+        - id: b
+          label: strictness b
+          min: 0.25
+          max: 2
+          step: 0.25
+          initial: 0.25
+      x:
+        - 0
+        - 6
+      y:
+        - 0
+        - 6
+      markers:
+        - x: 3
+          y: 4.5
+    answer:
+      values:
+        b: 0.5
+    hints:
+      - More strictness moves the peak to the left.
+    explanation: At b = 0.5 the peak is at x = 3. So strictness decides how far the model dares to go. The distance is measured with the **KL divergence**.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "With this KL penalty the best policy is known: old weight times $e^{r/\\beta}$. Two answers were equally likely. The first gets the factor 3, the second the factor 1. What percentage does the first have now?"
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: answer 1
+            value: 3
+          - label: answer 2
+            value: 1
+    params:
+      unit: "%"
+    answer:
+      value: 75
+    hints:
+      - 3 out of 4 parts in total.
+    explanation: 3 ÷ 4 = 75%. No answer disappears completely. Better ones just become more likely.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Because this solution is known, you can also skip the reward model and learn **directly** from the comparisons (DPO, 2023). What does that save?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: v
+            label: comparisons
+            icon: ⚖️
+          - id: m
+            label: reward model
+            icon: 🦴
+            tone: muted
+          - id: p
+            label: Policy
+            icon: 🎲
+    params:
+      options:
+        - label: The people who compare
+          feedback: Without comparisons there is nothing to learn.
+        - label: A second model and the trial runs
+          correct: true
+        - label: The original text model
+          feedback: It remains the starting point.
+    hints:
+      - Which box in the middle drops out?
+    explanation: DPO is simpler and more stable. Whether it gets as good as RLHF depends on the data and the task.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Prove it: subtracting an average b does not change the mean slope."
+    params:
+      items:
+        - label: The extra term is $E[\nabla \log p(a) \cdot b]$
+        - label: "As a sum: $\\sum_a p(a)\\,\\nabla \\log p(a)\\, b$"
+        - label: "Log trick in reverse: $b \\sum_a \\nabla p(a)$"
+        - label: "Pull out the slope: $b\\,\\nabla \\sum_a p(a)$"
+        - label: The sum is always 1, so we get $b \cdot \nabla 1 = 0$
+    hints:
+      - "At the end: probabilities add up to 1."
+    explanation: What matters is that b does not depend on the move a. Otherwise you could not pull it out of the sum.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: The policy gradient theorem says $\nabla J = E[\nabla \log \pi(a|s) \cdot Q(s,a)]$. The slope of the [[state distribution]] does [[not]] appear in it. That is the only reason why simply [[trying things out]] is enough.
+      distractors:
+        - twice
+        - calculating
+    hints:
+      - What would you otherwise have to know about the world?
+    explanation: Sutton and others proved this around 2000. It is exact with the true Q. Estimated values introduce errors.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What is settled?
+    params:
+      cards:
+        - text: REINFORCE gets the right slope on average
+          right: true
+          why: But it varies a lot.
+        - text: People agree in their comparisons
+          right: false
+          why: Often they do not. The model then learns an average taste.
+        - text: Many points mean the model is honest
+          right: false
+          why: It only means that the answers please.
+        - text: Comparisons fix values only up to a shift
+          right: true
+          why: In the model only the gap counts.
+      left: open or false
+      right: settled
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why we subtract the average when learning from reward.
+    params:
+      keywords:
+        - - better
+          - compar
+          - usual
+          - normal
+          - advantage
+          - than average
+        - - bad
+          - less often
+          - all
+          - even
+          - sign
+          - negative
+        - - var
+          - stable
+          - steady
+          - noise
+          - variance
+          - faster
+      min: 1
+      sample: That shows whether a move was better than usual. Bad moves then happen less often, and learning varies less.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c7", "d3"]

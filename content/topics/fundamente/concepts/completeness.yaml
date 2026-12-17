@@ -1,0 +1,382 @@
+id: logic.foundations.completeness
+type: concept
+title: "Wahr in jeder Welt"
+summary: "Modelle, Gödels Vollständigkeitssatz und Kompaktheit: Warum sich auch eine unendliche Karte färben lässt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Die endlose Landkarte
+    body: |-
+      Eine Landkarte mit **unendlich vielen** Ländern. Jeden endlichen Ausschnitt kannst du mit drei Farben färben. Klappt es auch für die ganze Karte?
+  
+      Die Logik sagt Ja, ohne eine einzige Farbe zu wählen.
+
+  - kind: problem
+    id: c1
+    widget: network
+    prompt: Färbe den Ausschnitt mit drei Farben. Nachbarn brauchen verschiedene Farben.
+    params:
+      mode: color
+      colors: 3
+      nodes:
+        - id: a
+          x: 15
+          y: 25
+          label: A
+        - id: b
+          x: 50
+          y: 10
+          label: B
+        - id: c
+          x: 85
+          y: 25
+          label: C
+        - id: d
+          x: 30
+          y: 70
+          label: D
+        - id: e
+          x: 70
+          y: 70
+          label: E
+        - id: f
+          x: 50
+          y: 42
+          label: F
+      edges:
+        - a: a
+          b: b
+        - a: b
+          b: c
+        - a: a
+          b: d
+        - a: d
+          b: e
+        - a: c
+          b: e
+        - a: f
+          b: b
+        - a: f
+          b: d
+        - a: f
+          b: e
+    hints:
+      - Fang beim Dreieck D, E, F an.
+      - B, D und E grenzen an F. Dort darf die Farbe von F nicht vorkommen.
+    explanation: Das Dreieck D, E, F braucht alle drei Farben. Der Rest lässt sich anpassen.
+
+  - kind: explain
+    id: c2
+    title: Kleine Welten
+    body: |-
+      Eine **Struktur** ist eine kleine Welt: Dinge und Beziehungen zwischen ihnen. Ein Satz kann in einer Welt wahr sein und in einer anderen falsch.
+  
+      Stimmen alle Sätze einer Theorie, heißt die Welt ihr **Modell**.
+
+  - kind: problem
+    id: c3
+    widget: buckets
+    prompt: »Zu jedem Ding gibt es ein **größeres**.« In welcher Welt stimmt das?
+    body: "In Formeln: $\\forall x\\, \\exists y\\; x < y$"
+    params:
+      buckets:
+        - id: b1
+          label: wahr
+        - id: b2
+          label: falsch
+      items:
+        - label: die natürlichen Zahlen
+          bucket: b1
+        - label: die Zahlen 1 bis 10
+          bucket: b2
+        - label: alle Brüche
+          bucket: b1
+        - label: die Strecke (0, 1]
+          bucket: b2
+        - label: die Strecke (0, 1)
+          bucket: b1
+    hints:
+      - Gibt es in der Welt ein größtes Ding?
+      - Bei (0, 1] gehört die 1 dazu, bei (0, 1) nicht.
+    explanation: Der Satz stimmt genau dort, wo es kein größtes Ding gibt. Ein einziger Randpunkt entscheidet.
+
+  - kind: problem
+    id: c4
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "T sei eine Liste von Axiomen. $T \\vdash \\varphi$ heißt: φ ist aus T [[beweisbar]]. $T \\models \\varphi$ heißt: φ ist in **jedem** [[Modell]] von T [[wahr]]."
+      distractors:
+        - falsch
+        - Axiom
+    hints:
+      - Das eine handelt von Zeichen auf Papier, das andere von Welten.
+    explanation: Links geht es um **Beweise**, rechts um **Wahrheit**. Dass beides zusammenpasst, ist nicht selbstverständlich.
+
+  - kind: explain
+    id: c5
+    title: Zwei Wege, ein Ziel
+    body: |-
+      Du kannst einen Beweis suchen. Oder du prüfst **alle** Welten. Kurt Gödel zeigte 1929 in seiner Doktorarbeit: In der **Prädikatenlogik** führt beides zum selben Ziel.
+  
+      Das ist sein **Vollständigkeitssatz**.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: T \vdash \varphi \iff T \models \varphi
+
+  - kind: problem
+    id: c6
+    widget: swipe
+    prompt: Was folgt daraus?
+    params:
+      cards:
+        - text: Was beweisbar ist, gilt in jedem Modell.
+          right: true
+        - text: Was in jedem Modell gilt, hat einen Beweis.
+          right: true
+        - text: Was in **einem** Modell gilt, ist beweisbar.
+          right: false
+          why: Es könnte in einem anderen Modell falsch sein.
+        - text: Hat T kein Modell, dann beweist T einen Widerspruch.
+          right: true
+        - text: Findest du keinen Beweis, dann ist der Satz falsch.
+          right: false
+          why: Vielleicht stimmt er nur in manchen Welten.
+    explanation: "Die vierte Karte ist der Schlüssel: **Widerspruchsfrei** heißt genau, dass es ein Modell gibt."
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Ein Beweis hat 12 Zeilen. Wie viele Axiome aus einer unendlichen Liste kann er **höchstens** benutzen?
+    answer:
+      value: 12
+    hints:
+      - Jede Zeile kann höchstens ein Axiom aufrufen.
+    explanation: Jede Zeile ist höchstens ein Axiom. Ein Beweis ist **endlich**, auch wenn die Liste der Axiome unendlich ist.
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: "Beweise: Ist jede **endliche** Auswahl aus T erfüllbar, dann auch ganz T. Wir zeigen es rückwärts."
+    params:
+      items:
+        - label: Angenommen, T hat **kein** Modell.
+        - label: Nach Gödels Satz beweist T einen Widerspruch.
+        - label: Dieser Beweis ist endlich und nutzt nur endlich viele Axiome.
+        - label: Schon diese endliche Auswahl hat kein Modell.
+    hints:
+      - Der Beweis muss erst da sein, bevor du seine Axiome zählst.
+    explanation: Das ist der **Kompaktheitssatz**. Er überträgt Wissen vom Endlichen ins Unendliche.
+
+  - kind: problem
+    id: c9
+    widget: match
+    prompt: Zurück zur endlosen Karte. Übersetz sie in Logik.
+    params:
+      pairs:
+        - left: Land
+          right: Name für ein Ding
+        - left: »ist rot«
+          right: Eigenschaft eines Dings
+        - left: Nachbarn sind verschieden
+          right: Axiom
+        - left: Endlicher Ausschnitt
+          right: Endliche Auswahl der Axiome
+        - left: Färbung
+          right: Modell
+      leftTitle: Karte
+      rightTitle: Logik
+    hints:
+      - Ein Modell macht alle Axiome gleichzeitig wahr.
+    explanation: "Jedes Grenzpaar liefert Axiome wie: »A und B sind nicht beide rot.« Eine Färbung macht alle zugleich wahr."
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Jeder endliche Ausschnitt hat eine Färbung mit drei Farben. Was liefert die Kompaktheit?
+    params:
+      options:
+        - label: Auch die ganze unendliche Karte hat eine.
+          correct: true
+        - label: Nur jeder endliche Ausschnitt hat eine.
+          feedback: Das wussten wir schon. Der Satz macht daraus mehr.
+        - label: Eine Anleitung, wie man die Karte färbt.
+          feedback: Schön wär’s! Der Satz sagt nur, **dass** es eine Färbung gibt.
+    hints:
+      - Jede endliche Auswahl hat ein Modell. Was gilt dann für alle Axiome zusammen?
+    explanation: "So bewiesen Nicolaas de Bruijn und Paul Erdős 1951: Ein unendlicher Graph ist k-färbbar, wenn es alle endlichen Teile sind."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: Nimm alle wahren Sätze über ℕ. Dazu ein neuer Name c mit c > 0, c > 1, c > 2, … bis **c > 7**. Welche normale Zahl ist die kleinste, die passt?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 10
+        step: 1
+        marks:
+          - at: 7
+            label: c > 7
+            dot: open
+        ranges:
+          - from: 7
+            to: 10
+    answer:
+      value: 8
+    hints:
+      - c muss größer als 7 sein. Die anderen Regeln gelten dann von selbst.
+    explanation: c = 8 genügt. Für jede **endliche** Auswahl gibt es also eine passende Zahl.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: Jetzt nimm **alle** Axiome c > 0, c > 1, c > 2, … auf einmal. Was liefert die Kompaktheit?
+    params:
+      options:
+        - label: Eine Welt mit denselben wahren Sätzen wie ℕ und einer Zahl c, die größer ist als 0, 1, 2, …
+          correct: true
+        - label: Einen Widerspruch, denn so eine Zahl gibt es in ℕ nicht.
+          feedback: In ℕ nicht. Aber von ℕ war auch keine Rede, nur von einem Modell.
+        - label: Dass c unendlich ist, also ω.
+          feedback: ω hat keinen Vorgänger. In unserer Welt hat c einen, denn »jede Zahl über 0 hat einen« bleibt wahr.
+    hints:
+      - Jede endliche Auswahl hat ein Modell. Das hast du eben gesehen.
+    explanation: So eine Welt heißt **Nichtstandardmodell** der Arithmetik. Kein Satz der Prädikatenlogik kann sie von ℕ unterscheiden. Thoralf Skolem baute sie zuerst.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: "Beweise: Keine Liste von Axiomen gilt **genau** in den endlichen Welten."
+    params:
+      items:
+        - label: Angenommen, T gilt genau in den endlichen Welten.
+        - label: "Füge für jedes n hinzu: »Es gibt mindestens n Dinge.«"
+        - label: Jede endliche Auswahl gilt in einer genügend großen endlichen Welt.
+        - label: Also haben alle Sätze zusammen ein Modell.
+        - label: "Es ist unendlich, obwohl T darin gilt: Widerspruch."
+    hints:
+      - Der Kompaktheitssatz steckt in der vorletzten Zeile.
+    explanation: Das Wort »endlich« lässt sich in der Prädikatenlogik nicht ausdrücken. Kompaktheit ist Stärke und Schwäche zugleich.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: "**Skolems Paradox:** ZFC hat – falls widerspruchsfrei – ein **abzählbares** Modell. Trotzdem beweist ZFC, dass ℝ überabzählbar ist. Wie passt das zusammen?"
+    params:
+      options:
+        - label: Die Abzählung gibt es nur **außerhalb** des Modells.
+          correct: true
+        - label: ZFC ist widersprüchlich.
+          feedback: Dann hätte es gar kein Modell.
+        - label: Im Modell fehlt ℝ.
+          feedback: ZFC beweist, dass es ℝ gibt. Also hat auch das Modell eins, nur ein kleines.
+    hints:
+      - "»Überabzählbar« heißt: Es gibt **in dieser Welt** keine Bijektion mit ℕ."
+    explanation: Das Modell sieht sein ℝ als überabzählbar, weil ihm die Bijektion fehlt. Das folgt aus dem Satz von **Löwenheim–Skolem**.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Leon Henkin bewies 1949 die Vollständigkeit neu: Er baut das Modell **aus den Zeichen selbst**."
+    params:
+      items:
+        - label: Beginn mit einer widerspruchsfreien Theorie T.
+        - label: "Gib jeder Aussage $\\exists x\\, \\varphi(x)$ einen Zeugen: einen neuen Namen."
+        - label: Erweitere, bis jeder Satz oder sein Gegenteil dazugehört.
+        - label: Nimm die Namen als Dinge; beweisbar gleiche sind dasselbe.
+        - label: "Zeig: In dieser Welt gilt genau, was die Theorie sagt."
+    hints:
+      - Erst Zeugen, dann vervollständigen. Dann gehört zu jeder Entscheidung schon ein Name.
+    explanation: Für überabzählbare Sprachen braucht der dritte Schritt eine schwache Form des Auswahlaxioms.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: buckets
+    prompt: Über Dinge reden (erste Stufe) oder auch über **Mengen** von Dingen (zweite Stufe)? Wer kann was?
+    params:
+      buckets:
+        - id: b1
+          label: Erste Stufe
+        - id: b2
+          label: Zweite Stufe
+      items:
+        - label: ist kompakt
+          bucket: b1
+        - label: drückt »endlich« aus
+          bucket: b2
+        - label: hat einen vollständigen Beweiskalkül
+          bucket: b1
+        - label: legt ℕ eindeutig fest
+          bucket: b2
+        - label: Satz von Löwenheim–Skolem gilt
+          bucket: b1
+    hints:
+      - Wer »endlich« ausdrücken kann, verliert die Kompaktheit.
+    explanation: "Gemeint ist die zweite Stufe mit voller Semantik: »alle Mengen« heißt wirklich alle. Per Lindström zeigte 1969: Keine stärkere Logik als die erste Stufe hat Kompaktheit **und** Löwenheim–Skolem."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "Erst der Vollständigkeitssatz, zwei Jahre später der **Un**vollständigkeitssatz? Vollständig ist der [[Beweiskalkül]] der Logik. Unvollständig ist eine [[Theorie]] der Zahlen: Manche Sätze sind in ℕ wahr, aber in einem [[Nichtstandardmodell]] falsch."
+      distractors:
+        - Sprache
+        - Wahrheitswert
+    explanation: Gerade weil der Kalkül vollständig ist, hat jeder unbeweisbare Satz ein Gegenmodell. Beide Sätze passen also perfekt zusammen.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum genügt es bei unendlich vielen Regeln, jede **endliche** Auswahl zu prüfen?"
+    params:
+      keywords:
+        - - beweis
+          - widerspruch
+          - herleit
+          - prove
+          - contradiction
+          - derivation
+        - - endlich
+          - nur ein paar
+          - wenige
+          - zeilen
+          - begrenzt
+          - finitely
+          - only a few
+          - lines
+          - limited
+      min: 2
+      sample: Gäbe es kein Modell, gäbe es einen Beweis für einen Widerspruch. Jeder Beweis ist endlich und nutzt nur endlich viele Regeln. Dann wäre schon diese Auswahl kaputt.
+    hints:
+      - Wie lang ist ein Beweis?
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c8", "d2", "x3"]

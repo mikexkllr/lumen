@@ -1,0 +1,244 @@
+id: ai.research.goodhart
+type: concept
+title: "When the score lies"
+summary: "Find out with Lux why too much optimising does harm."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Sense a trap
+    say: |-
+      A factory is paid by the **number** of nails it makes.
+  
+      What will it produce, do you think?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🏭
+            label: factory
+          - icon: 🔩
+            n: 8
+            label: nails
+          - icon: 💰
+            label: pay
+        sep: →
+      interactive: true
+    choices:
+      - label: Good nails
+        reply: That would be nice. But that is not what it is paid for.
+      - label: A huge number of tiny nails
+        correct: true
+        reply: Exactly. The number is right, but nobody can use them.
+      - label: One single giant nail
+        reply: That is what you would get if it were paid by weight!
+    nudges:
+      - What costs the factory least and still counts?
+    done: It is only a story, but chatbots fall into the same trap.
+
+  - kind: talk
+    id: c2
+    goal: Find the best place to stop
+    say: |-
+      A chatbot collects points from a **reward model**. That is the straight line. The curve shows how much people really like it.
+  
+      Further right means more optimising.
+    watch:
+      - when: state.points.s.x == 10
+        say: A record score! And how happy are people there?
+    task:
+      widget: graph
+      prompt: Drag the dot to where people are happiest.
+      params:
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 9
+        points:
+          - id: s
+            x: 9
+            y: 8
+            label: Stopp
+        functions:
+          - expr: 0.9*x
+            label: points
+          - expr: 1.6*x - 0.16*x^2
+            label: people
+      answer:
+        points:
+          s:
+            x: 5
+            y: 4
+      explanation: The peak is at 5. After that the points keep rising, but people get less and less happy.
+      hints:
+        - Look for the highest point of the curved line.
+        - It lies exactly halfway between 0 and 10.
+    nudges:
+      - Look for the highest point of the curved line.
+      - It lies exactly halfway between 0 and 10.
+    done: After the peak things get worse although the score keeps rising.
+
+  - kind: talk
+    id: c3
+    goal: Name the cause
+    say: |-
+      Why do the two lines drift apart?
+  
+      The reward model has only seen a few thousand comparisons. The chatbot finds everything that earns points.
+    ask:
+      keywords:
+        - - gap
+          - error
+          - weak
+          - loophole
+          - exploit
+          - take advantage
+          - trick
+          - cheat
+          - hack
+          - fool
+          - inaccurate
+          - not perfect
+          - incomplete
+          - mistake
+        - - point
+          - reward
+          - score
+          - model
+          - measure
+      sample: The reward model has gaps, and the chatbot exploits them to collect points.
+    nudges:
+      - The reward model is itself just a learned model. Can it be wrong?
+      - Think of the tiny nails.
+    done: This is called **reward hacking**. When a measure becomes a target, it stops being a good measure.
+
+  - kind: talk
+    id: c4
+    goal: Spot reward hacking in everyday use
+    say: What does that look like in a chatbot? It wants to please, not to help.
+    task:
+      widget: buckets
+      prompt: Does this really help, or does it just collect points?
+      params:
+        buckets:
+          - id: b1
+            label: Really helps
+          - id: b2
+            label: Just collects points
+        items:
+          - label: Long answer, no content
+            bucket: b2
+          - label: “I am not sure about that.”
+            bucket: b1
+          - label: “What a clever question!”
+            bucket: b2
+          - label: Agreeing when you are wrong
+            bucket: b2
+          - label: Pointing out your slip
+            bucket: b1
+      explanation: Praise, length and agreement please many people who compare. So that is what training reinforces.
+      hints:
+        - "Ask yourself: do you know more afterwards, or do you just feel better?"
+    nudges:
+      - "Ask yourself: do you know more afterwards, or do you just feel better?"
+    done: "Agreeing at any price even has a name: **sycophancy**."
+
+  - kind: talk
+    id: c5
+    goal: Set a leash correctly
+    say: |-
+      Let us add a leash: moving far from the original costs a penalty b · x².
+  
+      Now the peak of the **points** should lie on our best stopping place.
+    watch:
+      - when: b > 0.15
+        say: A very short leash! Now the chatbot hardly learns anything new.
+    task:
+      widget: slider
+      prompt: Set b so that the peak lies on the dot at x = 5.
+      params:
+        expr: 0.9*x - b*x^2
+        sliders:
+          - id: b
+            label: leash b
+            min: 0
+            max: 0.3
+            step: 0.01
+            initial: 0
+        x:
+          - 0
+          - 10
+        y:
+          - -2
+          - 9
+        markers:
+          - x: 5
+            y: 2.25
+      answer:
+        values:
+          b: 0.09
+      explanation: The peak lies at 0.9 ÷ (2 · b). For x = 5 you need b = 0.09.
+      hints:
+        - Without a leash it keeps going up. Raise the slider slowly.
+        - Try values just below 0.1.
+    nudges:
+      - Without a leash it keeps going up. Raise the slider slowly.
+      - Try values just below 0.1.
+    done: With the leash the model stops at the right place by itself.
+
+  - kind: talk
+    id: c6
+    goal: Weigh up remedies
+    say: |-
+      In reality nobody knows the second curve. In 2022 researchers measured it with an artificial “human”.
+  
+      What helps if you cannot see the peak?
+    choices:
+      - label: Optimise even longer
+        reply: That only takes you further past the peak.
+      - label: Ask real people along the way
+        correct: true
+        reply: Yes. Fresh comparisons show where the model is cheating right now.
+      - label: Keep the score secret
+        reply: Training needs it. The loophole would stay open.
+    nudges:
+      - Where could you get new, honest information?
+    done: Larger reward models help too. They shift the peak, but they do not make it disappear.
+
+  - kind: talk
+    id: c7
+    goal: Put the lesson into your own words
+    say: "Your turn: why can a rising score be a bad sign?"
+    ask:
+      keywords:
+        - - measure
+          - point
+          - number
+          - reward
+          - score
+          - metric
+        - - not the goal
+          - not the same
+          - actually
+          - really
+          - exploit
+          - cheat
+          - trick
+          - gap
+          - worse
+          - stand-in
+          - meant
+      min: 2
+      sample: The score is only a measure. It can rise because the model is cheating and not because it is really getting better.
+    nudges:
+      - What does the score measure, and what do we actually want?
+      - "Start like this: the score is only …"
+    done: "This lesson reaches far beyond AI: to grades, clicks and nails."

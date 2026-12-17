@@ -1,0 +1,177 @@
+id: ee.digital.forge
+type: concept
+title: "Logic forge"
+summary: "Transform circuits with the rules of Boolean algebra until they are tiny."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Logic forge
+    body: |-
+      Every gate costs space and power. With **Boolean algebra** you shrink circuits without changing what they do.
+  
+      ¬ means NOT, ∧ means AND, ∨ means OR.
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Four inverters in a row. How many do you really need?
+    params:
+      start: ¬ ¬ ¬ ¬ A
+      target: A
+      rules:
+        - name: double negation
+          from: ¬ ¬ ?x
+          to: ?x
+      maxMoves: 4
+    hints:
+      - Tap the rule.
+      - Two negations cancel. Do it twice.
+    explanation: “Not not A” is A again. All four gates were superfluous.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: "Here fixed levels hang on the gates: 1 and 0."
+    params:
+      start: ( A ∧ 1 ) ∨ 0
+      target: A
+      rules:
+        - name: AND with 1
+          from: ?x ∧ 1
+          to: ?x
+        - name: OR with 0
+          from: ?x ∨ 0
+          to: ?x
+        - name: drop brackets
+          from: ( ?x )
+          to: ?x
+      maxMoves: 6
+    hints:
+      - A AND 1 is always exactly A.
+      - A OR 0 is exactly A as well.
+    explanation: A 1 at an AND and a 0 at an OR change nothing. A chip compiler removes such gates first.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: Three inverters and an OR. Turn them into a single gate.
+    params:
+      start: ¬ ( ¬ A ∨ ¬ B )
+      target: A ∧ B
+      rules:
+        - name: De Morgan
+          from: ¬ ( *x ∨ *y )
+          to: ¬ *x ∧ ¬ *y
+        - name: double negation
+          from: ¬ ¬ ?x
+          to: ?x
+      maxMoves: 5
+    hints:
+      - De Morgan pulls the NOT into the brackets and turns OR into AND.
+      - After that there are double negations everywhere.
+    explanation: “Not (no A or no B)” means both are there. That is De Morgan’s law.
+
+  - kind: problem
+    id: c5
+    widget: gates
+    prompt: "Build an OR: the lamp should light as soon as A or B is on."
+    body: Your box holds only AND, NAND and NOR.
+    params:
+      inputs:
+        - id: A
+        - id: B
+      gates:
+        - id: g1
+          type: "?"
+          in:
+            - A
+            - A
+          options:
+            - AND
+            - NAND
+            - NOR
+        - id: g2
+          type: "?"
+          in:
+            - B
+            - B
+          options:
+            - AND
+            - NAND
+            - NOR
+        - id: g3
+          type: "?"
+          in:
+            - g1
+            - g2
+          options:
+            - AND
+            - NAND
+            - NOR
+      outputs:
+        - id: Q
+          from: g3
+    check:
+      predicate: table('Q') == [0, 1, 1, 1]
+    hints:
+      - "De Morgan backwards: A ∨ B = ¬ ( ¬ A ∧ ¬ B )."
+      - A NAND with its inputs joined is an inverter.
+    explanation: Three NANDs make an OR. Every chip can be built from NANDs alone.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: Which input does not matter here?
+    params:
+      start: ( A ∧ B ) ∨ ( A ∧ ¬ B )
+      target: A
+      rules:
+        - name: factor out
+          from: ( ?x ∧ *y ) ∨ ( ?x ∧ *z )
+          to: ?x ∧ ( *y ∨ *z )
+        - name: one of the two
+          from: ?x ∨ ¬ ?x
+          to: "1"
+        - name: AND with 1
+          from: ?x ∧ 1
+          to: ?x
+        - name: drop brackets
+          from: ( ?x )
+          to: ?x
+      maxMoves: 7
+    hints:
+      - A is in both brackets.
+      - B OR NOT B is always 1.
+    explanation: Whether B is on or off, the result is A. Four gates shrink to one wire.
+
+  - kind: problem
+    id: c7
+    widget: rewrite
+    prompt: "Final: get rid of the inverter."
+    params:
+      start: A ∨ ( ¬ A ∧ B )
+      target: A ∨ B
+      rules:
+        - name: distribute
+          from: ?x ∨ ( *y ∧ *z )
+          to: ( ?x ∨ *y ) ∧ ( ?x ∨ *z )
+        - name: one of the two
+          from: ?x ∨ ¬ ?x
+          to: "1"
+        - name: drop brackets
+          from: ( ?x )
+          to: ?x
+        - name: 1 AND …
+          from: 1 ∧ ( *x )
+          to: "*x"
+      maxMoves: 7
+    hints:
+      - First the circuit gets bigger, then small.
+      - Distribute A over both parts of the brackets.
+    explanation: If A is on, the matter is settled. If A is off, only B counts. So the ¬ A was not needed.

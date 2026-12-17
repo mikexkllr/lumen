@@ -1,0 +1,239 @@
+id: bio.systems.smell
+type: concept
+title: "Wie riecht ein Bakterium?"
+summary: "Ohne Nase, Augen und Gehirn findet es Zucker. Lux zeigt dir seinen Trick."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Das ist E. coli, zwei Tausendstel Millimeter lang. Es hat kein Gehirn. Trotzdem schwimmt es dorthin, wo mehr Zucker ist.
+  
+      Wie weiß es, wo es langgeht?
+    board:
+      widget: figure
+      params:
+        scene: cell
+        kind: bacterium
+        labels:
+          flagellum: Geißel
+          membrane: Membran
+      interactive: true
+    choices:
+      - label: Es vergleicht vorn mit hinten.
+        reply: So machen es größere Zellen. Bei E. coli liegen vorn und hinten so nah beieinander, dass der Unterschied kaum messbar ist.
+      - label: Es schwimmt einfach zufällig herum.
+        reply: Ein Teil davon stimmt sogar. Aber es kommt öfter an, als reiner Zufall erlaubt.
+      - label: Es merkt sich etwas.
+        reply: Ein Gedächtnis ohne Gehirn? Behalte die Idee im Kopf.
+
+  - kind: talk
+    id: c2
+    goal: Selbst erleben, dass man nacheinander vergleicht
+    say: Sei selbst das Bakterium. Du siehst nichts. Du spürst an jeder Stelle nur, wie nah der Zucker ist.
+    task:
+      widget: hunt
+      prompt: Finde den Zucker.
+      params:
+        mode: grid
+        cols: 8
+        rows: 8
+        treasure:
+          - 6
+          - 2
+        metric: steps
+        tries: 8
+      explanation: Jede einzelne Zahl sagt wenig. Erst der Vergleich mit der vorigen zeigt die Richtung.
+      hints:
+        - "Geh ein Stück und schau: Ist die Zahl kleiner geworden?"
+        - Wird es besser, bleib auf dem Weg. Wird es schlechter, ändere ihn.
+    nudges:
+      - "Geh ein Stück und schau: Ist die Zahl kleiner geworden?"
+      - Wird es besser, bleib auf dem Weg. Wird es schlechter, ändere ihn.
+    done: Achte mal darauf, womit du die neue Zahl verglichen hast.
+
+  - kind: talk
+    id: c3
+    goal: Den Vergleich in der Zeit benennen
+    say: Was hat dir die Richtung verraten?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "9"
+          - "7"
+          - "4"
+          - "5"
+          - "?"
+        caption: Abstand nach jedem Zug
+      interactive: true
+    choices:
+      - label: Der Vergleich von jetzt mit vorhin
+        correct: true
+        reply: "Ja. Genau das macht E. coli: Es vergleicht die letzte Sekunde mit den Sekunden davor."
+      - label: Die letzte Zahl allein
+        reply: Nimm nur die 5. Weißt du, ob du gerade näher kommst?
+      - label: Ein Blick nach vorn
+        reply: Sehen konntest du ja nichts. Was hattest du noch?
+    nudges:
+      - "4, dann 5: Woran merkst du, dass es schlechter wurde?"
+
+  - kind: talk
+    id: c4
+    goal: Die Regel selbst erfinden
+    say: |-
+      E. coli kann nicht lenken. Es kann nur zwei Dinge: **geradeaus schwimmen** oder **taumeln**. Nach dem Taumeln zeigt es irgendwohin.
+  
+      Wann sollte es taumeln?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: schwimmen
+            sub: etwa 1 Sekunde
+          - id: b
+            label: taumeln
+            sub: etwa 0,1 Sekunden
+          - id: c
+            label: neue Richtung
+            sub: zufällig
+      interactive: true
+    choices:
+      - label: Wenn es schlechter wird
+        correct: true
+        reply: Genau. Wird es besser, schwimmt es länger geradeaus. Mehr braucht es nicht.
+      - label: Wenn es besser wird
+        reply: Dann würde es gerade die guten Wege abbrechen.
+      - label: Immer gleich oft
+        reply: Dann irrt es nur umher. Wo steckt da der Zucker in der Regel?
+    nudges:
+      - "Welchen Weg willst du länger gehen: den guten oder den schlechten?"
+
+  - kind: talk
+    id: c5
+    goal: Den Zufallsweg mit Schlagseite berechnen
+    say: Reicht das wirklich? Rechnen wir zwei Strecken durch, einmal zum Zucker hin und einmal weg.
+    task:
+      widget: numeric
+      prompt: Hin schwimmt es 2 Sekunden, weg nur 1 Sekunde, immer mit 20 µm pro Sekunde. Wie viele µm ist es danach näher am Zucker?
+      params:
+        unit: µm
+      answer:
+        value: 20
+      explanation: "40 µm hin, 20 µm zurück: Es bleiben 20 µm."
+      hints:
+        - Wie weit kommt es in 2 Sekunden?
+        - Zieh den Rückweg vom Hinweg ab.
+    nudges:
+      - Wie weit kommt es in 2 Sekunden?
+      - Zieh den Rückweg vom Hinweg ab.
+    done: Das ist ein **Zufallsweg mit Schlagseite**. Kein Schritt ist geplant, und doch geht es voran.
+
+  - kind: talk
+    id: c6
+    goal: Anpassung als Vergessen verstehen
+    say: |-
+      Zum Vergleichen muss es vergessen können. Bei Sekunde 2 kommt Zucker dazu: Das Taumeln fällt ab und kehrt dann zurück.
+  
+      Regler m ist die Zeit bis dahin. Was geschieht bei sehr großem m?
+    board:
+      widget: slider
+      params:
+        expr: 50 - 40*exp((2-x)/m)/(1+exp(40-20*x))
+        sliders:
+          - id: m
+            label: "m: Gedächtnis in s"
+            min: 1
+            max: 20
+            step: 1
+            initial: 4
+        x:
+          - 0
+          - 20
+        y:
+          - 0
+          - 60
+        markers: []
+        showCoordinates: false
+      interactive: true
+    watch:
+      - when: m >= 15
+        say: Jetzt taumelt es noch lange zu selten. Es lebt sozusagen in der Vergangenheit.
+      - when: m <= 1
+        say: Schon wieder auf dem alten Stand. Für einen Vergleich bleibt kaum Zeit.
+    choices:
+      - label: Es reagiert nicht mehr auf Neues.
+        correct: true
+        reply: Genau. Nur wer sich an das Alte gewöhnt, bemerkt die nächste Änderung. Das heißt **Anpassung**.
+      - label: Es findet den Zucker schneller.
+        reply: Stell m auf 20. Was passiert, wenn es inzwischen vom Zucker wegschwimmt?
+    nudges:
+      - Wie lange wirkt der alte Zucker noch nach, wenn m groß ist?
+
+  - kind: talk
+    id: c7
+    goal: Größe und Zeitvergleich verbinden
+    say: |-
+      Sag du es mir jetzt.
+  
+      Warum vergleicht E. coli in der Zeit und nicht vorn mit hinten?
+    ask:
+      keywords:
+        - - klein
+          - winzig
+          - kurz
+          - kaum Unterschied
+          - kein Unterschied
+          - nah beieinander
+          - zu nah
+          - fast gleich
+          - gleich viel
+          - Größe
+      sample: Es ist so klein, dass vorn und hinten fast gleich viel Zucker ist. Beim Schwimmen wird der Unterschied größer.
+    nudges:
+      - Wie lang ist E. coli noch mal?
+      - Wie verschieden ist der Zucker an zwei Stellen, die 2 µm auseinanderliegen?
+    done: In einer Sekunde schwimmt es etwa zehn Körperlängen weit. So wird aus einem winzigen Unterschied ein messbarer.
+
+  - kind: talk
+    id: c8
+    goal: Anpassung in anderen Systemen erkennen
+    say: |-
+      Diesen Trick gibt es überall, auch bei dir.
+  
+      Wer gewöhnt sich und meldet nur Änderungen?
+    task:
+      widget: swipe
+      prompt: Passt es sich an?
+      params:
+        cards:
+          - text: "Deine Nase: Das Parfüm riechst du bald nicht mehr."
+            right: true
+          - text: Ein Thermometer an der Wand
+            right: false
+          - text: Eine Küchenwaage
+            right: false
+          - text: "Deine Haut: Die Uhr am Arm spürst du kaum."
+            right: true
+          - text: "Deine Augen: Im dunklen Kino siehst du nach einer Weile mehr."
+            right: true
+        left: Zeigt immer den Wert
+        right: Meldet Änderungen
+      explanation: Sinne melden vor allem Neues. Messgeräte zeigen stur den Wert.
+      hints:
+        - "Frag dich: Lässt das Signal nach, wenn alles gleich bleibt?"
+        - Eine Waage gewöhnt sich nicht an den Apfel.
+    nudges:
+      - "Frag dich: Lässt das Signal nach, wenn alles gleich bleibt?"
+      - Eine Waage gewöhnt sich nicht an den Apfel.
+    done: "1997 zeigten Barkai und Leibler im Modell: Das klappt selbst dann, wenn die Zelle mal mehr, mal weniger von ihren Eiweißen hat."

@@ -1,0 +1,262 @@
+id: cs.algorithms.halving
+type: concept
+title: "Ten guesses for a thousand numbers"
+summary: "Why is halving so incredibly fast? Worked out backwards with Lux."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      I am thinking of a number from 1 to 1000. You have ten guesses. After each one I only say: higher or lower.
+  
+      Is that fair?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 1000
+        step: 250
+        ranges:
+          - from: 1
+            to: 1000
+            label: "?"
+      interactive: true
+    choices:
+      - label: No way! Those are too many numbers.
+        reply: Understandable. Let us start small and take it from there.
+      - label: Only with a lot of luck.
+        reply: Let us see whether you need luck at all.
+      - label: Yes, that is plenty.
+        reply: Bold! Then prove it to me at the end.
+
+  - kind: talk
+    id: c2
+    goal: Notice that the middle is best
+    say: |-
+      Small first: a number from 1 to 15.
+  
+      Where is your first guess?
+    watch:
+      - when: tries == 1 && hi - lo > 8
+        say: Hm, a lot is still left. Where can you rule out more next time?
+      - when: tries == 1 && hi - lo <= 6
+        say: Strong. One guess and more than half is gone.
+    task:
+      widget: hunt
+      prompt: Find the number from 1 to 15.
+      params:
+        mode: number
+        min: 1
+        max: 15
+        tries: 6
+      explanation: 15 becomes 7, then 3, then 1.
+      hints:
+        - Imagine I always answer as meanly as possible. Which guess still helps you?
+        - Try the middle of what is left.
+    nudges:
+      - Imagine I always answer as meanly as possible. Which guess still helps you?
+      - Try the middle of what is left.
+    done: Found it! And without any luck at all.
+
+  - kind: talk
+    id: c3
+    goal: "Say it: the middle always rules out half"
+    say: |-
+      Suppose you may start over, again from 1 to 15.
+  
+      Which first guess is the best – and why that one?
+    ask:
+      keywords:
+        - - middle
+          - centre
+          - center
+          - eight
+          - half
+          - halv
+          - halves
+          - equal
+          - same size
+          - whatever
+      sample: The middle, so 8. Then half is gone whatever happens.
+    nudges:
+      - How many numbers are left after 3 if I say “higher”? And after 8?
+      - There should be equally many on both sides of the guess.
+    done: Exactly. The middle **always** rules out half, whatever I answer.
+
+  - kind: talk
+    id: c4
+    goal: Discover the doubling from below
+    say: |-
+      Now we turn it around. With 1 guess you can handle 1 number. With 2 guesses you can handle 3: first the middle, then left or right.
+  
+      How many can you handle with 3 guesses?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: m
+            label: "2"
+            tone: accent
+          - id: l
+            label: "1"
+          - id: r
+            label: "3"
+        edges:
+          - from: m
+            to: l
+            label: lower
+          - from: m
+            to: r
+            label: higher
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How many numbers can you handle with 3 guesses?
+      answer:
+        value: 7
+      explanation: "3 on the left, the middle and 3 on the right: 3 + 1 + 3 = 7."
+      hints:
+        - After the first guess you have two left. With those you can handle 3 numbers.
+        - So 3 may lie on the left and 3 on the right. Plus the middle.
+    nudges:
+      - After the first guess you have two left. With those you can handle 3 numbers.
+      - So 3 may lie on the left and 3 on the right. Plus the middle.
+    done: Seven! Every new guess **doubles** what you can handle and adds one more.
+
+  - kind: talk
+    id: c5
+    goal: "The surprise: 10 guesses cover more than 1000 numbers"
+    say: |-
+      1, 3, 7, 15, 31 … Always times two, plus one.
+  
+      How far do you get with ten guesses?
+    board:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - guesses
+          - 2
+          - 3
+          - 4
+          - 5
+          - 10
+        rows:
+          - - numbers
+            - 3
+            - 7
+            - 15
+            - 31
+            - "?"
+        marked:
+          - - 0
+            - 5
+      interactive: true
+    task:
+      widget: numeric
+      prompt: How many numbers can you handle with 10 guesses?
+      answer:
+        value: 1023
+      explanation: Doubling ten times gives 1024, minus 1 makes 1023.
+      hints:
+        - It goes on with 63, 127, 255 …
+        - Next comes 511. Just double once more and add 1.
+    nudges:
+      - It goes on with 63, 127, 255 …
+      - Next comes 511. Just double once more and add 1.
+    done: 1023! So ten guesses are always enough for 1000 numbers. My game was fair.
+
+  - kind: talk
+    id: c6
+    goal: Use the trick on a large scale
+    say: |-
+      Then show me. I will be mean and decide as late as I can.
+  
+      I will give you two extra guesses.
+    watch:
+      - when: tries == 5 && hi - lo <= 32
+        say: Five guesses, and only about 30 of 1000 numbers are left!
+    task:
+      widget: hunt
+      prompt: Find the number from 1 to 1000.
+      params:
+        mode: number
+        min: 1
+        max: 1000
+        tries: 12
+      explanation: "1000, 500, 250, 125, 62, 31, 15, 7, 3, 1: after ten guesses it is over."
+      hints:
+        - Start with 500.
+        - "Find the middle like this: smallest plus largest number, divided by 2."
+    nudges:
+      - Start with 500.
+      - "Find the middle like this: smallest plus largest number, divided by 2."
+    done: There it is. 1000 numbers, and you looked at hardly any of them.
+
+  - kind: talk
+    id: c7
+    goal: Understand how slowly the effort grows
+    say: |-
+      For a million numbers you need 20 guesses.
+  
+      Now we take a billion, a thousand times as many. How many extra guesses is that?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: "1000"
+            value: 10
+          - label: 1 million
+            value: 20
+          - label: 1 billion
+            value: 0
+            text: "?"
+        max: 40
+      interactive: true
+    choices:
+      - label: About ten
+        correct: true
+        reply: Yes! Doubling ten times is almost exactly times a thousand. 20 becomes just 30.
+      - label: A thousand times as many
+        reply: That would be so if you looked at all of them in turn. How often must you double to reach a thousand?
+      - label: Just one
+        reply: One more guess handles twice as many. But we need a thousand times as many.
+    nudges:
+      - Think of the 1023 from before.
+
+  - kind: talk
+    id: c8
+    goal: "Name the condition: it has to be sorted"
+    say: |-
+      One last question. I shuffle a deck of cards and put it face down in front of you. You are looking for the ace of hearts.
+  
+      Why does halving not help you at all here?
+    ask:
+      keywords:
+        - - sort
+          - order
+          - organised
+          - mess
+          - shuffl
+          - sequence
+          - random
+          - mixed
+          - higher
+          - lower
+          - anywhere
+      sample: The cards are not sorted. The middle card does not tell me whether to look left or right.
+    nudges:
+      - "You turn over the middle card: a seven of spades. What do you know now?"
+      - How would the cards have to lie for the middle to tell you something?
+    done: Right. Only **order** makes halving possible. That is why computers sort so much.

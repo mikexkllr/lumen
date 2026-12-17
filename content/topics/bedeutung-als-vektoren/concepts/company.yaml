@@ -1,0 +1,222 @@
+id: ai.embeddings.company
+type: concept
+title: "Kann man Bedeutung ausrechnen?"
+summary: "Errate mit Lux ein Wort, das es gar nicht gibt."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Ein unbekanntes Wort erraten
+    say: |-
+      Ich habe ein Wort gefunden, das du nicht kennst: **Gralm**.
+  
+      Was könnte das sein?
+    board:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - Der Gralm dampft.
+          - - Ich puste auf den Gralm.
+          - - Mehr Salz in den Gralm!
+      interactive: true
+    choices:
+      - label: Eine Suppe
+        correct: true
+        reply: Ich habe dir keine Erklärung gegeben, und du weißt es trotzdem!
+      - label: Ein Fahrrad
+        reply: Würdest du Salz auf ein Fahrrad streuen? Lies die Sätze noch einmal.
+      - label: Eine Jacke
+        reply: Auf eine Jacke pustet man selten. Was dampft und braucht Salz?
+    nudges:
+      - Was dampft, ist heiß. Was Salz braucht, isst man.
+
+  - kind: talk
+    id: c2
+    goal: Den Trick in Worte fassen
+    say: |-
+      Das Wort gibt es gar nicht. Ich habe es erfunden.
+  
+      Woran hast du seine Bedeutung erkannt?
+    ask:
+      keywords:
+        - - Nachbar
+          - Wörter
+          - Worte
+          - Satz
+          - Sätze
+          - Umgebung
+          - Zusammenhang
+          - Kontext
+          - dampf
+          - Salz
+          - pust
+          - drumherum
+      sample: "An den Wörtern, die danebenstehen: dampfen, pusten, Salz."
+    nudges:
+      - Welche Wörter in den Sätzen haben dir geholfen?
+      - "Beginne so: An den Wörtern, die …"
+    done: "Der Sprachforscher John Firth schrieb 1957: Man erkennt ein Wort an seiner Gesellschaft."
+
+  - kind: talk
+    id: c3
+    goal: Ein Wort auf die Karte setzen
+    say: |-
+      Eine KI macht daraus eine Karte: Wörter mit ähnlichen Nachbarn liegen nah beieinander.
+  
+      Wohin gehört der Gralm?
+    watch:
+      - when: dist('gralm', 'bus') < 3
+        say: Mit dem Gralm in den Bus? Das gibt Flecken.
+    task:
+      widget: graph
+      prompt: Zieh »Gralm« an einen passenden Platz, höchstens 2 neben »Suppe«.
+      params:
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        showCoordinates: false
+        points:
+          - id: suppe
+            x: 8
+            y: 2
+            label: Suppe
+            draggable: false
+          - id: tee
+            x: 6
+            y: 1
+            label: Tee
+            draggable: false
+          - id: bus
+            x: 1
+            y: 8
+            label: Bus
+            draggable: false
+          - id: rad
+            x: 3
+            y: 9
+            label: Rad
+            draggable: false
+          - id: gralm
+            x: 4
+            y: 6
+            label: Gralm
+      check:
+        predicate: dist('gralm', 'suppe') <= 2 && dist('gralm', 'suppe') > 0
+      explanation: Gralm und Suppe teilen sich fast alle Nachbarn. Also liegen sie nah beieinander.
+      hints:
+        - Welches Wort auf der Karte dampft auch und braucht Salz?
+        - Zieh den Punkt nach rechts unten.
+    nudges:
+      - Welches Wort auf der Karte dampft auch und braucht Salz?
+      - Zieh den Punkt nach rechts unten.
+    done: Der Platz auf der Karte sind nur zwei Zahlen. Bedeutung wird zum **Vektor**!
+
+  - kind: talk
+    id: c4
+    goal: Eine Überraschung auf der Karte
+    say: |-
+      Jetzt wird es seltsam. »Heiß« und »kalt« sind Gegenteile.
+  
+      Wo liegen sie auf der Karte?
+    board:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - Das Wasser ist …
+          - - Mir ist viel zu …
+          - - Der Kaffee ist …
+      interactive: true
+    choices:
+      - label: Weit auseinander
+        reply: Das denken die meisten. Setz aber mal beide Wörter in die Lücken ein.
+      - label: Nah beieinander
+        correct: true
+        reply: Ja! In jede dieser Lücken passen beide.
+    nudges:
+      - Es zählen nur die Nachbarn. Haben die beiden verschiedene?
+    done: Die Karte zeigt, **worüber** Wörter sprechen. Sie zeigt nicht, ob sie dasselbe meinen.
+
+  - kind: talk
+    id: c5
+    goal: Wörter mit gleichen Nachbarn finden
+    say: "Jetzt schaust du wie die KI: Welche zwei Wörter passen in dieselben Lücken?"
+    task:
+      widget: memory
+      prompt: Finde die Paare, die sich im Satz austauschen lassen.
+      params:
+        pairs:
+          - a: Montag
+            b: Freitag
+          - a: Hammer
+            b: Zange
+          - a: Geige
+            b: Flöte
+          - a: Regen
+            b: Schnee
+          - a: laut
+            b: leise
+      explanation: Auf einer Wortkarte liegen solche Paare dicht nebeneinander.
+      hints:
+        - Merk dir, wo welche Karte lag.
+        - Auch Gegenteile dürfen ein Paar sein.
+    nudges:
+      - Merk dir, wo welche Karte lag.
+      - Auch Gegenteile dürfen ein Paar sein.
+    done: Genau solche Nachbarn findet eine KI in Milliarden Sätzen.
+
+  - kind: talk
+    id: c6
+    goal: Eine Schwäche der Karte finden
+    say: |-
+      Ein kniffliger Fall: »Ich sitze auf der **Bank**.« und »Ich bringe Geld zur **Bank**.«
+  
+      Auf einer einfachen Wortkarte hat jedes Wort nur einen Platz. Wo landet »Bank«?
+    choices:
+      - label: Nur beim Geld
+        reply: Dann wären die Sätze über die andere Bank verloren. Sie ziehen aber auch.
+      - label: An zwei Stellen zugleich
+        reply: Schön wär’s! Aber pro Wort gibt es hier nur einen Punkt.
+      - label: Irgendwo dazwischen
+        correct: true
+        reply: Ja, und damit passt es zu keiner Bedeutung so richtig.
+    nudges:
+      - Beide Arten von Sätzen ziehen am selben Punkt.
+    done: Neuere Modelle geben einem Wort darum in jedem Satz einen neuen Platz.
+
+  - kind: talk
+    id: c7
+    goal: Nähe in eigenen Worten erklären
+    say: "Fassen wir zusammen: Was heißt es, wenn zwei Wörter auf der Karte nah beieinander liegen?"
+    ask:
+      keywords:
+        - - ähnlich
+          - gleiche
+          - selben
+          - austausch
+          - teilen
+          - gemeinsam
+        - - Nachbar
+          - Satz
+          - Sätze
+          - Umgebung
+          - Zusammenhang
+          - Kontext
+          - Lücke
+          - Wörter daneben
+          - Thema
+      min: 2
+      sample: Sie haben ähnliche Nachbarn, passen also in die gleichen Sätze.
+    nudges:
+      - Denk an »heiß« und »kalt«. Was haben sie gemeinsam?
+      - "Beginne so: Sie stehen oft in …"
+    done: Und damit hast du Bedeutung in Entfernung verwandelt. Die kann man ausrechnen!

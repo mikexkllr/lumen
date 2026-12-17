@@ -1,0 +1,279 @@
+id: math.calculus.zoom
+type: concept
+title: "Wie steil ist ein Punkt?"
+summary: "Mit dem Mikroskop die Ableitung selbst entdecken."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Eine Straße kann steil sein. Aber ein **einzelner Punkt**? Der ist ja unendlich klein.
+  
+      Was meinst du: Hat ein Punkt auf einer Kurve eine Steigung?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -1
+          - 3
+        y:
+          - -1
+          - 6
+        fns:
+          - expr: x**2
+        points:
+          - x: 1
+            y: 1
+            label: "?"
+      interactive: false
+    choices:
+      - label: Ja, klar
+        reply: Das sagt auch jeder Tacho. Aber wie misst man sie?
+      - label: Nein, dafür braucht man zwei Punkte
+        reply: Ein starkes Argument! Genau daran haben sich kluge Leute 2000 Jahre lang gerieben.
+
+  - kind: talk
+    id: c2
+    goal: Sehen, dass die Kurve im Kleinen gerade ist
+    say: |-
+      Nimm mein Mikroskop. Du siehst y = x² ganz nah an der Stelle 1. Der Regler **z** vergrößert.
+  
+      Dreh ihn auf. Was passiert mit der Kurve?
+    board:
+      widget: slider
+      params:
+        expr: 2*x + x^2/z
+        sliders:
+          - id: z
+            min: 1
+            max: 40
+            step: 1
+            initial: 1
+        x:
+          - -2
+          - 2
+        y:
+          - -4
+          - 4
+      interactive: true
+    watch:
+      - when: z >= 12
+        say: Merkst du was? Die Biegung verschwindet.
+      - when: z == 40
+        say: Vierzigfach. Siehst du noch eine Kurve?
+    choices:
+      - label: Sie wird gerade
+        correct: true
+        reply: Ja! Aus der Nähe sieht jede glatte Kurve aus wie eine Gerade.
+      - label: Sie wird krummer
+        reply: Dreh z ganz nach rechts und vergleiche mit vorher.
+      - label: Sie wird flach
+        reply: Flach nicht, sie geht noch schräg nach oben. Aber was ist mit der Biegung?
+    nudges:
+      - Achte nur auf die Biegung, nicht auf die Richtung.
+
+  - kind: talk
+    id: c3
+    goal: Die Steigung im Punkt ablesen
+    say: |-
+      Eine Gerade hat eine Steigung, ganz ohne Streit. Also lesen wir sie einfach ab!
+  
+      Geh 1 nach rechts. Wie weit geht es nach oben?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -4
+          - 4
+        fns:
+          - expr: 2*x + x**2/40
+        points:
+          - x: 0
+            y: 0
+        caption: y = x² bei x = 1, 40-fach
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Wie steil ist y = x² an der Stelle 1?
+      answer:
+        value: 2
+        tolerance: 0.05
+      explanation: "1 nach rechts, 2 nach oben: Die Steigung ist 2."
+      hints:
+        - Such die Höhe der Linie über der 1.
+        - Die Linie geht durch (0 | 0) und fast genau durch (1 | 2).
+    nudges:
+      - Such die Höhe der Linie über der 1.
+      - Die Linie geht durch (0 | 0) und fast genau durch (1 | 2).
+    done: Der Punkt hat die Steigung 2. Er hat also doch eine!
+
+  - kind: talk
+    id: c4
+    goal: Das Muster Steigung = 2x finden
+    say: |-
+      Jetzt misst du überall. Mach den Abstand **h** winzig und probier verschiedene Stellen x.
+  
+      Wie hängt die Steigung von x ab?
+    board:
+      widget: sim
+      params:
+        scene: tangent
+        expr: x^2
+      interactive: true
+    watch:
+      - when: x == 1 && h < 0.2
+        say: Da ist sie wieder, die 2.
+      - when: x == 2 && h < 0.2
+        say: Hier ist es schon 4. Vergleiche mit x = 1.
+      - when: x == 0 && h < 0.2
+        say: Ganz unten ist es flach.
+    choices:
+      - label: Sie ist immer das Doppelte von x
+        correct: true
+        reply: "Das ist es: Steigung = 2x. Aber warum ausgerechnet das Doppelte?"
+      - label: Sie ist immer x plus 1
+        reply: Bei x = 1 passt das. Und bei x = 2?
+      - label: Sie ist immer x mal x
+        reply: Bei x = 2 passt das. Und bei x = 1?
+    nudges:
+      - "Schreib dir zwei Paare auf: Stelle und Steigung."
+      - Bei 1 ist es 2, bei 2 ist es 4, bei 0,5 ist es 1.
+
+  - kind: talk
+    id: c5
+    goal: Den Zuwachs als zwei Streifen und eine Ecke sehen
+    say: |-
+      x² ist ein Quadrat mit der Seite x. Lass die Seite um ein winziges **h** wachsen.
+  
+      Was kommt an Fläche dazu?
+    board:
+      widget: figure
+      params:
+        scene: area
+        cols:
+          - size: 5
+            label: x
+          - size: 1.2
+            label: h
+        rows:
+          - size: 5
+            label: x
+          - size: 1.2
+            label: h
+        cells:
+          - - x²
+            - "?"
+          - - "?"
+            - ""
+        marked:
+          - - 0
+            - 1
+          - - 1
+            - 0
+          - - 1
+            - 1
+      interactive: false
+    choices:
+      - label: Zwei Streifen und eine kleine Ecke
+        correct: true
+        reply: Genau. Jeder Streifen ist x lang und h breit.
+      - label: Nur ein Streifen
+        reply: Das Quadrat wächst in die Breite **und** in die Höhe.
+      - label: Vier Streifen
+        reply: Nur zwei Seiten wandern. Die Ecke links oben bleibt fest.
+    nudges:
+      - Zähl die gefärbten Stücke.
+
+  - kind: talk
+    id: c6
+    goal: Sehen, dass die Ecke verschwindet
+    say: |-
+      Nimm x = 3 und h = 0,01. Die zwei Streifen haben zusammen 0,06.
+  
+      Und die **Ecke**?
+    task:
+      widget: numeric
+      prompt: Wie groß ist die Ecke h · h?
+      answer:
+        value: 0.0001
+      explanation: 0,01 · 0,01 = 0,0001.
+      hints:
+        - Rechne 0,01 · 0,01.
+        - Zwei Stellen mal zwei Stellen gibt vier Stellen nach dem Komma.
+    nudges:
+      - Rechne 0,01 · 0,01.
+      - Zwei Stellen mal zwei Stellen gibt vier Stellen nach dem Komma.
+    done: Die Ecke ist 600-mal kleiner als die Streifen. Und mit kleinerem h wird sie immer unwichtiger.
+
+  - kind: talk
+    id: c7
+    goal: "Die Herleitung selbst sagen: zwei Streifen, Ecke vergessen"
+    say: |-
+      Jetzt hast du alle Teile.
+  
+      Warum ist x² an der Stelle x genau **2x** steil?
+    ask:
+      keywords:
+        - - streifen
+          - zwei seiten
+          - 2 seiten
+          - beide seiten
+          - zwei richtungen
+          - breite und höhe
+        - - ecke
+          - h²
+          - h^2
+          - h · h
+          - winzig
+          - vernachlässig
+          - verschwind
+          - geht gegen null
+          - zu klein
+          - ignor
+      sample: Beim Wachsen kommen zwei Streifen der Länge x dazu. Die Ecke ist so winzig, dass sie verschwindet.
+    nudges:
+      - Wie viele Streifen der Länge x kommen dazu?
+      - Und was passiert mit der Ecke, wenn h immer kleiner wird?
+    done: Zwei Streifen, also 2x. Das nennt man die **Ableitung** von x².
+
+  - kind: talk
+    id: c8
+    goal: Die Idee auf x³ übertragen
+    say: |-
+      Und jetzt ein Würfel. x³ wächst ein winziges Stück, genau wie eben.
+  
+      Diesmal kommen **Platten** dazu, jede so groß wie x².
+    board:
+      widget: figure
+      params:
+        scene: shapes
+        items:
+          - shape: cube
+            w: 5
+            labels:
+              w: x
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Die Ableitung von x³ ist ? · x². Welche Zahl fehlt?
+      answer:
+        value: 3
+      explanation: "Drei Seiten wandern nach außen: rechts, oben und hinten. Das gibt drei Platten."
+      hints:
+        - Beim Quadrat wuchsen zwei Seiten. Und beim Würfel?
+        - Er wächst in die Breite, in die Höhe und in die Tiefe.
+    nudges:
+      - Beim Quadrat wuchsen zwei Seiten. Und beim Würfel?
+      - Er wächst in die Breite, in die Höhe und in die Tiefe.
+    done: 3x². Du hast gerade eine Ableitung gefunden, ganz ohne Formelsammlung.

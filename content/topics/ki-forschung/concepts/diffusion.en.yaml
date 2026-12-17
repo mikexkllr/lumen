@@ -1,0 +1,405 @@
+id: ai.research.diffusion
+type: concept
+title: "Noise in reverse"
+summary: "How a model learns to bring pictures back from pure noise."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Ink in water
+    body: "Two drops of ink fall into water. Move the slider: they spread until only grey is left. Could you run the film backwards?"
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: (exp(-(x-2)^2/(2*s^2)) + exp(-(x+2)^2/(2*s^2)))/s
+        sliders:
+          - id: s
+            label: time
+            min: 0.4
+            max: 4
+            step: 0.1
+            initial: 0.4
+        x:
+          - -6
+          - 6
+        y:
+          - 0
+          - 3
+      alt: Two peaks that merge into one broad hill over time
+
+  - kind: problem
+    id: c1
+    widget: order
+    prompt: A photo gets noisier step by step. Order it from start to finish.
+    params:
+      items:
+        - label: Clear photo
+        - label: Slightly grainy
+        - label: Only outlines left
+        - label: Pure noise
+    hints:
+      - Fine details disappear first.
+    explanation: Adding noise is easy, any program can do it. The network only has to learn the way back.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: "A pixel has the value 5. We mix: 0.8 · pixel + 0.6 · noise. The noise happens to be −1. What comes out?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🖼️
+            label: 0.8 · 5
+            sub: picture
+          - icon: 🎲
+            label: 0.6 · (−1)
+            sub: noise
+        sep: +
+    answer:
+      value: 3.4
+      tolerance: 0.005
+    hints:
+      - 0.8 · 5 = 4.
+      - Then subtract 0.6.
+    explanation: "4 − 0.6 = 3.4. The factors belong together: 0.8² + 0.6² = 1. This keeps the overall strength the same."
+
+  - kind: explain
+    id: c3
+    title: A timetable for noise
+    body: The share of the picture is called ᾱ. It falls from 1 to almost 0 along a fixed **noise schedule**. Because it is known, you can jump straight to any time.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        xLabel: time
+        yLabel: ᾱ
+        fns:
+          - expr: cos(pi*x/20)**2
+            label: picture
+          - expr: sin(pi*x/20)**2
+            label: noise
+            tone: warn
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: In each step 90% of the picture’s strength remains. What is ᾱ after **three** steps?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: "1"
+          - id: b
+            label: "0.9"
+          - id: c
+            label: "?"
+          - id: d
+            label: "?"
+        edges:
+          - from: a
+            to: b
+            label: × 0.9
+          - from: b
+            to: c
+            label: × 0.9
+          - from: c
+            to: d
+            label: × 0.9
+    answer:
+      value: 0.729
+      tolerance: 0.0006
+    hints:
+      - 0.9 · 0.9 · 0.9
+    explanation: 0.9³ = 0.729. Instead of computing a thousand small steps, you simply take the product.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: How visible is the picture still? Divide picture strength by noise strength. Let ᾱ = 0.8, so the noise has 0.2.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 8
+                text: picture 0.8
+                tone: accent
+              - size: 2
+                text: "0.2"
+                tone: warn
+    answer:
+      value: 4
+      tolerance: 0.001
+    hints:
+      - How many times does 0.2 fit into 0.8?
+    explanation: 0.8 ÷ 0.2 = 4. This signal-to-noise ratio falls from huge to almost zero along the way.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: The network sees a noisy picture and the time. What should it predict during training?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: x
+            label: noisy
+            icon: 🌫️
+          - id: n
+            label: network
+            icon: 🧠
+          - id: o
+            label: "?"
+    params:
+      options:
+        - label: The name of the subject
+          feedback: That would be image recognition.
+        - label: The next photo in the pile
+          feedback: The photos have nothing to do with each other.
+        - label: Which noise was added
+          correct: true
+    hints:
+      - What do you need to know to uncover the picture again?
+    explanation: We rolled the noise ourselves, so we know the answer. Every photo gives as many exercises as we like.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: "Now backwards. The noisy value is 2.2. The network says the noise was 1. Solve: 0.8 · pixel + 0.6 · 1 = 2.2."
+    answer:
+      value: 2
+      tolerance: 0.001
+    hints:
+      - First subtract 0.6.
+      - Divide 1.6 by 0.8.
+    explanation: (2.2 − 0.6) ÷ 0.8 = 2. If you know the noise, you know the picture.
+
+  - kind: problem
+    id: c8
+    widget: hunt
+    prompt: "Another view: real pictures lie in valleys, noise lies on the slopes. Follow the slope into the **deepest** valley."
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 8
+      tolerance: 0.4
+      expr: 4 - 2*exp(0 - (x - 2.5)**2/1.5) - 3*exp(0 - (x - 7)**2/1.5)
+    hints:
+      - There are two valleys. Probe on both sides.
+      - The deeper one is to the right of the middle.
+    explanation: The downhill direction points towards more realistic pictures everywhere. Researchers call it the **score**.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: For a bell curve around 4 with width 1 the score is simply 4 − x. You are at x = 7. What is it?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 0.5
+        fns:
+          - expr: 0.4*exp(0 - (x - 4)**2/2)
+        points:
+          - x: 7
+            y: 0.0044
+            label: you
+            tone: warn
+    answer:
+      value: -3
+    hints:
+      - 4 − 7.
+    explanation: "Minus means: back to the left. The further away you are, the harder the score pulls."
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: Predicting the noise and knowing the score are almost the same
+          right: true
+          why: The score is the noise with the opposite sign, divided by its strength.
+        - text: The network stores every training picture
+          right: false
+          why: Usually there is not enough room. But it does know some frequent pictures by heart.
+        - text: Generating always works best in one single step
+          right: false
+          why: Many small steps are more accurate. Faster ways are a research topic.
+        - text: Different noise leads to different pictures
+          right: true
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "From noise to score: score = −noise ÷ 0.6. The network predicts a noise of 0.6. What is the score?"
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: s(x_t) = -\frac{\varepsilon}{\sqrt{1-\bar\alpha}}
+        note: Here √(1 − ᾱ) = 0.6
+    answer:
+      value: -1
+      tolerance: 0.001
+    hints:
+      - Watch the sign.
+    explanation: −0.6 ÷ 0.6 = −1. If the noise points up, the score points down.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: cloze
+    prompt: Fill in the gaps.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \begin{aligned} dx = {}& f(x,t)\,dt + g(t)\,d\bar w \\ & - g(t)^2\,\nabla_x \log p_t(x)\,dt \end{aligned}
+    params:
+      text: Adding noise follows a [[random equation]]. Anderson showed in 1982 that it can be run [[backwards]] if you know the [[score]] at every time.
+      distractors:
+        - name
+        - twice
+    hints:
+      - Which quantity is hidden in ∇ log p?
+    explanation: "This is the core: you do not need the whole distribution, only its score. The network learns it."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: order
+    prompt: This is how a new picture is made. Put it in order.
+    params:
+      items:
+        - label: Roll pure noise
+        - label: "Ask the network: where is the noise?"
+        - label: Subtract part of it
+        - label: Repeat until time 0
+    hints:
+      - At the start there is no picture yet.
+    explanation: If you add no fresh noise along the way, the path becomes unique (DDIM). The same start then gives the same picture.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: "**Tweedie’s formula**: best estimate = measured value + noise variance · score. The measured value is 3, the variance 1, the score −1.5. What is your estimate?"
+    answer:
+      value: 1.5
+      tolerance: 0.001
+    hints:
+      - 3 + 1 · (−1.5)
+    explanation: 3 − 1.5 = 1.5. So removing noise and knowing the score are two sides of the same thing.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Prove Tweedie’s formula. Assumption: x = μ + noise with variance σ², and p is the distribution of x."
+    params:
+      items:
+        - label: Write $p(x) = \int \pi(\mu)\,\varphi_\sigma(x-\mu)\,d\mu$
+        - label: "Differentiate: $\\nabla \\varphi_\\sigma(x-\\mu) = \\frac{\\mu-x}{\\sigma^2}\\,\\varphi_\\sigma(x-\\mu)$"
+        - label: "Divide by $p(x)$: $\\nabla \\log p(x) = \\frac{E[\\mu|x]-x}{\\sigma^2}$"
+        - label: "Solve: $E[\\mu|x] = x + \\sigma^2\\,\\nabla \\log p(x)$"
+    hints:
+      - First the distribution, then its derivative.
+    explanation: Nothing is assumed about π. Only the noise has to be Gaussian.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Check it: μ varies around 0 with variance 3, the noise has variance 1. Then x has variance 4, and the score is −x ÷ 4. What is the best estimate for x = 4?"
+    answer:
+      value: 3
+      tolerance: 0.001
+    hints:
+      - The score at 4 is −1.
+      - 4 + 1 · (−1)
+    explanation: "4 − 1 = 3. The well-known rule gives the same: 3 of 4 parts of the variation are real, so ¾ · 4 = 3."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What is settled, what is open?
+    params:
+      cards:
+        - text: The perfect score would only return training pictures
+          right: true
+          why: For a finite set of pictures it can be worked out exactly.
+        - text: Some training pictures can be extracted again
+          right: true
+          why: This was shown in 2023, mainly for pictures that were repeated often.
+        - text: Why real networks still invent new things
+          right: false
+          why: Work from 2024 sees the reason in how the networks are built. That is not the last word.
+        - text: How few steps are needed at best
+          right: false
+      left: open
+      right: settled
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux how a model turns noise into a picture.
+    params:
+      keywords:
+        - - noise
+          - noisy
+          - grain
+        - - step
+          - bit by bit
+          - gradually
+          - repeat
+        - - subtract
+          - remove
+          - away
+          - denois
+          - take
+          - predict
+          - guess
+      min: 2
+      sample: The network guesses which noise is in the picture and removes a bit of it step by step until a picture is left.
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c7", "d1"]

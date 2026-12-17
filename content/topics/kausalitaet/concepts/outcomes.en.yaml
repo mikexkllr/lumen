@@ -1,0 +1,476 @@
+id: stats.causal.outcomes
+type: concept
+title: "The life you do not live"
+summary: "Potential outcomes: what an effect is and why a lottery reveals it."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Two worlds, one view
+    body: |-
+      Your head hurt. You take a tablet, and after an hour all is well. Was it the tablet?
+  
+      To know, you would have to see the world **without** the tablet. It does not exist. This is where causal research begins.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        directed: true
+        nodes:
+          - id: du
+            label: headache
+          - id: mit
+            label: with tablet
+            sub: fine
+            tone: accent
+          - id: ohne
+            label: without tablet
+            sub: "?"
+            tone: muted
+        edges:
+          - from: du
+            to: mit
+          - from: du
+            to: ohne
+            dashed: true
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: "Only a demon sees both worlds: test scores with and without tutoring. How large is Cem’s effect?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - with
+          - without
+        rows:
+          - - Ada
+            - "9"
+            - "8"
+          - - Ben
+            - "8"
+            - "7"
+          - - Cem
+            - "6"
+            - "3"
+          - - Dana
+            - "5"
+            - "2"
+    answer:
+      value: 3
+    hints:
+      - Compare the two numbers in Cem’s row.
+    explanation: 6 − 3 = 3. An effect is always the difference between two worlds for the **same** person.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: How many points does tutoring give the four **on average**?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - with
+          - without
+        rows:
+          - - Ada
+            - "9"
+            - "8"
+          - - Ben
+            - "8"
+            - "7"
+          - - Cem
+            - "6"
+            - "3"
+          - - Dana
+            - "5"
+            - "2"
+    answer:
+      value: 2
+    hints:
+      - For each person, work out with minus without.
+      - 1, 1, 3 and 3. What is the mean?
+    explanation: (1 + 1 + 3 + 3) ÷ 4 = 2. This is the **average treatment effect**, ATE for short. Almost all studies look for it.
+
+  - kind: problem
+    id: c3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "Each person has two **potential outcomes**: Y(1) with and Y(0) without treatment. We only ever get to see [[one]] of them. The other is called [[counterfactual]]."
+      distractors:
+        - both
+        - random
+        - measurable
+    explanation: "Counterfactual means: contrary to fact. It is the outcome of the world that did not happen."
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "Reality: Ada and Ben chose to have tutoring. How large is the gap between the group averages?"
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - with
+          - without
+        rows:
+          - - Ada
+            - "9"
+            - "?"
+          - - Ben
+            - "8"
+            - "?"
+          - - Cem
+            - "?"
+            - "3"
+          - - Dana
+            - "?"
+            - "2"
+    answer:
+      value: 6
+    hints:
+      - "With tutoring: the mean of 9 and 8."
+      - 8.5 minus 2.5.
+    explanation: 8.5 − 2.5 = 6. Yet the true average effect was only 2. The naive comparison is three times too large.
+
+  - kind: explain
+    id: c5
+    body: |-
+      Where does the 6 come from? It has two parts.
+  
+      One point is the real effect for Ada and Ben. The rest was there **before**: those who choose to practise were better anyway. This is called **selection bias**.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - total: "6"
+            parts:
+              - size: 1
+                text: "1"
+              - size: 5
+                text: "?"
+                tone: bad
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: How big was Ada and Ben’s lead **without** tutoring? Compare the averages.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - without
+        rows:
+          - - Ada
+            - "8"
+          - - Ben
+            - "7"
+          - - Cem
+            - "3"
+          - - Dana
+            - "2"
+    answer:
+      value: 5
+    hints:
+      - "Ada and Ben: 7.5. And the other two?"
+    explanation: "7.5 − 2.5 = 5. It always holds: naive gap = effect on the treated + bias, here 6 = 1 + 5."
+
+  - kind: problem
+    id: c7
+    widget: swipe
+    prompt: Which selection makes two groups comparable?
+    params:
+      cards:
+        - text: A coin decides for each person.
+          right: true
+          why: The coin knows nothing about the person.
+        - text: Whoever feels like it joins in.
+          right: false
+          why: Motivated people are different from the start.
+        - text: A computer draws the names at random.
+          right: true
+        - text: The teacher sends the weakest.
+          right: false
+          why: "Then the lead is negative: tutoring looks harmful."
+        - text: The first 20 to sign up get in.
+          right: false
+          why: Early birds are often well organised in general.
+      left: biased
+      right: comparable
+
+  - kind: problem
+    id: c8
+    widget: distribution
+    prompt: Now the computer draws two of the four by lot. The bars show the measured gap. Draw at least 100 times.
+    params:
+      items:
+        - label: −2
+          weight: 1
+        - label: "1"
+          weight: 1
+        - label: "2"
+          weight: 2
+        - label: "3"
+          weight: 1
+        - label: "6"
+          weight: 1
+      sample:
+        - 1
+        - 10
+        - 100
+    check:
+      predicate: draws >= 100
+    hints:
+      - Tap 100.
+    explanation: A single draw can be off, even at −2. But the values scatter around the right number.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Six draws are possible. Their gaps: 6, 3, 2, 2, 1 and −2. What is the mean?"
+    answer:
+      value: 2
+    hints:
+      - Add everything up and divide by 6.
+      - 6 + 3 + 2 + 2 + 1 − 2 = 12
+    explanation: 12 ÷ 6 = 2, **exactly** the true average effect. On average the lottery is spot on. We say the estimator is **unbiased**.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: What does a lottery promise you?
+    params:
+      options:
+        - label: On average over all draws the result is right.
+          correct: true
+        - label: Every single study is spot on.
+          feedback: Look at the −2 from before.
+        - label: Both groups are exactly equal.
+          feedback: They are only equal on average over many draws.
+    hints:
+      - Think of the six numbers and their mean.
+    explanation: Large groups make a single draw safer. But it is chance that removes the bias.
+
+  - kind: problem
+    id: c11
+    widget: buckets
+    prompt: "The method assumes: your outcome depends only on **your** treatment. Where is this true?"
+    params:
+      buckets:
+        - id: b1
+          label: Roughly true
+        - id: b2
+          label: Violated
+      items:
+        - label: Headache tablet
+          bucket: b1
+        - label: Measles vaccine
+          bucket: b2
+        - label: Glasses for short sight
+          bucket: b1
+        - label: Traffic map for all cars
+          bucket: b2
+        - label: Trick that everyone passes on
+          bucket: b2
+    hints:
+      - Does anything change for you when the **others** are treated?
+    explanation: Vaccinated people protect the others too. This assumption is called **SUTVA**. Where it breaks, a person has more than two possible outcomes.
+
+  - kind: explain
+    id: d1
+    depth: 2
+    body: |-
+      Often you may not draw lots. Then you look for groups where it was **almost like a lottery**, say equally fit people.
+  
+      This is called **ignorability**: within group X, the treatment T says nothing about the potential outcomes.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \bigl(Y(1),\,Y(0)\bigr)\;\perp\;T\;\mid\;X
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: A cure brings fit people 1 point and unfit people 3. Out of 100 people, 40 are fit. What is the average effect?
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 40
+                text: "fit: +1"
+              - size: 60
+                text: "unfit: +3"
+                tone: muted
+    answer:
+      value: 2.2
+      tolerance: 0.001
+    hints:
+      - Weight the effects by the size of the groups.
+      - 0.4 · 1 + 0.6 · 3
+    explanation: 0.4 + 1.8 = 2.2. You compare **within** each group and only mix afterwards.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Of 60 unfit people only 15 took the cure. How many people of their group does each of them stand for?
+    visual:
+      widget: figure
+      params:
+        scene: dots
+        rows: 5
+        cols: 12
+        marked: 15
+    answer:
+      value: 4
+    hints:
+      - Divide 60 by 15.
+    explanation: 60 ÷ 15 = 4. This weight 1/e(X) is what **inverse probability weighting** uses. e(X) is the chance of treatment, here ¼.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: order
+    prompt: Prove that the weighting works. Put the lines in the right order.
+    params:
+      items:
+        - label: $E\left[\frac{T\,Y}{e(X)}\right]$
+        - label: $=E\left[\frac{T\,Y(1)}{e(X)}\right]$
+        - label: $=E\left[\frac{E[T\,Y(1)\mid X]}{e(X)}\right]$
+        - label: $=E\left[\frac{E[T\mid X]\;E[Y(1)\mid X]}{e(X)}\right]$
+        - label: $=E\bigl[E[Y(1)\mid X]\bigr]=E[Y(1)]$
+    hints:
+      - "First: for treated people Y is the outcome Y(1)."
+      - Ignorability splits the expectation into a product.
+    explanation: Line 4 needs ignorability. Line 5 uses E[T | X] = e(X), and e(X) cancels.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: In one group **nobody** gets the treatment, so e(X) = 0. What follows?
+    params:
+      options:
+        - label: For this group the data reveal no effect.
+          correct: true
+        - label: The effect is zero there.
+          feedback: Zero treated does not mean zero effect. Whom would you compare?
+        - label: You give the group a huge weight.
+          feedback: Whose outcome would you weight? There is none.
+    hints:
+      - You cannot divide by zero. What does that mean here?
+    explanation: "That is why we demand **positivity**: 0 < e(X) < 1 in every group. Tiny e(X) make the estimate wild."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: How much does the lottery scatter? Neyman found the formula in 1923. Insert S₁² = 10/3, S₀² = 26/3, S_τ² = 4/3 and n₁ = n₀ = 2.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \operatorname{Var}(\hat\tau)=\frac{S_1^2}{n_1}+\frac{S_0^2}{n_0}-\frac{S_\tau^2}{n_1+n_0}
+    answer:
+      value: 17/3
+      tolerance: 0.02
+    hints:
+      - 10/6 + 26/6 = 6
+      - Subtract 1/3 from that.
+    explanation: 6 − 1/3 = 17/3 ≈ 5.67. The spread of the six draws from before gives exactly the same.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: The last term S_τ² can **never** be estimated from data. Why not?
+    params:
+      options:
+        - label: You would have to see both worlds of the same person.
+          correct: true
+        - label: It is always zero.
+          feedback: Only if the effect is the same for everyone.
+        - label: Samples are too small for that.
+          feedback: Even millions of people show you only one world each.
+    hints:
+      - S_τ² measures how much the **individual** effects differ.
+    explanation: You drop the term. The interval then tends to be too wide rather than too narrow, that is, **conservative**.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: Lung cancer is a good 9 times as common in smokers. Could a hidden gene that promotes both explain this **on its own**?
+    params:
+      options:
+        - label: Only if it is at least 9 times as common in smokers.
+          correct: true
+        - label: Yes, any gene with a small influence will do.
+          feedback: A small difference cannot produce a ninefold gap.
+        - label: No, hidden factors do not exist.
+          feedback: You can never rule them out. You can only ask how strong they would have to be.
+    hints:
+      - How unevenly would the gene have to be spread?
+    explanation: "This was Cornfield’s argument in 1959. Such **sensitivity analyses** are still a research topic: how much hidden bias can a result withstand?"
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why can you never measure the effect for a single person, but the average effect you can?"
+    params:
+      keywords:
+        - - one world
+          - only one
+          - only one outcome
+          - both worlds
+          - counterfactual
+          - at the same time
+          - second world
+          - other world
+        - - lottery
+          - random
+          - lot
+          - coin
+          - chance
+        - - average
+          - mean
+          - group
+          - compar
+      sample: For one person you see only one world, the other is counterfactual. But a lottery makes two groups comparable. On average their gap hits the true effect.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c6", "d3"]

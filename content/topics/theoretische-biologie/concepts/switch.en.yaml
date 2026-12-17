@@ -1,0 +1,418 @@
+id: bio.theory.switch
+type: concept
+title: "The switch inside the cell"
+summary: "Bistability: how cells make a decision and stick to it."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: There is no halfway
+    body: Press a light switch halfway. It does not stay in the middle, it **flips**. A liver cell and a nerve cell have the same DNA, yet they flip into different states. How do you build a switch from molecules?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🧬
+            label: same DNA
+          - icon: 🔀
+            label: "?"
+          - icon: 🧠
+            label: nerve
+          - icon: 🫀
+            label: heart
+
+  - kind: problem
+    id: c1
+    widget: swipe
+    prompt: Smooth or flipping?
+    params:
+      cards:
+        - text: "A ballpoint pen: tip in or out"
+          right: true
+        - text: The lid of a lunch box
+          right: true
+        - text: A water tap
+          right: false
+        - text: A mousetrap
+          right: true
+          why: Set or snapped shut, it does not hold in between.
+        - text: A dimmer
+          right: false
+      left: Smooth
+      right: Flips
+
+  - kind: problem
+    id: c2
+    widget: choice
+    prompt: Gene A switches gene B off. Gene B switches gene A off. Right now A is on. What happens to B?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        nodes:
+          - id: a
+            label: gene A
+          - id: b
+            label: gene B
+        edges:
+          - from: a
+            to: b
+            label: off
+            tone: bad
+            directed: true
+          - from: b
+            to: a
+            label: off
+            tone: bad
+            directed: true
+    params:
+      options:
+        - label: B stays off, and so A stays on.
+          correct: true
+        - label: Both go off.
+          feedback: Who would switch A off if B is silent?
+        - label: They take turns.
+          feedback: For that B would have to come on first. A prevents it.
+    hints:
+      - "Go round the loop once: A on, so B …"
+    explanation: Two bans in a loop amount to reinforcement. The state holds itself in place.
+
+  - kind: explain
+    id: c3
+    title: Curve against line
+    body: It even works with a single gene. Its protein switches on its own gene, but only when there is enough. So **production** rises like an S. **Breakdown** simply grows with the amount.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 4
+        y:
+          - 0
+          - 4
+        xLabel: amount
+        numbers: false
+        fns:
+          - expr: 3*x**2/(1+x**2)
+            label: production
+          - expr: x
+            label: breakdown
+            dashed: true
+
+  - kind: problem
+    id: c4
+    widget: slider
+    prompt: Slider a is the strength of the gene. Set it so that the curve only just **touches** the line.
+    params:
+      expr: a*x^2/(1+x^2)
+      sliders:
+        - id: a
+          label: "a: strength"
+          min: 1
+          max: 4
+          step: 0.25
+          initial: 3.5
+      x:
+        - 0
+        - 4
+      y:
+        - 0
+        - 4
+      target:
+        expr: x
+        label: breakdown
+      showCoordinates: false
+    answer:
+      values:
+        a: 2
+    hints:
+      - Make a smaller until two crossings become one.
+      - With an even smaller a they only touch at zero.
+    explanation: At a = 2 they touch at x = 1. Below that the gene can never stay on.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: At a = 2.5 production and breakdown balance when $x^2 - 2.5x + 1 = 0$. One solution is 0.5. What is the other?
+    answer:
+      value: 2
+    hints:
+      - The two solutions add up to 2.5.
+    explanation: "0.5 + 2 = 2.5 and 0.5 · 2 = 1. On top of that comes x = 0: three balance points."
+
+  - kind: problem
+    id: c6
+    widget: buckets
+    prompt: The curve shows production minus breakdown. Where does the cell end up if it starts with this amount?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 3
+        y:
+          - -1
+          - 1
+        xLabel: amount
+        fns:
+          - expr: 2.5*x**2/(1+x**2)-x
+    params:
+      buckets:
+        - id: b1
+          label: Switches off
+        - id: b2
+          label: Switches on
+      items:
+        - label: "0.1"
+          bucket: b1
+        - label: "0.4"
+          bucket: b1
+        - label: "0.7"
+          bucket: b2
+        - label: "1.5"
+          bucket: b2
+        - label: "3"
+          bucket: b2
+    hints:
+      - If the curve is above zero, the amount grows.
+      - Look for the place where the sign changes.
+    explanation: The tipping point is at 0.5. Below it everything falls to 0, above it everything runs to 2.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: A cell is on (x = 2). A small nudge pushes it to 1.2. What happens?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 3
+        y:
+          - -1
+          - 1
+        xLabel: amount
+        fns:
+          - expr: 2.5*x**2/(1+x**2)-x
+        points:
+          - x: 2
+            y: 0
+            label: on
+    params:
+      options:
+        - label: It returns to 2.
+          correct: true
+        - label: It stays at 1.2.
+          feedback: At 1.2 production is greater than breakdown.
+        - label: It switches off.
+          feedback: For that, the nudge would have to push it below the tipping point.
+    hints:
+      - Is 1.2 above or below the tipping point of 0.5?
+    explanation: The switch forgives small disturbances. That is exactly what makes it a memory.
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: A signal slowly rises and then falls again. Order what the switch does.
+    params:
+      items:
+        - label: "Weak signal: the switch is off."
+        - label: The signal rises above the upper threshold.
+        - label: The switch jumps on.
+        - label: The signal drops a bit, the switch stays on.
+        - label: Only below the lower threshold does it jump off.
+    hints:
+      - On and off have different thresholds.
+    explanation: This is called **hysteresis**. The state depends on what came before.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Many identical bacteria get a medium dose of a signal for the lactose gene. On average it is half on. What do you see in the single cells?
+    params:
+      options:
+        - label: Some are fully on, others fully off.
+          correct: true
+        - label: All are exactly half on.
+          feedback: How long does a switch stay in the middle?
+        - label: All blink in time.
+          feedback: That would take a braking loop with a delay.
+    hints:
+      - What does a light switch do when you press it halfway?
+    explanation: Novick and Weiner found this in E. coli in 1957. Here the average describes not a single cell.
+
+  - kind: problem
+    id: c10
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: A system with two stable states is called [[bistable]]. Between them lies a [[tipping point]]. Because it keeps its state, it has a [[memory]].
+      distractors:
+        - smooth
+        - average
+
+  - kind: explain
+    id: d1
+    depth: 2
+    title: A switch made in the lab
+    body: "In 2000 Gardner, Cantor and Collins built such a switch into E. coli. Two genes repress each other: $$\\dot u = \\frac{\\alpha}{1+v^2} - u, \\quad \\dot v = \\frac{\\alpha}{1+u^2} - v$$"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 11
+        y:
+          - 0
+          - 11
+        xLabel: u
+        yLabel: v
+        fns:
+          - expr: 10/(1+x**2)
+            label: v at rest
+          - expr: sqrt(max(0,10/max(x,0.09)-1))
+            label: u at rest
+            dashed: true
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: There is a balance point with u = v. For α = 10 it satisfies $u(1+u^2) = 10$. How large is u?
+    answer:
+      value: 2
+    hints:
+      - Try small whole numbers.
+    explanation: 2 · (1 + 4) = 10. The two other balance points are at about (9.9, 0.1) and (0.1, 9.9).
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Is (2, 2) stable? Small disturbances grow with the rates $-1 \pm 1.6$. What is the larger rate?
+    answer:
+      value: 0.6
+    hints:
+      - Take the plus sign.
+    explanation: It is positive, so the disturbance grows. (2, 2) is the tipping point. The 1.6 is the slope $\tfrac{2\alpha u}{(1+u^2)^2} = \tfrac{40}{25}$.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Is one gene enough that amplifies itself **without** an S-curve? Solve $\frac{a x}{1+x} = x$ for x > 0 and a > 1.
+    params:
+      options:
+        - label: "Just one solution: x = a − 1"
+          correct: true
+        - label: Two solutions
+          feedback: Divide both sides by x. What is left?
+        - label: No solution
+          feedback: Put in a = 3 and x = 2.
+    hints:
+      - "Divide by x: $a = 1 + x$."
+    explanation: There is no tipping point. For that, several proteins have to cooperate, which is what the square stands for here.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: swipe
+    prompt: Count the inhibitions in the loop. An even number reinforces, an odd number brakes.
+    params:
+      cards:
+        - text: A inhibits B, B inhibits A
+          right: true
+        - text: A inhibits B, B inhibits C, C inhibits A
+          right: false
+          why: That is the repressilator (2000). It blinks instead of flipping.
+        - text: A activates B, B inhibits A
+          right: false
+        - text: A activates B, B activates A
+          right: true
+      left: Braking
+      right: Reinforcing
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: "**Theorem** (conjectured by Thomas in 1981, later proved): several balance points need a reinforcing loop. Does the converse hold too?"
+    params:
+      options:
+        - label: No, the loop alone is not enough.
+          correct: true
+        - label: Yes, every such loop flips.
+          feedback: Think of the gene without an S-curve. How many stable states did it have?
+        - label: Yes, but only in bacteria.
+          feedback: The theorem is mathematics. It does not care about the organism.
+    hints:
+      - You already know a counterexample.
+    explanation: Reinforcement is necessary but not sufficient. It also takes the right shape and strength.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: numeric
+    prompt: Cells count molecules, and chance makes the number vary by about $\sqrt{N}$. What percentage is that for 100 molecules?
+    visual:
+      widget: figure
+      params:
+        scene: dots
+        rows: 10
+        cols: 10
+        shape: dot
+        caption: 100 molecules
+    params:
+      unit: "%"
+    answer:
+      value: 10
+    hints:
+      - The square root of 100 is 10.
+    explanation: With only 4 molecules it would be 50%. Such noise can flip a switch all by itself.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: how can two cells with the same DNA in the same environment be different?"
+    params:
+      keywords:
+        - - switch
+          - bistable
+          - two states
+          - on or off
+          - flip
+          - stable
+        - - before
+          - history
+          - past
+          - memory
+          - remember
+          - chance
+          - noise
+          - reinforc
+          - holds itself
+          - start
+      sample: Their switch has two stable states. Which one holds depends on their history or on chance.
+    difficulty: 3
+
+srs:
+  cards_from: ["c5", "c6", "c8", "d4"]

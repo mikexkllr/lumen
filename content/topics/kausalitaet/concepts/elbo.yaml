@@ -1,0 +1,415 @@
+id: stats.causal.elbo
+type: concept
+title: "Der Schneider und die Kurve"
+summary: "Variationsinferenz: eine unmögliche Verteilung durch eine einfache ersetzen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Passt nicht ganz, passt gut
+    body: |-
+      Ein Schneider hat nur **ein** Schnittmuster: die Glocke. Er darf sie verschieben und dehnen.
+  
+      Der Kunde hat eine krumme Figur. Perfekt sitzt der Anzug nie, aber **möglichst gut**. Genau so rechnet moderne KI mit Ungewissheit.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        fns:
+          - expr: 8*exp(-(x-3)**2/2.5)+3*exp(-(x-5.5)**2/4)
+            label: Kunde
+          - expr: 8*exp(-(x-3.6)**2/5)
+            label: Anzug
+            dashed: true
+            tone: accent
+
+  - kind: problem
+    id: c1
+    widget: curve
+    prompt: "Schneidere selbst: Leg die Glocke möglichst gut an die schiefen Punkte."
+    params:
+      expr: a*exp(-(x - m)^2/(2*s^2))
+      params:
+        - id: a
+          min: 2
+          max: 10
+          step: 0.5
+          initial: 4
+        - id: m
+          min: 0
+          max: 8
+          step: 0.5
+          initial: 6
+        - id: s
+          min: 0.5
+          max: 3
+          step: 0.25
+          initial: 0.5
+      x:
+        - 0
+        - 8
+      y:
+        - 0
+        - 10
+      stars:
+        - x: 1
+          y: 1.5
+        - x: 2
+          y: 4.5
+        - x: 3
+          y: 7.8
+        - x: 4
+          y: 7.4
+        - x: 5
+          y: 5.2
+        - x: 7
+          y: 1
+      tolerance: 0.7
+    hints:
+      - Such zuerst die Mitte m, dann die Höhe a.
+      - Die höchsten Punkte liegen zwischen 3 und 4.
+    explanation: Aus »Verteilung ausrechnen« wird »drei Regler einstellen«. Das heißt **Variationsinferenz**.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Warum ist das Original so schwer? Zwei Ursachen erklären die Daten mit 0,3 und 0,1. Teile 0,3 durch die **Summe**.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 3
+                text: 0,3
+              - size: 1
+                text: 0,1
+                tone: muted
+    answer:
+      value: 0.75
+    hints:
+      - "0,3 : 0,4"
+    explanation: 0,75. Bei zwei Ursachen ist die Summe leicht. Bei tausend Schaltern hätte sie 2¹⁰⁰⁰ Summanden. Diese Summe heißt **Evidenz** p(x).
+
+  - kind: problem
+    id: c3
+    widget: choice
+    prompt: MCMC wandert herum und sammelt Stichproben. Was macht der Schneider stattdessen?
+    params:
+      options:
+        - label: Er löst eine Optimierungsaufgabe.
+          correct: true
+        - label: Er wandert nur schneller.
+          feedback: Er zieht gar nicht am Original. Was dreht er?
+        - label: Er rechnet die Evidenz exakt aus.
+          feedback: Genau die will er vermeiden.
+    hints:
+      - Er stellt Regler, bis es am besten passt.
+    explanation: Optimieren ist viel schneller, dafür bleibt ein Rest an **Fehler**. MCMC ist langsam, aber auf Dauer exakt.
+
+  - kind: problem
+    id: c4
+    widget: hunt
+    prompt: Wie misst man »passt schlecht«? Mit der **KL-Divergenz**. Das Ziel ist 75 % zu 25 %. x ist dein Anteil. Finde das Tal!
+    params:
+      mode: valley
+      min: 0.05
+      max: 0.95
+      tries: 6
+      tolerance: 0.05
+      expr: x*ln(x/0.75) + (1 - x)*ln((1 - x)/0.25)
+    hints:
+      - Bei der perfekten Passung ist der Abstand 0.
+      - Welcher Anteil wäre genau richtig?
+    explanation: Das Tal liegt bei 0,75 und hat die Tiefe 0. KL ist **nie negativ** und nur bei perfekter Passung null.
+
+  - kind: explain
+    id: c5
+    body: |-
+      Das Problem: Um KL zu messen, bräuchte man das Original. Das kennen wir nicht.
+  
+      Der Trick: Die unbekannte Evidenz ist eine **feste** Länge. Sie zerfällt in einen berechenbaren Teil, die **ELBO**, und den Rest KL.
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - total: log p(x)
+            parts:
+              - size: 7
+                text: ELBO
+              - size: 3
+                text: KL
+                tone: muted
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Es gilt log p(x) = ELBO + KL. Sei log p(x) = −3 und KL = 0,5. Wie groß ist die ELBO?
+    answer:
+      value: -3.5
+    hints:
+      - Zieh 0,5 von −3 ab.
+    explanation: "−3 − 0,5 = −3,5. Die ELBO liegt nie **über** der Evidenz. Daher der Name: evidence lower bound, untere Schranke."
+
+  - kind: problem
+    id: c7
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Die Evidenz ist [[fest]]. Wird die ELBO größer, muss die KL-Divergenz [[kleiner]] werden. Also genügt es, die ELBO zu [[maximieren]].
+      distractors:
+        - größer
+        - minimieren
+        - unbekannt
+    explanation: So passt man sich an ein Original an, das man **nie gesehen** hat.
+
+  - kind: problem
+    id: c8
+    widget: order
+    prompt: So arbeitet die Schneiderei.
+    params:
+      items:
+        - label: Wähl eine einfache Familie, etwa Glocken.
+        - label: Starte mit irgendeiner Glocke.
+        - label: Berechne die Steigung der ELBO.
+        - label: Dreh die Regler ein Stück bergauf.
+        - label: Stopp, wenn die ELBO kaum noch wächst.
+    hints:
+      - Vor dem Drehen musst du wissen, wohin.
+    explanation: Das ist **Gradientenaufstieg**, dasselbe Prinzip wie beim Training neuronaler Netze.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Das Original hat zwei Gipfel, der Schneider nur **eine** Glocke. Was liefert das Minimieren von KL(q ‖ p) meist?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        fns:
+          - expr: 7*exp(-(x-2.5)**2/0.8)+7*exp(-(x-7.5)**2/0.8)
+    params:
+      options:
+        - label: Die Glocke sitzt auf einem der zwei Gipfel.
+          correct: true
+        - label: Eine breite Glocke über beiden
+          feedback: Sie läge auch im leeren Tal. Dort straft KL(q ‖ p) besonders hart.
+        - label: Eine schmale Glocke im Tal
+          feedback: Wie wahrscheinlich ist das Original dort?
+    hints:
+      - Wo q groß ist, darf p nicht fast null sein.
+    explanation: Man nennt das **mode seeking**. Der zweite Gipfel fehlt, und nichts in der ELBO warnt dich davor.
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Mit genug Zeit wird sie immer exakt.
+          right: false
+          why: Nur wenn das Original in der Familie liegt.
+        - text: KL(q ‖ p) und KL(p ‖ q) sind gleich.
+          right: false
+          why: KL ist kein echter Abstand. Die Richtung zählt.
+        - text: Variationsinferenz ersetzt Integrieren durch Optimieren.
+          right: true
+        - text: Die ELBO kann man berechnen, ohne p(x) zu kennen.
+          right: true
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: Leite die Zerlegung her.
+    params:
+      items:
+        - label: $\log p(x)=E_q[\log p(x)]$
+        - label: $=E_q\left[\log\frac{p(x,z)}{p(z\mid x)}\right]$
+        - label: $=E_q\left[\log\frac{p(x,z)}{q(z)}+\log\frac{q(z)}{p(z\mid x)}\right]$
+        - label: $=\text{ELBO}+\text{KL}(q\,\Vert\,p(z\mid x))$
+        - label: $\ge\text{ELBO}$
+    hints:
+      - log p(x) hängt nicht von z ab. Darum darf man das Mittel E_q davorsetzen.
+      - Dann wird q(z) oben und unten eingefügt.
+    explanation: Der letzte Schritt nutzt nur KL ≥ 0. Das folgt aus der **Jensen-Ungleichung**.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Rechne nach: p(x,z) ist 0,3 und 0,1, dein q ist ½ und ½. ELBO = ½ · ln(0,6) + ½ · ln(0,2). Nimm ln 0,6 ≈ −0,51 und ln 0,2 ≈ −1,61."
+    answer:
+      value: -1.06
+      tolerance: 0.006
+    hints:
+      - Addiere die beiden Logarithmen und halbiere.
+    explanation: −1,06. Die Evidenz ist ln 0,4 ≈ −0,92. Die Lücke von 0,14 ist genau KL(q ‖ p).
+    difficulty: 2
+
+  - kind: explain
+    id: d3
+    depth: 2
+    body: |-
+      Bei vielen Größen schneidert man meist jede **einzeln**: q(z) = q₁(z₁) · q₂(z₂) · …
+  
+      Das heißt **Mean-Field**. Es ist schnell, aber blind für Zusammenhänge zwischen den Größen.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 10
+        numbers: false
+        points:
+          - x: 1
+            y: 1.4
+          - x: 1.8
+            y: 1.6
+          - x: 2.4
+            y: 3
+          - x: 3.1
+            y: 2.8
+          - x: 3.7
+            y: 4.2
+          - x: 4.3
+            y: 4
+          - x: 4.8
+            y: 5.3
+          - x: 5.3
+            y: 4.8
+          - x: 5.9
+            y: 6.3
+          - x: 6.5
+            y: 6.1
+          - x: 7.1
+            y: 7.5
+          - x: 7.8
+            y: 7.3
+          - x: 8.5
+            y: 8.8
+        circles:
+          - x: 5
+            y: 5
+            r: 1.5
+            label: q
+            tone: accent
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Zwei Größen mit Varianz 1 und Korrelation ρ = 0,8. Mean-Field liefert für jede die Varianz 1 − ρ². Wie groß ist sie?
+    answer:
+      value: 0.36
+      tolerance: 0.001
+    hints:
+      - 0,8 · 0,8 = 0,64
+    explanation: 0,36 statt 1. Mean-Field tut so, als wüsste es **viel mehr**, als es weiß. Diese Selbstüberschätzung ist seine größte Schwäche.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Wie zieht man an einem Regler, hinter dem der Zufall steckt? Man schreibt z = μ + σ · [[ε]]. Der Zufall steckt jetzt im [[festen]] Rauschen. Also kann man nach μ und σ [[ableiten]].
+      distractors:
+        - x
+        - würfeln
+        - unbekannten
+    explanation: Dieser **Reparametrisierungstrick** von 2013 machte Variational Autoencoder möglich, die Bilder erzeugen.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Im Autoencoder kostet jede Glocke N(μ, σ²) gegenüber N(0, 1) den Betrag ½ (μ² + σ² − 1 − ln σ²). Wie viel bei μ = 1 und σ = 1?
+    answer:
+      value: 0.5
+    hints:
+      - ln 1 = 0
+      - ½ · (1 + 1 − 1 − 0)
+    explanation: 0,5. Dieser Term hält die Glocken nah an der Mitte. Der andere Teil der ELBO belohnt gute Rekonstruktion.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: Worauf ist Verlass, und wo wird **geforscht**?
+    params:
+      buckets:
+        - id: b1
+          label: Bewiesen
+        - id: b2
+          label: Offen
+      items:
+        - label: ELBO ≤ log p(x)
+          bucket: b1
+        - label: Wie groß der Fehler gerade ist
+          bucket: b2
+        - label: KL ≥ 0
+          bucket: b1
+        - label: Warnung bei fehlenden Gipfeln
+          bucket: b2
+    hints:
+      - Die ELBO verrät ihren Abstand zur Evidenz **nicht**.
+    explanation: Ein Test von 2018 prüft mit Gewichten, ob q zu schmal ist (Pareto-k̂ über 0,7 warnt). Ein vollständiges Sicherheitsnetz fehlt bis heute.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Wie kann man sich an eine Verteilung anpassen, die man gar nicht ausrechnen kann?"
+    params:
+      keywords:
+        - - einfache
+          - glocke
+          - familie
+          - schnittmuster
+          - schneider
+        - - elbo
+          - untere schranke
+          - schranke
+          - berechenbar
+        - - maxim
+          - optimier
+          - größer
+          - bergauf
+          - kl
+          - kleiner
+          - fest
+      sample: Man nimmt eine einfache Familie, etwa Glocken, und maximiert die ELBO. Die kann man berechnen. Weil die Evidenz fest ist, wird dabei die KL-Divergenz kleiner.
+    difficulty: 3
+
+srs:
+  cards_from: ["c6", "c7", "d2"]

@@ -1,0 +1,174 @@
+id: ai.llm.forge
+type: concept
+title: "Token-Schmiede"
+summary: "Schmiede Buchstaben zu Tokens, so wie ein Sprachmodell liest."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 8
+steps:
+  - kind: explain
+    id: c1
+    title: Token-Schmiede
+    body: |-
+      Ein Sprachmodell liest keine Buchstaben. Es liest Stücke: **Tokens**. Regeln kleben dafür Nachbarn zusammen.
+  
+      Wende Regeln an, bis dein Ziel dasteht. Vorsicht: Die Reihenfolge zählt!
+
+  - kind: problem
+    id: c2
+    widget: rewrite
+    prompt: Schmiede aus vier Buchstaben ein einziges Token.
+    params:
+      start: w a r m
+      target: warm
+      maxMoves: 5
+      rules:
+        - from: a r
+          to: ar
+        - from: w ar
+          to: war
+        - from: war m
+          to: warm
+    hints:
+      - Welche Regel passt schon zu den Buchstaben?
+      - Erst »a r«, dann baust du nach außen an.
+    explanation: Jede Regel macht aus zwei Nachbarn ein Stück. Am Ende sieht das Modell nur noch ein einziges Zeichen.
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: Eine Regel ist eine Falle. Schmiede zwei Tokens.
+    params:
+      start: b e s t e r
+      target: best er
+      maxMoves: 6
+      rules:
+        - from: s t
+          to: st
+        - from: e st
+          to: est
+        - from: b est
+          to: best
+        - from: t e
+          to: te
+        - from: e r
+          to: er
+    hints:
+      - Das Ziel braucht »er« am Ende. Wer darf das »e« also nicht wegschnappen?
+      - Fang mit »s t« an und lass »t e« liegen.
+    explanation: »er« steckt in sehr vielen Wörtern. Darum lohnt sich dafür ein eigenes Token.
+
+  - kind: problem
+    id: c4
+    widget: stream
+    prompt: Häufige Stücke bekommen ein eigenes Token. Lohnt es sich hier?
+    params:
+      lanes:
+        - Lohnt sich
+        - Zu selten
+      misses: 2
+      seconds: 6
+      cards:
+        - text: ung
+          lane: 0
+        - text: qzx
+          lane: 1
+        - text: und
+          lane: 0
+        - text: ver
+          lane: 0
+        - text: jpw
+          lane: 1
+        - text: lich
+          lane: 0
+        - text: vkq
+          lane: 1
+        - text: die
+          lane: 0
+        - text: xfj
+          lane: 1
+        - text: sch
+          lane: 0
+    hints:
+      - Denk an ein paar Wörter. Kommt das Stück darin vor?
+      - Was du kaum aussprechen kannst, ist meist selten.
+    explanation: Ein Zerleger zählt beim Lernen, welche Nachbarn am häufigsten zusammenstehen. Die verklebt er zuerst.
+
+  - kind: problem
+    id: c5
+    widget: rewrite
+    prompt: Ein anderes Modell hat andere Regeln. Schmiede sein Ziel.
+    params:
+      start: b a n a n e
+      target: ba na ne
+      maxMoves: 5
+      rules:
+        - from: b a
+          to: ba
+        - from: a n
+          to: an
+        - from: n a
+          to: na
+        - from: n e
+          to: ne
+    hints:
+      - Im Ziel beginnt jedes Stück mit einem b oder einem n.
+      - Die Regel »a n« würde die Silben zerreißen.
+    explanation: Gleiches Wort, andere Regeln, andere Tokens. Darum zählen zwei Modelle denselben Text verschieden lang.
+
+  - kind: problem
+    id: c6
+    widget: rewrite
+    prompt: Verdichte acht Buchstaben zu zwei Tokens.
+    params:
+      start: m a m a p a p a
+      target: mama papa
+      maxMoves: 8
+      rules:
+        - from: m a
+          to: ma
+        - from: a m
+          to: am
+        - from: p a
+          to: pa
+        - from: a p
+          to: ap
+        - from: ma ma
+          to: mama
+        - from: pa pa
+          to: papa
+    hints:
+      - Mach erst alle kleinen Stücke fertig.
+      - Du brauchst zweimal »ma« und zweimal »pa«.
+    explanation: Aus kleinen Stücken werden größere. So passt ein langer Text in wenige Tokens.
+
+  - kind: problem
+    id: c7
+    widget: rewrite
+    prompt: "Meisterstück: Zerlege den Zungenbrecher in das Ziel."
+    params:
+      start: r h a b a r b e r b a r
+      target: rha bar ber bar
+      maxMoves: 11
+      rules:
+        - from: r h
+          to: rh
+        - from: rh a
+          to: rha
+        - from: a r
+          to: ar
+        - from: b a
+          to: ba
+        - from: ba r
+          to: bar
+        - from: b e
+          to: be
+        - from: be r
+          to: ber
+    hints:
+      - Such im Ziel das Stück »bar«. Aus welchen zwei Teilen entsteht es?
+      - Lass »a r« liegen, sonst fehlt dir »ba«.
+    explanation: »bar« kommt zweimal vor, braucht im Wortschatz aber nur einen Platz. Auch nie gesehene Wörter lassen sich so lesen.

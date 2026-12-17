@@ -1,0 +1,330 @@
+id: chem.equilibrium.rooms
+type: concept
+title: "Zwei Räume"
+summary: "Mit Lux selbst entdecken, wie ein Gleichgewicht auf Störungen reagiert."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung zum Gleichgewicht wagen
+    say: |-
+      90 Leute sind in Raum A, Raum B ist leer. Jede Minute geht jeder Zehnte aus A hinüber. Aus B kommt jeder Fünfte zurück.
+  
+      Was passiert mit der Zeit?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: Raum A
+            sub: "90"
+            x: 15
+            y: 50
+          - id: b
+            label: Raum B
+            sub: "0"
+            x: 85
+            y: 50
+        edges:
+          - from: a
+            to: b
+            label: 1 von 10
+          - from: b
+            to: a
+            label: 1 von 5
+        directed: true
+      interactive: true
+    choices:
+      - label: Am Ende sind alle in B.
+        reply: Aber je voller B wird, desto mehr kommen zurück. Ob das aufgeht?
+      - label: Es pendelt sich irgendwo ein.
+        reply: Guter Riecher. Nur wo? Das rechnen wir aus.
+
+  - kind: talk
+    id: c2
+    goal: Gleichstand bei laufender Bewegung erkennen
+    say: |-
+      Nach einer Weile sind 60 in A und 30 in B. Aus A gehen dann 6 pro Minute.
+  
+      Wie viele kommen aus B zurück?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: a
+            label: Raum A
+            sub: "60"
+            x: 15
+            y: 50
+          - id: b
+            label: Raum B
+            sub: "30"
+            x: 85
+            y: 50
+        edges:
+          - from: a
+            to: b
+            label: 6 gehen
+          - from: b
+            to: a
+            label: "? kommen"
+        directed: true
+      interactive: true
+    task:
+      widget: numeric
+      prompt: "Jeder Fünfte von 30: Wie viele sind das?"
+      answer:
+        value: 6
+      explanation: "30 : 5 = 6. Gleich viele gehen und kommen."
+      hints:
+        - Teile 30 durch 5.
+    nudges:
+      - Teile 30 durch 5.
+    done: Sechs hin, sechs zurück. Auf der Anzeige steht immer 60 zu 30. Und doch laufen jede Minute zwölf Leute durch die Tür!
+
+  - kind: talk
+    id: c3
+    goal: Das neue Gleichgewicht selbst finden
+    say: |-
+      Jetzt störe ich: 30 neue Leute kommen in Raum A. Insgesamt sind es 120.
+  
+      Verteile sie so, dass wieder gleich viele gehen wie kommen.
+    watch:
+      - when: values[0] + values[1] > 120
+        say: Das sind zu viele Leute. Es bleiben 120.
+      - when: values[0] == values[1]
+        say: Gleich volle Räume? Aus B geht aber jeder Fünfte, aus A nur jeder Zehnte.
+    task:
+      widget: chart
+      prompt: Stell beide Räume ein. Zusammen müssen es 120 sein.
+      params:
+        labels:
+          - A
+          - B
+        values:
+          - 90
+          - 30
+        editable:
+          - 0
+          - 1
+        min: 0
+        max: 120
+        step: 10
+      answer:
+        values:
+          - 80
+          - 40
+      explanation: "Aus A gehen 80 : 10 = 8, aus B kommen 40 : 5 = 8."
+      hints:
+        - A muss immer doppelt so voll sein wie B.
+        - Teile 120 in drei gleiche Teile.
+    nudges:
+      - A muss immer doppelt so voll sein wie B.
+      - Teile 120 in drei gleiche Teile.
+    done: 80 und 40. Von den 30 Neuen sind 20 in A geblieben und 10 nach B gewandert.
+
+  - kind: talk
+    id: c4
+    goal: "Le Chatelier selbst formulieren: ausweichen, aber nur teilweise"
+    say: |-
+      Ich habe A voller gemacht. Vorher 60, kurz danach 90, am Ende 80.
+  
+      Was hat das Gleichgewicht getan? Und hat es meine Störung ganz aufgehoben?
+    board:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: A vorher
+            value: 60
+          - label: A gestört
+            value: 90
+            tone: bad
+          - label: A am Ende
+            value: 80
+      interactive: true
+    ask:
+      keywords:
+        - - nach B
+          - rüber
+          - verschoben
+          - verschieb
+          - gewandert
+          - ausgewichen
+          - ausweich
+          - dagegen
+          - entgegen
+          - weniger
+          - gesunken
+          - abgebaut
+          - ausgeglichen
+        - - teil
+          - nicht ganz
+          - nicht vollständig
+          - nur 10
+          - nicht alle
+          - immer noch
+          - voller als
+          - mehr als
+      min: 2
+      sample: Leute sind nach B gewandert. Das hat die Störung aber nur teilweise aufgehoben.
+    nudges:
+      - In welche Richtung sind Leute gewandert?
+      - Vergleiche 60 am Anfang mit 80 am Ende.
+    done: "Du hast gerade das **Prinzip von Le Chatelier** gefunden: Ein Gleichgewicht weicht einer Störung aus. Aber es hebt sie nie ganz auf."
+
+  - kind: talk
+    id: c5
+    goal: Druck verschiebt zu weniger Gasteilchen
+    say: |-
+      Jetzt echte Chemie. Aus vier Gasteilchen werden zwei: N₂ + 3 H₂ ⇌ 2 NH₃.
+  
+      Ich drücke den Behälter zusammen. Wohin weicht es aus?
+    board:
+      widget: figure
+      params:
+        scene: beaker
+        vessels:
+          - level: 0.9
+            label: N₂ + 3 H₂
+            particles:
+              - n: 4
+                tone: a
+              - n: 12
+                tone: e
+          - level: 0.9
+            label: 2 NH₃
+            particles:
+              - n: 8
+                tone: c
+      interactive: true
+    choices:
+      - label: Nach rechts, zum Ammoniak.
+        correct: true
+        reply: Ja, dort sind weniger Teilchen, das senkt den Druck. Darum presst die Industrie das Gas auf über 150 bar.
+      - label: Nach links, zu N₂ und H₂.
+        reply: Zähl die Teilchen in beiden Gefäßen. Welche Seite macht weniger Druck?
+    nudges:
+      - Weniger Teilchen machen weniger Druck.
+
+  - kind: talk
+    id: c6
+    goal: Die Grenze des Merksatzes erkennen
+    say: |-
+      Vorsicht, Falle! Ich pumpe **Argon** dazu. Das Volumen bleibt gleich, der Druck steigt. Argon reagiert mit nichts.
+  
+      Was tut das Gleichgewicht?
+    board:
+      widget: figure
+      params:
+        scene: beaker
+        vessels:
+          - level: 0.9
+            label: vorher
+            particles:
+              - n: 12
+                tone: a
+              - n: 5
+                tone: c
+          - level: 0.9
+            label: mit Argon
+            particles:
+              - n: 12
+                tone: a
+              - n: 5
+                tone: c
+              - n: 13
+                tone: muted
+      interactive: true
+    choices:
+      - label: Es weicht wieder nach rechts aus.
+        reply: Fast alle tappen hier hinein. Treffen sich N₂ und H₂ jetzt öfter als vorher?
+      - label: Gar nichts.
+        correct: true
+        reply: Stark. Die Konzentrationen der Partner sind unverändert. Der Merksatz führt hier in die Irre.
+    nudges:
+      - Gleiches Volumen, gleich viel N₂, H₂ und NH₃. Was hat sich für sie geändert?
+
+  - kind: talk
+    id: c7
+    goal: Q mit K vergleichen statt raten
+    say: |-
+      Sicher ist nur das Rechnen. **K** ist der Wert im Gleichgewicht, **Q** der Wert jetzt.
+  
+      Bei uns ist Q = B : A und K = 0,5. Wohin läuft es?
+    task:
+      widget: stream
+      prompt: Wohin wandern die Leute?
+      params:
+        lanes:
+          - Nach A
+          - Nach B
+        misses: 1
+        seconds: 12
+        cards:
+          - text: A 60, B 10
+            lane: 1
+            why: Q = 1/6, also kleiner als 0,5.
+          - text: A 40, B 50
+            lane: 0
+            why: Q ist größer als 1.
+          - text: A 100, B 20
+            lane: 1
+            why: Q = 0,2.
+          - text: A 20, B 20
+            lane: 0
+            why: Q = 1, B ist zu voll.
+          - text: A 30, B 60
+            lane: 0
+          - text: A 80, B 30
+            lane: 1
+            why: Q = 0,375, also kleiner als 0,5.
+      explanation: Ist Q kleiner als K, entsteht mehr B. Ist Q größer als K, entsteht mehr A.
+      hints:
+        - Im Gleichgewicht ist B genau halb so voll wie A.
+        - Ist B zu leer, laufen Leute nach B.
+    nudges:
+      - Im Gleichgewicht ist B genau halb so voll wie A.
+      - Ist B zu leer, laufen Leute nach B.
+    done: "Genau so denken Profis: Q mit K vergleichen. Kein Merksatz, keine Falle."
+
+  - kind: talk
+    id: c8
+    goal: Das dynamische Gleichgewicht in eigenen Worten
+    say: |-
+      Man nennt das ein **dynamisches** Gleichgewicht.
+  
+      Erklär mir zum Schluss: Warum steht es nie still, obwohl sich die Zahlen nicht ändern?
+    ask:
+      keywords:
+        - - beide
+          - hin und zurück
+          - hin und her
+          - Rückreaktion
+          - kommen
+          - gehen
+          - weiter
+          - ständig
+          - immer
+        - - gleich schnell
+          - gleich viel
+          - genauso viel
+          - gleichen Tempo
+          - ebenso viele
+          - gleich oft
+          - heben sich auf
+      min: 2
+      sample: Es laufen ständig beide Richtungen, aber gleich schnell. Darum bleiben die Zahlen gleich.
+    nudges:
+      - "Denk an die Tür: Laufen dort noch Leute?"
+      - Wie viele gehen, wie viele kommen?
+    done: Und genau darum kann es auf jede Störung antworten. Ein Gleichgewicht, das stillsteht, könnte nicht ausweichen.

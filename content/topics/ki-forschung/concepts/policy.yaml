@@ -1,0 +1,436 @@
+id: ai.research.policy
+type: concept
+title: "Aus Belohnung lernen"
+summary: "Policy Gradient, Vorteil und der Weg von Vergleichen zum höflichen Chatbot."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 14
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Was belohnt wird, kommt wieder
+    body: "Ein Hund probiert Tricks. Gibt es ein Leckerli, macht er den Trick öfter. Zieh den Regler nach links: So wird aus Zufall eine Gewohnheit."
+    visual:
+      widget: distribution
+      interactive: true
+      params:
+        mode: tokens
+        context: Der Hund macht
+        items:
+          - label: Sitz
+            logit: 3
+          - label: Pfote
+            logit: 2
+          - label: Rolle
+            logit: 1
+          - label: Bellen
+            logit: 0
+        temperature:
+          min: 0.5
+          max: 8
+          step: 0.5
+          initial: 8
+        sample:
+          - 1
+          - 10
+      alt: Vier Tricks mit verstellbaren Wahrscheinlichkeiten
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: Der Hund macht in 30 % der Fälle Sitz (10 Punkte), sonst bellt er (2 Punkte). Wie viele Punkte bringt das im **Schnitt**?
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Sitz
+            value: 30
+          - label: Bellen
+            value: 70
+        unit: "%"
+        max: 100
+    answer:
+      value: 4.4
+      tolerance: 0.005
+    hints:
+      - 0,3 · 10 und 0,7 · 2.
+    explanation: 3 + 1,4 = 4,4. Diese Zahl soll das Lernen nach oben treiben.
+
+  - kind: explain
+    id: c2
+    title: An den Würfeln drehen
+    body: "Die Regel, nach der ein Agent würfelt, heißt **Policy**. Wir drehen an ihren Gewichten θ: Gute Züge werden wahrscheinlicher, schlechte seltener."
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        directed: true
+        nodes:
+          - id: p
+            label: Policy
+            icon: 🎲
+          - id: a
+            label: Aktion
+            icon: 🐾
+          - id: r
+            label: Belohnung
+            icon: 🦴
+          - id: u
+            label: Gewichte θ
+            icon: 🔧
+
+  - kind: problem
+    id: c3
+    widget: rewrite
+    prompt: "Ein Problem: Man kann die Würfel nicht einfach ableiten. Forme so um, dass am Ende nur ein **Mittelwert E** dasteht."
+    params:
+      start: ∇ Σ p R
+      target: E ∇logp R
+      maxMoves: 6
+      show:
+        ∇logp: ∇ log p
+      rules:
+        - name: Ableitung in die Summe ziehen
+          from: ∇ Σ
+          to: Σ ∇
+        - name: Log-Trick
+          from: ∇ p
+          to: p ∇logp
+        - name: Mit p gewichten heißt mitteln
+          from: Σ p
+          to: E
+    hints:
+      - Zieh nicht zu früh den Mittelwert! Sonst steckt das ∇ fest.
+      - Erst muss das ∇ neben dem p stehen.
+    explanation: "Ein Mittelwert lässt sich durch Probieren schätzen. So lernt man, ohne die Welt zu kennen: $\\nabla J = E[\\nabla \\log p \\cdot R]$."
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: "Ein Lernschritt: neues θ = θ + 0,1 · Belohnung · Steigung. Sei θ = 1, die Belohnung 4 und die Steigung 0,5. Wie groß ist das neue θ?"
+    answer:
+      value: 1.2
+      tolerance: 0.0005
+    hints:
+      - 0,1 · 4 · 0,5 = 0,2.
+    explanation: 1 + 0,2 = 1,2. Dieses Verfahren heißt REINFORCE und stammt von 1992.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: "Jeder Trick bringt Punkte: Sitz 12, Pfote 10, Bellen 8. Was geht schief, wenn man mit den rohen Punkten lernt?"
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Sitz
+            value: 12
+          - label: Pfote
+            value: 10
+          - label: Bellen
+            value: 8
+    params:
+      options:
+        - label: Auch Bellen wird verstärkt
+          correct: true
+        - label: Sitz wird bestraft
+          feedback: 12 ist positiv. Positive Zahlen verstärken.
+        - label: Nichts, so ist es ideal
+          feedback: Schau auf das Vorzeichen bei »Bellen«.
+    hints:
+      - Jede positive Zahl macht den Zug wahrscheinlicher.
+    explanation: "Alle drei Zahlen sind positiv. Es fehlt ein Vergleich: Was wäre **normal** gewesen?"
+
+  - kind: problem
+    id: c6
+    widget: buckets
+    prompt: Der Schnitt ist 10. Was wird verstärkt, wenn man ihn abzieht?
+    params:
+      buckets:
+        - id: b1
+          label: Wird häufiger
+        - id: b2
+          label: Wird seltener
+      items:
+        - label: "Sitz: 12"
+          bucket: b1
+        - label: "Bellen: 8"
+          bucket: b2
+        - label: "Männchen: 15"
+          bucket: b1
+        - label: "Schuh kauen: 1"
+          bucket: b2
+        - label: "Rolle: 11"
+          bucket: b1
+    hints:
+      - Zieh jedes Mal 10 ab und schau auf das Vorzeichen.
+    explanation: Punkte minus Schnitt heißt **Vorteil** (Advantage). Er sagt, ob ein Zug besser war als üblich.
+
+  - kind: problem
+    id: c7
+    widget: swipe
+    prompt: Was macht der Abzug mit dem Lernen?
+    params:
+      cards:
+        - text: Die Schätzung schwankt weniger
+          right: true
+          why: Die Zahlen sind kleiner und haben beide Vorzeichen.
+        - text: Der Schnitt darf von der Lage abhängen
+          right: true
+          why: Nur vom gewählten Zug darf er nicht abhängen.
+        - text: Im Schnitt lernt man etwas anderes
+          right: false
+          why: Der Mittelwert der Steigung bleibt genau gleich. Den Beweis führst du später.
+        - text: Man braucht dafür ein Modell der Welt
+          right: false
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Bei Chatbots gibt niemand Punkte. Menschen sagen nur, welche von zwei Antworten **besser** ist. Antwort A hat den Wert 5, B den Wert 3. Wie groß ist der Abstand?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -6
+          - 6
+        y:
+          - 0
+          - 1
+        xLabel: Abstand A − B
+        yLabel: A gewinnt
+        fns:
+          - expr: 1/(1 + exp(0 - x))
+    answer:
+      value: 2
+    hints:
+      - 5 − 3.
+    explanation: "Lies die Kurve bei 2 ab: Dann gewinnt A in etwa 88 % der Vergleiche. So macht das **Bradley-Terry-Modell** aus Vergleichen Punkte."
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: So entsteht aus einem Textmodell ein hilfreicher Chatbot. Ordne.
+    params:
+      items:
+        - label: Zwei Antworten erzeugen
+        - label: Menschen wählen die bessere
+        - label: Ein Belohnungsmodell lernt ihren Geschmack
+        - label: Die Policy sammelt dort viele Punkte
+    hints:
+      - Ohne Antworten gibt es nichts zu vergleichen.
+    explanation: "Das heißt **RLHF**. Der letzte Schritt ist heikel: Optimiert wird ein Modell des Geschmacks, nicht der Geschmack selbst."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: Zu große Schritte zerstören eine Policy. **PPO** deckelt darum. Vorteil 5, der Zug wäre jetzt 1,5-mal so wahrscheinlich. Erlaubt ist höchstens 1,2. Rechne 1,2 · 5.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2
+        y:
+          - 0
+          - 10
+        xLabel: Verhältnis
+        yLabel: Gewinn
+        fns:
+          - expr: 5*x
+            dashed: true
+            tone: muted
+          - expr: 5*min(x, 1.2)
+            tone: accent
+    answer:
+      value: 6
+      tolerance: 0.001
+    hints:
+      - Nimm den kleineren Faktor.
+    explanation: 6 statt 7,5. Über 1,2 hinaus bringt der Zug keinen Gewinn mehr, also hört das Modell auf zu ziehen.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: slider
+    prompt: Das Modell soll nicht zu weit vom Original wegrücken. Jeder Abstand x kostet b · x². Stell b so ein, dass der Gipfel genau auf dem Punkt liegt.
+    params:
+      expr: 3*x - b*x^2
+      sliders:
+        - id: b
+          label: Strenge b
+          min: 0.25
+          max: 2
+          step: 0.25
+          initial: 0.25
+      x:
+        - 0
+        - 6
+      y:
+        - 0
+        - 6
+      markers:
+        - x: 3
+          y: 4.5
+    answer:
+      values:
+        b: 0.5
+    hints:
+      - Mehr Strenge schiebt den Gipfel nach links.
+    explanation: Bei b = 0,5 ist der Gipfel bei x = 3. Strenge entscheidet also, wie weit sich das Modell traut. Gemessen wird der Abstand mit der **KL-Divergenz**.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "Mit dieser KL-Strafe kennt man die beste Policy: altes Gewicht mal $e^{r/\\beta}$. Zwei Antworten waren gleich wahrscheinlich. Die erste bekommt den Faktor 3, die zweite den Faktor 1. Wie viel Prozent hat die erste jetzt?"
+    visual:
+      widget: figure
+      params:
+        scene: bars
+        items:
+          - label: Antwort 1
+            value: 3
+          - label: Antwort 2
+            value: 1
+    params:
+      unit: "%"
+    answer:
+      value: 75
+    hints:
+      - 3 von insgesamt 4 Teilen.
+    explanation: "3 : 4 = 75 %. Keine Antwort verschwindet ganz. Bessere werden nur wahrscheinlicher."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Weil man diese Lösung kennt, kann man das Belohnungsmodell auch weglassen. Man lernt **direkt** aus den Vergleichen (DPO, 2023). Was spart das?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: v
+            label: Vergleiche
+            icon: ⚖️
+          - id: m
+            label: Belohnungsmodell
+            icon: 🦴
+            tone: muted
+          - id: p
+            label: Policy
+            icon: 🎲
+    params:
+      options:
+        - label: Die Menschen, die vergleichen
+          feedback: Ohne Vergleiche gibt es nichts zu lernen.
+        - label: Ein zweites Modell und das Ausprobieren
+          correct: true
+        - label: Das ursprüngliche Textmodell
+          feedback: Das bleibt der Ausgangspunkt.
+    hints:
+      - Welcher Kasten in der Mitte fällt weg?
+    explanation: DPO ist einfacher und stabiler. Ob es genauso gut wird wie RLHF, hängt von Daten und Aufgabe ab.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "Beweise: Ein abgezogener Schnitt b ändert die mittlere Steigung nicht."
+    params:
+      items:
+        - label: Der Zusatz ist $E[\nabla \log p(a) \cdot b]$
+        - label: "Als Summe: $\\sum_a p(a)\\,\\nabla \\log p(a)\\, b$"
+        - label: "Log-Trick rückwärts: $b \\sum_a \\nabla p(a)$"
+        - label: "Ableitung herausziehen: $b\\,\\nabla \\sum_a p(a)$"
+        - label: Die Summe ist immer 1, also ergibt sich $b \cdot \nabla 1 = 0$
+    hints:
+      - "Am Ende steht: Wahrscheinlichkeiten ergeben zusammen 1."
+    explanation: Wichtig ist, dass b nicht vom Zug a abhängt. Sonst dürfte man es nicht aus der Summe ziehen.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Im Policy-Gradient-Satz steht $\nabla J = E[\nabla \log \pi(a|s) \cdot Q(s,a)]$. Die Steigung der [[Zustandsverteilung]] taucht darin [[nicht]] auf. Nur deshalb genügt reines [[Ausprobieren]].
+      distractors:
+        - doppelt
+        - Rechnen
+    hints:
+      - Was müsste man sonst über die Welt wissen?
+    explanation: Sutton und andere bewiesen das um 2000. Exakt gilt es mit dem wahren Q. Geschätzte Werte bringen Fehler hinein.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was ist gesichert?
+    params:
+      cards:
+        - text: REINFORCE trifft im Mittel die richtige Steigung
+          right: true
+          why: Es schwankt aber stark.
+        - text: Menschen sind sich bei Vergleichen einig
+          right: false
+          why: Oft nicht. Das Modell lernt dann einen Durchschnittsgeschmack.
+        - text: "Viele Punkte heißt: Das Modell ist ehrlich"
+          right: false
+          why: "Es heißt nur: Die Antworten gefallen."
+        - text: Vergleiche legen Werte nur bis auf eine Verschiebung fest
+          right: true
+          why: Im Modell zählt allein der Abstand.
+      left: offen oder falsch
+      right: gesichert
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum man beim Lernen aus Belohnung den Durchschnitt abzieht.
+    params:
+      keywords:
+        - - besser
+          - Vergleich
+          - üblich
+          - normal
+          - Vorteil
+          - als sonst
+        - - schlecht
+          - seltener
+          - alle
+          - auch
+          - Vorzeichen
+          - negativ
+        - - schwank
+          - stabil
+          - ruhig
+          - Rauschen
+          - Varianz
+          - schneller
+      min: 1
+      sample: So sieht man, ob ein Zug besser war als üblich. Schlechte Züge werden dann seltener, und das Lernen schwankt weniger.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c7", "d3"]

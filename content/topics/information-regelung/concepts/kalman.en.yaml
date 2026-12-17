@@ -1,0 +1,519 @@
+id: ee.information.kalman
+type: concept
+title: "The Kalman filter and its limits"
+summary: "Predict, measure, correct: the optimal estimator and what it does not promise."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: The Kalman filter
+    body: "Phone, aeroplane, robot vacuum: the same little loop runs in all of them, often a hundred times a second. Turn over the three steps."
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: cycle
+        cards:
+          - icon: 🔮
+            front: Predict
+            back: Where should I be by now? The uncertainty grows.
+          - icon: 📡
+            front: Measure
+            back: What does the sensor say? It is noisy too.
+          - icon: 🎯
+            front: Correct
+            back: Move part of the way towards the measurement. The uncertainty drops.
+
+  - kind: problem
+    id: c1
+    widget: order
+    prompt: One cycle of the filter. Put the steps in order.
+    params:
+      items:
+        - label: Predict the new position from the old estimate
+        - label: Read the sensor
+        - label: Surprise = measurement minus prediction
+        - label: Shift the prediction by K · surprise
+    hints:
+      - You can predict without a sensor.
+      - "The surprise needs both: measurement and prediction."
+    explanation: "The surprise is called the **innovation**: it alone brings anything new."
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: The prediction was 10 m, the sensor reports 18 m. How large is the innovation?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 8
+        max: 20
+        step: 2
+        unit: m
+        marks:
+          - at: 10
+            label: prediction
+            tone: a
+          - at: 18
+            label: measurement
+            tone: b
+    params:
+      unit: m
+    answer:
+      value: 8
+    hints:
+      - Measurement minus prediction.
+      - 18 − 10.
+    explanation: A surprise of 8 metres. How much of it do you take on board?
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: "P is your uncertainty, R the noise of the sensor. The share is K = P ÷ (P + R). P = {{p}}, R = {{r}}: what is K?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: "{{p}}"
+                text: P
+                tone: a
+              - size: "{{r}}"
+                text: R
+                tone: b
+            total: P + R
+    answer:
+      value: "{{k}}"
+      tolerance: 0.001
+    hints:
+      - First add P and R.
+      - Then P divided by the sum.
+    explanation: P and R are variances, that is mean squared errors. K always lies between 0 and 1.
+    variants:
+      params:
+        k: choice[0.2,0.25,0.5,0.75,0.8]
+        s: choice[20,40]
+      derive:
+        p: k * s
+        r: s - k * s
+      defaults:
+        k: 0.25
+        s: 20
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Prediction 10 m, innovation 8 m, K = 0.25. Where is the new estimate?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 8
+        max: 20
+        step: 2
+        unit: m
+        marks:
+          - at: 10
+            label: prediction
+            tone: a
+          - at: 18
+            label: measurement
+            tone: b
+    params:
+      unit: m
+    answer:
+      value: 12
+    hints:
+      - A quarter of 8.
+      - 10 + 0.25 · 8.
+    explanation: The filter goes only a quarter of the way towards the measurement.
+
+  - kind: problem
+    id: c5
+    widget: slider
+    prompt: The curve shows K = p ÷ (p + R). Set p so that at R = 3 exactly K = 0.25 comes out.
+    params:
+      expr: p/(p+x)
+      x:
+        - 0
+        - 10
+      y:
+        - 0
+        - 1
+      sliders:
+        - id: p
+          label: own uncertainty p
+          min: 0.5
+          max: 6
+          step: 0.5
+          initial: 4
+      markers:
+        - x: 3
+          y: 0.25
+    answer:
+      values:
+        p: 1
+    hints:
+      - "K = ¼ means: p is a quarter of the sum."
+      - p ÷ (p + 3) = 1 ÷ 4.
+    explanation: Whoever is certain (small p) listens little to the sensor.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: After the correction the uncertainty is (1 − K) · P. Before, P = 4 and K = 0.25. How large is it now?
+    answer:
+      value: 3
+    hints:
+      - 1 − 0.25 = 0.75.
+      - 0.75 · 4.
+    explanation: Every measurement makes you more certain, even a poor one.
+
+  - kind: explain
+    id: c7
+    title: The zigzag of uncertainty
+    body: |-
+      The uncertainty P runs in a zigzag. Predicting adds Q, measuring shrinks it.
+  
+      After a while it settles down. Then K is fixed as well.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 5
+        y:
+          - 0
+          - 6
+        xLabel: cycle
+        yLabel: P
+        numbers: true
+        lines:
+          - from:
+              - 0
+              - 5
+            to:
+              - 0
+              - 1.43
+            tone: b
+          - from:
+              - 0
+              - 1.43
+            to:
+              - 1
+              - 2.43
+            tone: a
+          - from:
+              - 1
+              - 2.43
+            to:
+              - 1
+              - 1.1
+            tone: b
+          - from:
+              - 1
+              - 1.1
+            to:
+              - 2
+              - 2.1
+            tone: a
+          - from:
+              - 2
+              - 2.1
+            to:
+              - 2
+              - 1.02
+            tone: b
+          - from:
+              - 2
+              - 1.02
+            to:
+              - 3
+              - 2.02
+            tone: a
+          - from:
+              - 3
+              - 2.02
+            to:
+              - 3
+              - 1.01
+            tone: b
+          - from:
+              - 3
+              - 1.01
+            to:
+              - 4
+              - 2.01
+            tone: a
+          - from:
+              - 4
+              - 2.01
+            to:
+              - 4
+              - 1
+            tone: b
+          - from:
+              - 4
+              - 1
+            to:
+              - 5
+              - 2
+            tone: a
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: If the sensor is very noisy, K gets small.
+          right: true
+          why: R sits below the fraction bar.
+        - text: If your model is poor (large Q), the filter follows the measurements more.
+          right: true
+          why: P grows, so K grows.
+        - text: K depends on what the sensor is showing right now.
+          right: false
+          why: In the linear filter you can work out every K in advance.
+        - text: If the sensor fails, the filter keeps running all the same.
+          right: true
+          why: It only predicts, and P grows.
+    explanation: "Q and R are the two knobs: how much do you trust your model, how much the sensor?"
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Settled: after every correction P = 1. Then Q = 1 is added. The sensor has R = 2. What is K?"
+    answer:
+      value: 0.5
+    hints:
+      - Before the measurement P = 1 + 1.
+      - 2 ÷ (2 + 2).
+    explanation: "Check: (1 − 0.5) · 2 = 1. The circle closes and K stays at 0.5."
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: For minutes all the innovations have been above zero. What does that mean?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - -3
+          - 3
+        xLabel: time
+        yLabel: innovation
+        points:
+          - x: 0.7
+            y: 1.1
+          - x: 1.5
+            y: 1.9
+          - x: 2.4
+            y: 0.7
+          - x: 3.2
+            y: 1.4
+          - x: 4.1
+            y: 2.1
+          - x: 5
+            y: 1.2
+          - x: 5.8
+            y: 0.6
+          - x: 6.7
+            y: 1.7
+          - x: 7.5
+            y: 1.3
+          - x: 8.4
+            y: 2
+          - x: 9.3
+            y: 1
+    params:
+      options:
+        - label: The model is wrong or the sensor has a constant error.
+          correct: true
+          feedback: Exactly. Good innovations jump randomly around zero.
+        - label: The filter is working perfectly.
+          feedback: Then on average it should be too high as often as too low.
+        - label: The noise is strong right now.
+          feedback: Noise would have values on both sides.
+    hints:
+      - What would pure chance look like?
+      - A predictable surprise is none.
+    explanation: In the optimal filter the innovations are **white noise**. Any pattern in them is wasted information.
+
+  - kind: problem
+    id: c11
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: With several quantities P, Q and R become [[matrices]]. Then the filter also estimates quantities that no sensor [[measures]], such as speed.
+      distractors:
+        - waves
+        - sends
+    explanation: This works if the system is observable. Position and speed are linked in the model, so one gives away the other.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: match
+    prompt: Steering and seeing mirror each other. What goes with what?
+    params:
+      pairs:
+        - left: controllable
+          right: observable
+        - left: where the action enters (B)
+          right: what the sensor sees (C)
+        - left: cost of the action
+          right: noise of the sensor
+        - left: works backwards in time
+          right: works forwards in time
+      leftTitle: optimal control
+      rightTitle: optimal estimation
+    hints:
+      - Steering and seeing are counterparts.
+      - "Costly action: do little. Poor sensor: … little."
+    explanation: "This is Kalman’s **duality**: both solve the same Riccati equation, only with roles swapped and A transposed."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Why is the filter optimal? Put the proof for Gaussian noise in order.
+    params:
+      items:
+        - label: Prediction and measurement are jointly Gaussian.
+        - label: Then the state given the measurement is Gaussian too.
+        - label: Its mean is prediction plus K times innovation.
+        - label: This mean has the smallest mean squared error.
+        - label: "In the next cycle everything is Gaussian again: start over."
+    hints:
+      - The joint distribution comes first.
+      - The last step closes the loop.
+    explanation: "Linear systems keep bell curves in shape. That is why two numbers per cycle are enough: mean and variance."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: choice
+    prompt: The noise is **not** Gaussian, but uncorrelated and of known variance. What still holds?
+    params:
+      options:
+        - label: It is the best linear estimator.
+          correct: true
+          feedback: Right. Only a nonlinear one could still beat it.
+        - label: It is still the best of all.
+          feedback: That holds only for bell curves. With gross outliers there are better ones.
+        - label: It is worthless.
+          feedback: No, mean and variance are still correct.
+    hints:
+      - Its formula is linear in the measurements.
+    explanation: "Linear and Gaussian: the best there is. Only linear: the best among the linear ones."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: The separation principle. Fill in the gaps.
+    params:
+      text: Estimate the state with the [[Kalman filter]]. Then control as if the estimate were [[true]]. Together this is optimal.
+      distractors:
+        - low-pass
+        - random
+    explanation: "You may design controller and filter separately. This holds for linear systems, Gaussian noise and quadratic costs: **LQG** for short."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: LQR with the full state guarantees a margin of 60°. How much does LQG guarantee, that is filter plus controller?
+    params:
+      options:
+        - label: Nothing at all
+          correct: true
+          feedback: That is so. John Doyle showed it in 1978 with a small counterexample.
+        - label: Also 60°
+          feedback: People thought so for a long time. But the filter trusts its model blindly.
+        - label: 30°, that is half
+          feedback: There is no fixed lower bound at all.
+    hints:
+      - Optimal for the model does not mean robust against model errors.
+    explanation: Both parts are optimal, yet the whole can be almost unstable. Robust control (H∞) grew out of this.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: "Here both halves of the course meet: an unstable system multiplies every error by 8 per cycle. The controller gets its measurements through a channel. More than how many bits per cycle does it need?"
+    params:
+      unit: bits
+    answer:
+      value: 3
+    hints:
+      - Each bit halves the uncertainty.
+      - log₂ 8.
+    explanation: "This is the **data-rate theorem**: the bit rate must exceed the sum of log₂|λ| over all unstable eigenvalues λ."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What is known, what is open?
+    params:
+      cards:
+        - text: If two controllers see different things, nonlinear laws can beat the best linear ones.
+          right: true
+          why: Witsenhausen showed this in 1968 with just two steps.
+        - text: The exact optimum of Witsenhausen’s example is known.
+          right: false
+          why: Good approximations are known, but no proof of the optimum.
+        - text: The extended Kalman filter is provably optimal for nonlinear systems too.
+          right: false
+          why: It only fits tangents and can even run away.
+        - text: Particle filters can also track distributions with several peaks.
+          right: true
+          why: "The price: in many dimensions you need gigantic swarms."
+    explanation: Who knows what and when is the hardest question in control. Swarms, power grids and platoons of vehicles need answers.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: how does a Kalman filter decide how closely to listen to a measurement?"
+    params:
+      keywords:
+        - - uncertain
+          - own
+          - prediction
+          - model
+          - estimate
+          - compar
+        - - nois
+          - sensor
+          - measurement is
+          - measurement error
+          - precision
+          - imprecise
+      min: 2
+      sample: It compares its own uncertainty with the noise of the sensor. If it is unsure itself and the sensor is good, it listens closely.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c4", "c9"]

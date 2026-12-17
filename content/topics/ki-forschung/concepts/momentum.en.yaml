@@ -1,0 +1,124 @@
+id: ai.research.momentum
+type: concept
+title: "Momentum in the error valley"
+summary: "Steer an optimiser that cannot stop at once."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 7
+steps:
+  - kind: explain
+    id: c1
+    title: Momentum in the error valley
+    body: |-
+      Good optimisers have **momentum**: they keep rolling without a new push.
+  
+      Each move changes your speed by only 1 per direction. Momentum makes you fast, but you must brake in time.
+
+  - kind: problem
+    id: c2
+    widget: racer
+    prompt: A clear run. Build up momentum and reach the goal.
+    params:
+      map:
+        - ............
+        - S..........F
+        - ............
+      maxMoves: 9
+    hints:
+      - Push to the right on every move.
+      - Your speed stays, even if you do nothing.
+    explanation: When all pushes point the same way, the speed grows. That is how an optimiser gets across flat stretches.
+
+  - kind: problem
+    id: c3
+    widget: racer
+    prompt: Now you have to arrive **gently**, with a speed of 1 at most.
+    params:
+      map:
+        - "##############"
+        - S...........F#
+        - "##############"
+      maxMoves: 10
+      landing: 1
+    hints:
+      - Start braking halfway.
+      - At speed 3 you still roll 3 + 2 + 1 squares.
+    explanation: Too much momentum overshoots the valley. That is why the learning rate is lowered towards the end.
+
+  - kind: problem
+    id: c4
+    widget: curve
+    prompt: "Build the schedule for the learning rate: a is the start, b the duration."
+    params:
+      expr: a*(1 + cos(pi*x/b))/2
+      params:
+        - id: a
+          min: 1
+          max: 6
+          step: 0.5
+          initial: 2
+        - id: b
+          min: 4
+          max: 12
+          step: 1
+          initial: 5
+      x:
+        - 0
+        - 10
+      y:
+        - -1
+        - 6
+      tolerance: 0.25
+      stars:
+        - x: 0
+          y: 4
+        - x: 5
+          y: 2
+        - x: 10
+          y: 0
+    hints:
+      - At the start, x = 0, the curve sits exactly at a.
+      - At x = b it has reached the bottom.
+    explanation: Big steps first, then smaller and smaller ones. This **cosine schedule** is used to train many language models.
+
+  - kind: problem
+    id: c5
+    widget: racer
+    prompt: A narrow gorge. Take momentum with you, but do not hit the wall.
+    params:
+      map:
+        - S.....######
+        - ......######
+        - "#####.######"
+        - "#####.######"
+        - "#####......."
+        - "#####......F"
+      maxMoves: 13
+      landing: 1
+    hints:
+      - Brake to a stop before the first bend.
+      - Inside the gorge you may only move down.
+    explanation: "Real error valleys are often this narrow: steep to the side, flat ahead. Momentum averages out the back and forth."
+
+  - kind: problem
+    id: c6
+    widget: racer
+    prompt: "Final round: detour, bottleneck, landing. Get the optimiser to the goal."
+    params:
+      map:
+        - S....#......
+        - .....#......
+        - .....#..##..
+        - ........##..
+        - ........##..
+        - "####....##.F"
+        - "####....##.."
+      maxMoves: 15
+      landing: 1
+    hints:
+      - First pass below the wall, then go over the block.
+      - "Think two moves ahead: where will you be if you do not brake?"
+    explanation: The shortest way down is rarely straight. Momentum carries you across flat spots and small bumps.

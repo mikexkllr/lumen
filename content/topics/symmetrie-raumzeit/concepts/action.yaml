@@ -1,0 +1,454 @@
+id: sci.symmetry.action
+type: concept
+title: "Das Prinzip der stationären Wirkung"
+summary: "Aus allen denkbaren Bahnen nimmt ein Ball genau eine. Welche, verrät eine einzige Zahl."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Welche Bahn gewinnt?
+    body: Ein Ball fliegt von einer Hand in die andere. Er ist 2 Sekunden unterwegs. Warum nimmt er genau **diesen** Bogen? Zieh am Regler und probiere andere Bahnen aus.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: a*x*(2 - x)
+        sliders:
+          - id: a
+            min: 0
+            max: 10
+            step: 0.5
+            initial: 2
+        x:
+          - 0
+          - 2
+        y:
+          - 0
+          - 10
+
+  - kind: problem
+    id: c1
+    widget: slider
+    prompt: "Ein Wurf im Film: Nach 1 Sekunde ist der Ball 5 m hoch. Stell diese Bahn ein."
+    params:
+      expr: a*x*(2 - x)
+      sliders:
+        - id: a
+          min: 0
+          max: 10
+          step: 0.5
+          initial: 2
+      x:
+        - 0
+        - 2
+      y:
+        - 0
+        - 10
+      markers:
+        - x: 1
+          y: 5
+    answer:
+      values:
+        a: 5
+    hints:
+      - Nach rechts läuft die Zeit, nach oben die Höhe.
+      - Der Punkt liegt genau auf dem Gipfel des Bogens.
+    explanation: Mit a = 5 ist der Ball nach 1 s auf 5 m. Gleich siehst du, was an dieser Bahn besonders ist.
+
+  - kind: problem
+    id: c2
+    widget: buckets
+    prompt: Wo steckt beim Wurf welche Energie?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2
+        y:
+          - 0
+          - 6
+        xLabel: Zeit (s)
+        yLabel: Höhe (m)
+        fns:
+          - expr: 5*x*(2 - x)
+    params:
+      buckets:
+        - id: b1
+          label: Viel Bewegungsenergie
+        - id: b2
+          label: Viel Lageenergie
+      items:
+        - label: Kurz nach dem Abwurf
+          bucket: b1
+        - label: Am höchsten Punkt
+          bucket: b2
+        - label: Kurz vor dem Fangen
+          bucket: b1
+        - label: Wenn der Ball oben kaum noch steigt
+          bucket: b2
+    hints:
+      - Unten ist der Ball schnell.
+      - Oben wird er für einen Moment langsam.
+    explanation: Bewegungsenergie T und Lageenergie V tauschen sich während des Flugs aus.
+
+  - kind: explain
+    id: c3
+    title: Eine Zahl für eine ganze Bahn
+    body: "Jetzt der Trick: Rechne in jedem Moment **Bewegungsenergie minus Lageenergie**. Zähl das über den ganzen Flug zusammen. Diese eine Zahl heißt **Wirkung** S."
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2
+        y:
+          - -60
+          - 60
+        xLabel: Zeit
+        yLabel: T − V
+        numbers: false
+        fns:
+          - expr: 50*(2*x**2 - 4*x + 1)
+        areas:
+          - expr: 50*(2*x**2 - 4*x + 1)
+            from: 0
+            to: 2
+        caption: Die Fläche unter T − V ist die Wirkung.
+
+  - kind: problem
+    id: c4
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Die Wirkung zählt [[Bewegungsenergie]] minus [[Lageenergie]] über die ganze [[Zeit]] zusammen. Ihre Einheit ist Joule mal [[Sekunde]].
+      distractors:
+        - Masse
+        - Meter
+    hints:
+      - Das Minus steht vor der Energie der Höhe.
+      - Energie mal Dauer ergibt die Einheit.
+    explanation: "Kurz: S ist die Summe aus (T − V) · Zeitstück."
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: Ein Ball (1 kg) liegt 2 Sekunden still auf einem 3 m hohen Regal. Wie groß ist seine Wirkung in J·s? Rechne mit g = 10.
+    visual:
+      widget: figure
+      params:
+        scene: forces
+        shape: ball
+        body: 1 kg
+        ground: true
+        arrows:
+          - dir: down
+            label: 10 N
+    answer:
+      value: -60
+    hints:
+      - Er bewegt sich nicht, also ist T = 0.
+      - V = 1 · 10 · 3 = 30 J. Jetzt T − V mal 2 s.
+    explanation: (0 − 30) J · 2 s = −60 J·s. Auch eine Bahn ohne Bewegung hat eine Wirkung.
+
+  - kind: problem
+    id: c6
+    widget: hunt
+    prompt: Jede Bogenhöhe a hat ihre eigene Wirkung. Such blind die Bahn mit der **kleinsten**.
+    params:
+      mode: valley
+      min: 0
+      max: 10
+      tries: 6
+      tolerance: 0.4
+      expr: (4*x**2 - 40*x)/3
+    hints:
+      - Fällt die Kurve nach rechts, such weiter rechts.
+      - Such die Stelle, an der die Steigung null ist.
+    explanation: Das Tal liegt bei a = 5. Das ist genau der Wurf aus dem Film! Alle anderen Bögen haben eine größere Wirkung.
+
+  - kind: problem
+    id: c7
+    widget: choice
+    prompt: Der Ball landet genau im Tal. Was ist dort besonders?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - -40
+          - 10
+        xLabel: Bogenhöhe a
+        yLabel: S
+        fns:
+          - expr: (4*x**2 - 40*x)/3
+        points:
+          - x: 5
+            y: -33.33
+    params:
+      options:
+        - label: Ein winziger Umweg ändert die Wirkung fast nicht.
+          correct: true
+        - label: Die Wirkung ist dort null.
+          feedback: Sie ist dort sogar negativ, etwa −33 J·s. Schau auf die Steigung.
+        - label: Der Weg ist dort am kürzesten.
+          feedback: "Am kürzesten wäre es, gar nicht hochzufliegen: a = 0."
+    hints:
+      - Wie steil ist der Boden eines Tals?
+    explanation: Am Talboden ist die Kurve flach. Physiker nennen das **stationär**.
+
+  - kind: explain
+    id: c8
+    title: Ein Satz für die ganze Mechanik
+    body: "Das **Prinzip der stationären Wirkung**: Start, Ziel und Dauer stehen fest. Die echte Bahn ist die, bei der sich S bei kleinen Änderungen nicht ändert."
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \delta S = 0
+        note: Kleine Änderung des Wegs, keine Änderung von S
+
+  - kind: problem
+    id: c9
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Start, Ziel und Dauer stehen vorher fest.
+          right: true
+        - text: Die Natur nimmt immer den kürzesten Weg.
+          right: false
+          why: Der Ball fliegt einen Bogen, keinen geraden Strich.
+        - text: Wirkung ist ein anderes Wort für Energie.
+          right: false
+          why: Energie misst man in Joule, Wirkung in Joule mal Sekunde.
+        - text: Bei der echten Bahn ist S »flach«.
+          right: true
+    hints:
+      - Denk an das Tal aus der Jagd.
+    explanation: "Das Prinzip sagt nicht »kurz« oder »billig«, sondern: flach gegen kleine Änderungen."
+
+  - kind: problem
+    id: c10
+    widget: match
+    prompt: Viele Dinge folgen so einem Prinzip. Was bleibt jeweils »flach«?
+    params:
+      pairs:
+        - left: Lichtstrahl
+          right: Laufzeit
+        - left: Geworfener Ball
+          right: Wirkung
+        - left: Seifenhaut
+          right: Fläche
+        - left: Gespannte Schnur
+          right: Länge
+    hints:
+      - Das Licht kennst du von Fermat.
+      - Eine Seifenhaut zieht sich zusammen.
+    explanation: "Solche Gesetze heißen **Variationsprinzipien**: Man variiert den Weg und schaut, wann sich nichts tut."
+
+  - kind: problem
+    id: c11
+    widget: order
+    prompt: So findest du die echte Bahn. Ordne die Schritte.
+    params:
+      items:
+        - label: Start, Ziel und Dauer festlegen
+        - label: Alle möglichen Bahnen dazwischen denken
+        - label: Zu jeder Bahn die Wirkung ausrechnen
+        - label: Die Bahn wählen, bei der S flach ist
+    hints:
+      - Bevor du Bahnen vergleichst, müssen die Enden feststehen.
+    explanation: Statt Schritt für Schritt zu rechnen, schaust du auf den ganzen Weg auf einmal.
+
+  - kind: explain
+    id: d1
+    depth: 2
+    title: Die Lagrange-Funktion
+    body: "In Formeln: $S = \\int (T - V)\\,dt$. Der Ausdruck $L = T - V$ heißt **Lagrange-Funktion**. Er enthält alles, was man über ein System wissen muss."
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: S = \int_{0}^{T} L \, dt
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: Für unseren Ball gilt $S = \frac{4}{3}(a^2 - 10a)$. Wie groß ist S auf der echten Bahn a = 5? In J·s, auf eine Stelle.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - a
+            - 4
+            - 5
+            - 6
+          - - S
+            - -32
+            - "?"
+            - -32
+    answer:
+      value: -33.3
+      tolerance: 0.1
+    hints:
+      - Rechne erst 25 − 50.
+      - −25 mal 4, geteilt durch 3.
+    explanation: (25 − 50) · 4/3 = −33,3. Für a = 4 und a = 6 kommt beide Male −32 heraus, also mehr.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: estimate
+    prompt: "Wir verbiegen die echte Bahn leicht: von a = 5 auf 5,1. Wie stark ändert sich S, in J·s?"
+    params:
+      min: 0.001
+      max: 10
+      scale: log
+    answer:
+      value: 0.0133
+      within: 60
+    hints:
+      - Am Talboden ist die Kurve flach.
+      - "Die Änderung wächst mit dem Quadrat: 4/3 · 0,1²."
+    explanation: Nur 4/3 · 0,1² ≈ 0,013. Von a = 1 auf 1,1 wären es 1,05, also achtzigmal so viel. Das ist »stationär«.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: Hoch fliegen senkt S, denn die [[Lageenergie]] wird abgezogen. Zu hoch kostet aber viel [[Bewegungsenergie]]. Die echte Bahn ist der beste [[Kompromiss]].
+      distractors:
+        - Zeit
+        - Zufall
+    hints:
+      - Wer in 2 s sehr hoch will, muss sehr schnell sein.
+    explanation: Der Ball bleibt gern oben, aber er hetzt nicht. Daraus entsteht die Parabel.
+    difficulty: 2
+
+  - kind: explain
+    id: x1
+    depth: 3
+    title: Die Bahn verbiegen
+    body: "Warum folgt daraus Newtons Gesetz? Man verbiegt die Bahn ein wenig: $x(t) + \\varepsilon\\,\\eta(t)$. An den Enden ist $\\eta = 0$. Die Änderung von S muss für **jedes** $\\eta$ verschwinden."
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2
+        y:
+          - 0
+          - 7
+        xLabel: t
+        yLabel: x
+        numbers: false
+        fns:
+          - expr: 5*x*(2 - x)
+            label: x
+          - expr: 5*x*(2 - x) + 0.9*sin(pi*x)
+            label: x + εη
+            dashed: true
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: order
+    prompt: Der Beweis für $L = \frac{1}{2} m \dot x^2 - V(x)$. Ordne die Schritte.
+    params:
+      items:
+        - label: "Bahn verbiegen: $x \\to x + \\varepsilon \\eta$, Enden fest"
+        - label: $\frac{dS}{d\varepsilon} = \int (m \dot x \dot \eta - V^{\prime}(x)\, \eta)\, dt$
+        - label: Partiell integrieren, der Randterm fällt weg
+        - label: $\int (-m \ddot x - V^{\prime}(x))\, \eta \, dt = 0$ für jedes $\eta$
+        - label: Also gilt $m \ddot x = -V^{\prime}(x)$
+    hints:
+      - Erst verbiegen, dann ableiten.
+      - Die partielle Integration macht aus $\dot\eta$ ein $\eta$.
+    explanation: "Der letzte Schritt ist das **Fundamentallemma der Variationsrechnung**. Heraus kommt Newton: Masse mal Beschleunigung gleich Kraft."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: Ein Pendel schwingt länger als eine halbe Schwingung. Ist die Wirkung seiner echten Bahn dann noch ein **Minimum**?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 7
+        y:
+          - -1.5
+          - 1.5
+        xLabel: t
+        numbers: false
+        fns:
+          - expr: sin(x)
+          - expr: 0.6*sin(x)
+            dashed: true
+          - expr: 1.3*sin(x)
+            dashed: true
+        caption: Alle Bahnen treffen sich nach einer halben Schwingung.
+    params:
+      options:
+        - label: Nein, sie ist nur noch stationär, ein Sattel.
+          correct: true
+        - label: Ja, die Natur spart immer.
+          feedback: Das klingt schön, stimmt aber nur für kurze Zeiten.
+        - label: Sie ist dann ein Maximum.
+          feedback: Schnelles Zappeln macht S beliebig groß. Ein Maximum gibt es nie.
+    hints:
+      - Darum heißt es stationäre und nicht kleinste Wirkung.
+    explanation: Nach einer halben Periode treffen sich Nachbarbahnen wieder. Ab diesem **konjugierten Punkt** ist S ein Sattel.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär Lux: Was heißt »stationäre Wirkung«, und warum sagt man nicht »kleinste«?"
+    params:
+      keywords:
+        - - änder
+          - flach
+          - steigung
+          - "null"
+          - stationär
+        - - bahn
+          - weg
+          - umweg
+          - verbieg
+        - - sattel
+          - minimum
+          - nicht immer
+          - kleinste
+          - maximum
+          - tal
+      sample: Verbiege ich die echte Bahn ein wenig, ändert sich S fast nicht. Oft ist das ein Minimum, manchmal aber nur ein Sattel.
+    hints:
+      - Denk an den Talboden und an das Pendel.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c5", "c7", "d2"]

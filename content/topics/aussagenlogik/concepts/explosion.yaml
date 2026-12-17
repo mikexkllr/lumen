@@ -1,0 +1,218 @@
+id: logic.propositional.explosion
+type: concept
+title: "Lux ist der Papst"
+summary: "Aus einem einzigen Widerspruch folgt alles. Finde heraus, warum."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Ich behaupte: **Wenn 1 = 2 ist, dann bin ich der Papst.**
+  
+      Glaubst du, dass ich das beweisen kann?
+    board:
+      widget: figure
+      params:
+        scene: formula
+        tex: 1 = 2
+      interactive: true
+    choices:
+      - label: Nein, das ist Quatsch.
+        reply: Die Behauptung 1 = 2 ist Quatsch, das stimmt. Aber warte ab, was daraus folgt.
+      - label: Ja, mit einem Trick.
+        reply: Kein Trick, nur Logik. Schau genau hin.
+
+  - kind: talk
+    id: c2
+    goal: Die falsche Annahme ernst nehmen
+    say: |-
+      Der Papst und ich, das sind **zwei** Personen.
+  
+      Nimm nun an, 1 = 2 stimmt wirklich. Wie viele Personen sind wir dann?
+    task:
+      widget: numeric
+      prompt: Wie viele Personen sind wir?
+      answer:
+        value: 1
+      explanation: Wenn 2 dasselbe ist wie 1, sind zwei Personen eine Person.
+      hints:
+        - Tausch die 2 gegen das, was ihr gleich sein soll.
+    nudges:
+      - Tausch die 2 gegen das, was ihr gleich sein soll.
+    done: Eine Person! Also bin ich der Papst. Diese Geschichte erzählt man über den Logiker **Bertrand Russell**.
+
+  - kind: talk
+    id: c3
+    goal: Die Oder-Regel entdecken
+    say: |-
+      Das war mit Zahlen. Geht es auch mit reiner Logik? Spiel an der Tafel: »Regen« ist wahr.
+  
+      Für welche Sätze B ist dann »Regen **oder** B« wahr?
+    board:
+      widget: gates
+      params:
+        inputs:
+          - id: a
+            label: Regen
+            value: 1
+            fixed: true
+          - id: b
+            label: B
+        gates:
+          - id: g
+            type: OR
+            in:
+              - a
+              - b
+        outputs:
+          - id: q
+            from: g
+            label: Regen ∨ B
+      alt: Ein Oder-Gatter, Regen ist fest an
+      interactive: true
+    watch:
+      - when: inputs.b == 1
+        say: B ist jetzt wahr. Hat sich an der Lampe etwas geändert?
+    choices:
+      - label: Für jeden Satz, egal welchen.
+        correct: true
+        reply: Genau. Solange es regnet, ist dem Oder das B völlig egal.
+      - label: Nur für wahre Sätze.
+        reply: Schalt B aus. Geht die Lampe dann aus?
+      - label: Nur für Sätze über das Wetter.
+        reply: Die Tafel weiß gar nicht, wovon B handelt.
+    nudges:
+      - Schalt B an und aus und beobachte die Lampe.
+
+  - kind: talk
+    id: c4
+    goal: Die Detektivregel benennen
+    say: |-
+      Zweite Regel, die kennt jede Detektivin: Es war der Koch **oder** die Gärtnerin. Der Koch war es **nicht**.
+  
+      Wer war es?
+    choices:
+      - label: Die Gärtnerin
+        correct: true
+        reply: Klar. Streich eine Möglichkeit, dann muss es die andere sein.
+      - label: Der Koch
+        reply: Den haben wir doch gerade gestrichen.
+      - label: Das weiß man nicht.
+        reply: "Lies noch einmal: Einer von beiden war es sicher."
+
+  - kind: talk
+    id: c5
+    goal: Aus A und nicht A irgendein B herleiten
+    say: |-
+      Jetzt kommt der Widerspruch: **A** und **nicht A** sollen beide gelten.
+  
+      Du hast nur unsere zwei Regeln. Mach daraus B.
+    task:
+      widget: rewrite
+      prompt: "Beweise B. Es heißt: »Lux ist der Papst.«"
+      params:
+        start: A ¬ A
+        target: B
+        maxMoves: 5
+        rules:
+          - name: Oder dazu
+            from: ^ ?x
+            to: ( ?x ∨ B )
+          - name: Detektivregel
+            from: ( ?x ∨ ?y ) ¬ ?x
+            to: ?y
+      explanation: Aus A wird »A oder B«. Nicht A streicht das A. Übrig bleibt B.
+      hints:
+        - Fang mit der Oder-Regel an.
+        - Steht »A oder B« neben »nicht A«, greift die Detektivregel.
+    nudges:
+      - Fang mit der Oder-Regel an.
+      - Steht »A oder B« neben »nicht A«, greift die Detektivregel.
+    done: Zwei Schritte, und ich bin der Papst. Ganz ohne Zahlen.
+
+  - kind: talk
+    id: c6
+    goal: "Verallgemeinern: Es folgt alles"
+    say: |-
+      Schau dir B noch einmal an. Unser Beweis hat **gar nicht** benutzt, was B bedeutet.
+  
+      Welche Sätze könnte man also aus einem Widerspruch beweisen?
+    ask:
+      keywords:
+        - - alle
+          - alles
+          - jede
+          - egal
+          - beliebig
+          - irgend
+          - sämtliche
+          - unendlich
+          - was ich will
+          - was man will
+          - was du willst
+          - every
+          - any
+          - whatever
+          - anything
+          - infinite
+          - no matter
+          - what i want
+          - what you want
+          - you like
+      sample: Alle. Für B kann man jeden beliebigen Satz einsetzen, auch falsche.
+    nudges:
+      - Setz für B mal »Der Mond ist aus Käse« ein. Ändert sich ein Schritt?
+      - Gibt es einen Satz, für den es nicht klappt?
+    done: "Logiker nennen das **ex falso quodlibet**: Aus Falschem folgt, was du willst."
+
+  - kind: talk
+    id: c7
+    goal: Wenn-dann-Sätze mit falscher Voraussetzung beurteilen
+    say: |-
+      Darum ist ein »Wenn« mit falschem Anfang immer wahr. Nur **wahr** vorn und **falsch** hinten bricht das Versprechen.
+  
+      Sortier diese Sätze!
+    task:
+      widget: swipe
+      prompt: Ist der ganze Satz wahr oder falsch?
+      params:
+        cards:
+          - text: Wenn 1 = 2 ist, dann ist der Mond aus Käse.
+            right: true
+          - text: Wenn 2 > 1 ist, dann ist der Mond aus Käse.
+            right: false
+            why: "Vorn wahr, hinten falsch: Versprechen gebrochen."
+          - text: Wenn der Mond aus Käse ist, dann ist 2 > 1.
+            right: true
+          - text: Wenn 2 > 1 ist, dann ist 3 > 2.
+            right: true
+        left: falsch
+        right: wahr
+      hints:
+        - Schau zuerst auf den Teil nach dem »Wenn«. Ist er falsch, bist du fertig.
+        - Genau ein Satz ist falsch.
+    nudges:
+      - Schau zuerst auf den Teil nach dem »Wenn«. Ist er falsch, bist du fertig.
+      - Genau ein Satz ist falsch.
+
+  - kind: talk
+    id: c8
+    goal: Verstehen, warum Widerspruchsfreiheit zählt
+    say: |-
+      Letzte Frage. Ein **einziger** Widerspruch steckt in den Grundregeln der Mathematik.
+  
+      Warum wäre das so schlimm?
+    choices:
+      - label: Dann wäre jeder Satz beweisbar, auch jeder falsche.
+        correct: true
+        reply: Genau. Ein Beweis wäre nichts mehr wert. Darum müssen Grundregeln **widerspruchsfrei** sein.
+      - label: Dann wäre genau ein Satz falsch.
+        reply: "Wenn es nur dabei bliebe! Denk an B: Was konnten wir alles beweisen?"
+      - label: Dann könnte man nichts mehr beweisen.
+        reply: Eher umgekehrt. Wie viele Sätze folgten aus A und nicht A?

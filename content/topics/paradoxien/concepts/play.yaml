@@ -1,0 +1,239 @@
+id: stats.paradoxes.play
+type: concept
+title: "Drei Türen, eine Wahl"
+summary: "Spiel die berühmte Spielshow mit Lux – erst als Gast, dann als Moderator."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Ins Spiel einsteigen
+    say: |-
+      Willkommen in meiner Show! Hinter einer Tür steht ein Auto, hinter den zwei anderen je eine Ziege.
+  
+      Welche Tür nimmst du?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🚪
+            label: "1"
+          - icon: 🚪
+            label: "2"
+          - icon: 🚪
+            label: "3"
+      interactive: false
+    choices:
+      - label: Tür 1
+        reply: Gute Wahl. Ich öffne jetzt Tür 3 … eine Ziege! Tür 1 und Tür 2 sind noch zu.
+      - label: Tür 2
+        reply: Gute Wahl. Ich öffne jetzt Tür 3 … eine Ziege! Tür 1 und Tür 2 sind noch zu.
+      - label: Tür 3
+        reply: Gute Wahl. Ich öffne jetzt Tür 2 … eine Ziege! Tür 1 und Tür 3 sind noch zu.
+
+  - kind: talk
+    id: c2
+    goal: Die Intuition festhalten
+    say: |-
+      Zwei Türen sind noch zu: deine und eine andere. Du darfst **bleiben** oder **wechseln**.
+  
+      Was denkst du?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🚪
+            label: deine
+          - icon: 🚪
+            label: die andere
+          - icon: 🐐
+            label: offen
+      interactive: false
+    choices:
+      - label: Ich bleibe.
+        reply: Mutig. Wir schauen gleich, wie oft das gutgeht.
+      - label: Ich wechsle.
+        reply: Interessant. Wir schauen gleich, wie oft das gutgeht.
+      - label: Ist doch egal, 50 zu 50.
+        reply: Das sagen fast alle. Behalt den Gedanken, wir prüfen ihn.
+
+  - kind: talk
+    id: c3
+    goal: Merken, dass die Moderation keine Wahl hat
+    say: |-
+      Komm hinter die Bühne, du moderierst jetzt. Du **weißt**, wo das Auto steht: hinter Tür 2. Der Gast hat Tür 1 gewählt.
+  
+      Du musst eine Ziege zeigen. Welche Tür öffnest du?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🐐
+            label: 1 · Gast
+          - icon: 🚗
+            label: "2"
+          - icon: 🐐
+            label: "3"
+      interactive: false
+    choices:
+      - label: Tür 1
+        reply: Die hat der Gast gewählt. Sie muss noch zu bleiben.
+      - label: Tür 2
+        reply: Halt, dann steht das Auto offen da!
+      - label: Tür 3
+        correct: true
+        reply: Dir bleibt gar nichts anderes übrig. Und damit zeigst du dem Gast ungewollt, wo das Auto ist.
+    nudges:
+      - Nicht die Tür des Gastes, nicht das Auto. Was bleibt?
+
+  - kind: talk
+    id: c4
+    goal: Alle Fälle durchgehen
+    say: |-
+      Jetzt spielst du alle **neun** Fälle durch: drei Türen für den Gast, drei Plätze für das Auto. Du öffnest immer brav eine Ziege.
+  
+      Wer gewinnt am Ende?
+    task:
+      widget: stream
+      prompt: "Bleiben oder wechseln: Was bringt das Auto?"
+      params:
+        lanes:
+          - Bleiben
+          - Wechseln
+        misses: 2
+        seconds: 10
+        cards:
+          - text: Gast 1 · Auto 2
+            lane: 1
+            why: Du musst Tür 3 öffnen. Wer wechselt, landet bei Tür 2.
+          - text: Gast 1 · Auto 1
+            lane: 0
+            why: Der Gast lag gleich richtig.
+          - text: Gast 2 · Auto 3
+            lane: 1
+          - text: Gast 3 · Auto 1
+            lane: 1
+          - text: Gast 3 · Auto 3
+            lane: 0
+          - text: Gast 1 · Auto 3
+            lane: 1
+          - text: Gast 2 · Auto 1
+            lane: 1
+          - text: Gast 2 · Auto 2
+            lane: 0
+          - text: Gast 3 · Auto 2
+            lane: 1
+      explanation: Nur wenn der Gast gleich richtig lag, lohnt sich Bleiben.
+      hints:
+        - "Gast 1, Auto 2: Du öffnest Tür 3. Was bekommt, wer wechselt?"
+        - "Gleiche Zahl heißt: Der Gast hat das Auto schon."
+    nudges:
+      - "Gast 1, Auto 2: Du öffnest Tür 3. Was bekommt, wer wechselt?"
+      - "Gleiche Zahl heißt: Der Gast hat das Auto schon."
+    done: "Zähl nach: Bleiben gewann **dreimal**, Wechseln **sechsmal**."
+
+  - kind: talk
+    id: c5
+    goal: Das Ergebnis mit vielen Spielen prüfen
+    say: |-
+      Glaub mir nicht, probier es. Hier spielt jemand, der **immer wechselt**.
+  
+      Spiel 100 Runden. Was kommt heraus?
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: Auto
+            weight: 2
+          - label: Ziege
+            weight: 1
+        sample:
+          - 1
+          - 10
+          - 100
+      interactive: true
+    watch:
+      - when: draws >= 100
+        say: Bei 50 zu 50 müssten beide Balken gleich lang sein. Sind sie das?
+    choices:
+      - label: Etwa gleich oft Auto und Ziege
+        reply: Spiel noch einmal 100 Runden und vergleich die Zahlen.
+      - label: Etwa doppelt so oft das Auto
+        correct: true
+        reply: Ja. Wechseln gewinnt in zwei von drei Spielen.
+      - label: Fast immer das Auto
+        reply: Ganz so gut ist es nicht. Zähl die Ziegen nach 100 Runden.
+    nudges:
+      - Tippe auf 100 und lies die Zahlen ab.
+
+  - kind: talk
+    id: c6
+    goal: Die Idee auf zehn Türen übertragen
+    say: |-
+      Jetzt mit zehn Türen. Du wählst eine, ich öffne acht andere, alle mit Ziegen. Eine fremde Tür bleibt zu.
+  
+      Wie groß ist die Chance, dass das Auto **dort** steht?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🚪
+            label: deine
+          - icon: 🐐
+            n: 8
+          - icon: 🚪
+            label: die andere
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Chance als Bruch
+      params:
+        placeholder: z. B. 1/2
+      answer:
+        value: 9/10
+      explanation: Deine erste Wahl stimmt nur in 1 von 10 Fällen. In den anderen 9 steht das Auto hinter der übrigen Tür.
+      hints:
+        - Wie groß war die Chance, dass du gleich richtig lagst?
+        - Wenn du falsch lagst, muss das Auto hinter der anderen Tür sein.
+    nudges:
+      - Wie groß war die Chance, dass du gleich richtig lagst?
+      - Wenn du falsch lagst, muss das Auto hinter der anderen Tür sein.
+    done: Bei drei Türen ist es dasselbe, nur weniger deutlich.
+
+  - kind: talk
+    id: c7
+    goal: Die Einsicht selbst aussprechen
+    say: "Jetzt erklär du es mir: Zwei Türen sind zu. Warum ist es trotzdem **nicht** 50 zu 50?"
+    ask:
+      keywords:
+        - - weiß
+          - wissen
+          - ein drittel
+          - 1/3
+          - zwei drittel
+          - 2/3
+          - erste wahl
+          - erste tür
+          - meistens falsch
+          - falsch
+          - nicht zufällig
+          - nicht zufall
+          - absicht
+          - verrät
+          - verraten
+          - muss
+          - ziege
+          - gezwungen
+      sample: Meine erste Wahl ist meistens falsch. Und du weißt, wo das Auto steht, darum verrät deine Tür etwas.
+    nudges:
+      - Wie oft liegt die erste Wahl richtig?
+      - Öffne ich irgendeine Tür, oder suche ich sie aus?
+    done: So ist es. Wer etwas **weiß** und danach handelt, verrät etwas. Das steckt hinter dem ganzen Rätsel.

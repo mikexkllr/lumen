@@ -1,0 +1,486 @@
+id: cs.theory.quantum
+type: concept
+title: "Was Quantencomputer können"
+summary: "Amplituden, Grover, Deutsch-Jozsa und Shor – und wo auch Quanten an Grenzen stoßen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Zwei Münzen, ein Schicksal
+    body: |-
+      Zwei Münzen liegen in zwei Städten. Jede zeigt Kopf oder Zahl, ganz zufällig.
+  
+      Und doch zeigen beide **immer dasselbe**. Solche Paare gibt es wirklich. Kann man damit schneller rechnen?
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: =
+        items:
+          - icon: 🪙
+            label: Hamburg
+          - icon: 🪙
+            label: Wien
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: "Deine Münze in Hamburg zeigt 1. Nun weißt du: Die in Wien zeigt auch 1. Kannst du so eine Nachricht schicken?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: =
+        items:
+          - icon: 🪙
+            label: "Hamburg: 1"
+          - icon: 🪙
+            label: "Wien: 1"
+    params:
+      options:
+        - label: Ja, sogar schneller als Licht.
+          feedback: Du kannst dir die 1 aber nicht aussuchen. Was liest Wien also?
+        - label: Nein.
+          correct: true
+          feedback: Richtig. Beide sehen nur Zufall. Erst beim Vergleichen fällt die Gleichheit auf.
+    hints:
+      - Kannst du bestimmen, ob eine 0 oder eine 1 kommt?
+    explanation: Verschränkung ist ein Zusammenhang, kein Telefon.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: Jedes Ergebnis trägt eine Zahl, die **Amplitude**. Ihr Quadrat ist die Chance. Die Amplitude der 0 ist 0,6. Mit wie viel Prozent misst du die 0?
+    visual:
+      widget: figure
+      params:
+        scene: shapes
+        items:
+          - shape: square
+            w: 6
+            labels:
+              w: 0,6
+    params:
+      unit: "%"
+    answer:
+      value: 36
+    hints:
+      - Rechne 0,6 mal 0,6.
+    explanation: "0,6² = 0,36. Auch − 0,6 gäbe 36 %: Beim Messen verschwindet das Vorzeichen."
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Ein Qubit hat 2 Amplituden, zwei Qubits haben 4. Wie viele haben zehn Qubits?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - Qubits
+            - "1"
+            - "2"
+            - "3"
+            - "10"
+          - - Amplituden
+            - "2"
+            - "4"
+            - "8"
+            - "?"
+    answer:
+      value: 1024
+    hints:
+      - Jedes neue Qubit verdoppelt.
+    explanation: 2¹⁰ = 1024. Bei 300 Qubits sind es mehr Zahlen als Atome im sichtbaren Weltall.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: Zehn Qubits tragen 1024 Amplituden. Du misst alle zehn. Was bekommst du?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        nodes:
+          - id: a
+            label: 1024 Amplituden
+          - id: b
+            label: messen
+            tone: accent
+          - id: c
+            label: "?"
+    params:
+      options:
+        - label: Alle 1024 Zahlen
+          feedback: Das wäre schön. Die Amplituden selbst siehst du nie.
+        - label: Zehn Bits, zufällig nach den Chancen
+          correct: true
+          feedback: Ja. Darum muss die richtige Antwort vorher groß werden.
+        - label: Die größte Amplitude
+          feedback: Das Ergebnis mit der größten Chance kommt nur am häufigsten, nicht immer.
+    hints:
+      - Wie viele Nullen und Einsen liest du ab?
+    explanation: Der Speicher ist riesig, aber der Ausgang ist ein Nadelöhr.
+
+  - kind: problem
+    id: c5
+    widget: swipe
+    prompt: Mythos oder wahr?
+    params:
+      cards:
+        - text: Quantencomputer sind bei allem schneller.
+          right: false
+          why: Bei den meisten Aufgaben bringen sie nichts.
+        - text: Normale Computer können Quantencomputer nachrechnen.
+          right: true
+          why: Ja, nur im Allgemeinen wohl sehr langsam.
+        - text: Kleine Störungen können die Rechnung zerstören.
+          right: true
+          why: Darum braucht man Fehlerkorrektur mit sehr vielen Qubits.
+        - text: Sie probieren alles und zeigen dir die beste Antwort.
+          right: false
+          why: Messen liefert nur ein Ergebnis. Das Falsche muss sich vorher auslöschen.
+      left: Mythos
+      right: wahr
+    hints:
+      - Denk an das Nadelöhr beim Messen.
+    explanation: Nützlich sind sie dort, wo sich falsche Wege auslöschen lassen.
+
+  - kind: explain
+    id: c6
+    title: Markieren und spiegeln
+    body: |-
+      Du suchst ein Los unter vielen. **Grovers Suche** hat zwei Takte, immer im Wechsel.
+  
+      Takt 1: Die Kiste gibt dem richtigen Los ein Minus. Takt 2: Spiegle alle Zahlen an ihrem **Mittelwert**.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: cycle
+        nodes:
+          - id: a
+            label: markieren
+            icon: ➖
+          - id: b
+            label: spiegeln
+            icon: 🪞
+
+  - kind: problem
+    id: c7
+    widget: qubit
+    prompt: "Spiel die Kiste: Markiere die 11 mit einem Minus, sonst ändert sich nichts."
+    params:
+      qubits: 2
+      gates:
+        - H
+        - Z
+        - CZ
+      start:
+        - H 0
+        - H 1
+      target:
+        - H 0
+        - H 1
+        - CZ 0 1
+      maxGates: 4
+    hints:
+      - Z macht immer ein Minus, wenn sein Qubit 1 ist. Du willst es nur, wenn beide 1 sind.
+    explanation: CZ prüft beide Qubits zugleich. Die Chancen sind noch gleich, aber die 11 ist markiert.
+    difficulty: 2
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: Vier Lose tragen nun ½, ½, ½ und − ½. Was ist ihr Mittelwert?
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - ½
+          - ½
+          - ½
+          - − ½
+        marked:
+          - 3
+    answer:
+      value: 0.25
+      tolerance: 0.001
+    hints:
+      - Zusammen ergeben sie 1. Teile durch vier.
+    explanation: "(½ + ½ + ½ − ½) : 4 = 1 : 4 = 0,25."
+    difficulty: 2
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: "Spiegeln am Mittelwert 0,25 heißt: neu = 2 · 0,25 − alt. Was wird aus dem markierten Los mit − 0,5?"
+    answer:
+      value: 1
+    hints:
+      - 0,5 minus (− 0,5).
+    explanation: 0,5 + 0,5 = 1. Die anderen werden 0,5 − 0,5 = 0. Nach einem Takt ist die Antwort sicher!
+    difficulty: 2
+
+  - kind: problem
+    id: c10
+    widget: estimate
+    prompt: Bei vier Losen genügt ein Blick. Bei $N$ Losen braucht Grover rund $\tfrac{\pi}{4}\sqrt{N}$ Blicke. Wie viele sind es bei einer Million?
+    params:
+      min: 10
+      max: 1000000
+      scale: log
+    answer:
+      value: 785
+      within: 1.5
+    hints:
+      - Die Wurzel aus einer Million ist 1000.
+    explanation: Rund 785 statt im Schnitt 500 000. Der Gewinn ist quadratisch, nicht unendlich.
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: SAT mit 100 Schaltern hat 2¹⁰⁰ Stellungen. Grover braucht etwa 2⁵⁰ Blicke. Ist SAT damit geknackt?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - Schalter
+          - alle
+          - Grover
+        rows:
+          - - "100"
+            - 2¹⁰⁰
+            - 2⁵⁰
+          - - "102"
+            - 2¹⁰²
+            - 2⁵¹
+          - - "200"
+            - 2²⁰⁰
+            - 2¹⁰⁰
+    params:
+      options:
+        - label: Ja, 2⁵⁰ ist klein.
+          feedback: Das sind über eine Billiarde Blicke. Und mit 200 Schaltern?
+        - label: Nein, es wächst weiter explosiv.
+          correct: true
+          feedback: Genau. Zwei Schalter mehr verdoppeln die Arbeit noch immer.
+    hints:
+      - Was passiert mit 2⁵⁰, wenn es 200 Schalter sind?
+    explanation: Man kennt kein schnelles Quantenverfahren für NP-vollständige Aufgaben. Die meisten glauben, es gibt keines.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "**Deutsch-Jozsa:** Eine Kiste hat 2¹⁰ = 1024 Eingaben. Sie ist entweder überall gleich oder genau zur Hälfte 1. Wie viele Blicke braucht ein normaler Computer schlimmstenfalls, um **sicher** zu sein?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - "0"
+          - "0"
+          - "0"
+          - "0"
+          - "0"
+          - "?"
+          - "?"
+          - "?"
+        pointers:
+          - at: 4
+            label: bisher
+    answer:
+      value: 513
+    hints:
+      - Es könnte sein, dass du die ganze Zeit nur Nullen siehst.
+      - Nach 512 Nullen wäre »halb« noch möglich.
+    explanation: 512 + 1 = 513. Ein Quantencomputer braucht genau **einen** Blick, dank Interferenz.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: Ist das der Beweis, dass Quantencomputer haushoch überlegen sind? Denk an den Löffel Suppe.
+    params:
+      options:
+        - label: Ja, 513 gegen 1 ist eindeutig.
+          feedback: Wer würfeln darf und winzige Fehler erlaubt, braucht viel weniger als 513.
+        - label: Nein, mit Zufall genügen ein paar Blicke.
+          correct: true
+          feedback: Stimmt. Nach 20 zufälligen gleichen Antworten irrst du kaum noch.
+    hints:
+      - Wie wahrscheinlich sind 20 gleiche Antworten, wenn die Kiste halb-halb ist?
+    explanation: Ein echter Abstand auch zum Zufall kam erst mit Bernstein–Vazirani und Simon, ab 1993. Simons Idee führte zu Shor.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: "**Shors Trick:** Zerlege 15. Nimm die Potenzen von 2 und behalte nur den Rest beim Teilen durch 15. Nach wie vielen Schritten wiederholt sich die Reihe?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - 1
+          - 2
+          - "?"
+          - 8
+          - 1
+          - 2
+          - "?"
+          - 8
+        index: 0
+    answer:
+      value: 4
+    hints:
+      - Wann steht zum ersten Mal wieder die 1 da?
+    explanation: 2⁴ = 16 = 15 + 1. Diese Länge heißt **Periode**. Nur sie findet der Quantencomputer, alles andere ist Schulmathematik.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: Die Periode ist 4, die Hälfte ist 2. Nun teilt 15 das Produkt (2² − 1) · (2² + 1). Der erste Faktor liefert den Teiler 3. Welchen liefert der zweite?
+    answer:
+      value: 5
+    hints:
+      - Rechne 2² + 1.
+    explanation: 3 · 5 = 15. Das klappt, wenn die Periode gerade ist und nicht zufällig −1 herauskommt. Sonst nimmst du eine andere Zahl statt 2.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: order
+    prompt: So zerlegt Shors Verfahren eine große Zahl $N$.
+    params:
+      items:
+        - label: Wähle eine zufällige Zahl a ohne gemeinsamen Teiler mit N.
+        - label: Rechne alle Potenzen von a in Überlagerung aus.
+        - label: "Lass falsche Perioden sich auslöschen: Quanten-Fourier."
+        - label: Miss, und lies daraus die Periode r ab.
+        - label: Der ggT von N und a^(r/2) ± 1 gibt die Teiler.
+    hints:
+      - Erst verteilen, dann auslöschen, dann messen.
+    explanation: Peter Shor fand das 1994. Die Zeit wächst nur polynomiell mit der Zahl der Stellen.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: order
+    prompt: "**BQP** heißt: Ein Quantencomputer löst die Aufgabe in polynomieller Zeit und irrt höchstens in einem Drittel der Läufe. Ordne die Klassen: Jede steckt in der nächsten."
+    params:
+      items:
+        - label: P
+        - label: BPP
+        - label: BQP
+        - label: PP
+        - label: PSPACE
+      direction: horizontal
+      startLabel: klein
+      endLabel: groß
+    hints:
+      - Ein Quantencomputer kann auch Münzen werfen.
+      - Am größten ist, was nur den Speicher begrenzt.
+    explanation: Ob auch nur eine dieser Stufen echt ist, weiß niemand. Wie BQP zu NP steht, ist ebenfalls offen.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: "Bennett, Bernstein, Brassard und Vazirani bewiesen 1997: Für eine Suche, die nur in die Kiste schauen darf, braucht jeder Quantencomputer mindestens etwa $\\sqrt{N}$ Blicke. Was folgt?"
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: ❓
+            label: Frage
+          - icon: 📦
+            label: Kiste
+          - icon: 💡
+            label: ja oder nein
+    params:
+      options:
+        - label: NP liegt nicht in BQP.
+          feedback: Das wäre der große Durchbruch. Eine echte Formel ist aber keine verschlossene Kiste.
+        - label: Grover ist bestmöglich, wenn man nur die Kiste nutzt.
+          correct: true
+          feedback: Genau. Wer SAT schneller löst, muss in die Formel hineinsehen.
+        - label: Quantencomputer helfen nie.
+          feedback: Sie helfen hier immerhin quadratisch.
+    hints:
+      - Was darf so ein Verfahren über die Kiste wissen?
+    explanation: "So ein Satz über Kisten ist ein **Orakel-Ergebnis**: ein starkes Indiz, aber kein Beweis über echte Aufgaben."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: Ein großer, fehlerfreier Quantencomputer wird gebaut. Was bricht?
+    params:
+      buckets:
+        - id: b1
+          label: Shor bricht es
+        - id: b2
+          label: Hält nach heutigem Wissen
+      items:
+        - label: RSA
+          bucket: b1
+        - label: Diffie-Hellman
+          bucket: b1
+        - label: Elliptische Kurven
+          bucket: b1
+        - label: ML-KEM mit Gittern
+          bucket: b2
+        - label: AES-256
+          bucket: b2
+    hints:
+      - Shor findet Perioden. Wo steckt eine Periode in der Verschlüsselung?
+    explanation: ML-KEM ist seit 2024 ein US-Standard (FIPS 203). Dass es sicher ist, wird vermutet, nicht bewiesen.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Erklär Lux, warum ein Quantencomputer nicht einfach »alles gleichzeitig« löst.
+    params:
+      keywords:
+        - - mess
+          - ablesen
+          - nur ein
+          - ein ergebnis
+          - zufall
+          - zufällig
+        - - auslösch
+          - interfer
+          - vorzeichen
+          - verstärk
+          - wege
+          - minus
+      min: 2
+      sample: Beim Messen bekommt man nur ein zufälliges Ergebnis. Nützlich wird es erst, wenn sich die falschen Wege vorher auslöschen.
+    hints:
+      - Was siehst du beim Messen? Und was muss vorher passieren?
+    difficulty: 3
+
+srs:
+  cards_from: ["c2", "c4", "c8", "c9", "d3", "x2"]

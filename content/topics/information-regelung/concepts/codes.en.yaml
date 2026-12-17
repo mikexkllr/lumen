@@ -1,0 +1,520 @@
+id: ee.information.codes
+type: concept
+title: "From Hamming to 5G"
+summary: "How codes find and heal errors, and how they reach Shannon’s limit."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: From Hamming to 5G
+    body: "A scratch, some noise, a particle from space: bits break everywhere. Yet you hardly ever notice. Who saves them?"
+    visual:
+      widget: flip
+      interactive: true
+      params:
+        layout: grid
+        cards:
+          - icon: 🔳
+            front: QR code with a stain
+            back: At the highest level almost a third may be covered.
+          - icon: 🛰️
+            front: Voyager at the edge of the solar system
+            back: The signal is tiny. Two nested codes save the bits.
+          - icon: 💾
+            front: Memory in a server
+            back: If one bit flips, it is healed at once on reading.
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: In how many places do these two words differ?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rows:
+          - - "1"
+            - "0"
+            - "1"
+            - "1"
+            - "0"
+            - "0"
+            - "1"
+          - - "1"
+            - "0"
+            - "0"
+            - "1"
+            - "1"
+            - "0"
+            - "1"
+    answer:
+      value: 2
+    hints:
+      - Compare column by column.
+      - Look closely at positions 3 and 4.
+    explanation: This number is called the **Hamming distance**. That many bits would have to flip to turn one word into the other.
+
+  - kind: explain
+    id: c2
+    title: Distance makes safe
+    body: |-
+      A good code uses only a few words, and they lie far apart. Like islands in the sea.
+  
+      If a bit flips, you land in the water next to your island. The decoder swims to the nearest one.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 6
+        axes: false
+        grid: false
+        numbers: false
+        circles:
+          - x: 2.6
+            y: 3
+            r: 1.9
+            tone: a
+          - x: 7.4
+            y: 3
+            r: 1.9
+            tone: b
+        points:
+          - x: 2.6
+            y: 3
+            label: "000"
+          - x: 7.4
+            y: 3
+            label: "111"
+          - x: 3.9
+            y: 3.7
+            label: "010"
+            tone: bad
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: All code words are at least {{d}} apart. How many flipped bits can be repaired for certain?
+    answer:
+      value: "{{t}}"
+    hints:
+      - You must stay closer to the right island than to any other.
+      - Less than half the distance.
+    explanation: With distance d you heal (d − 1) ÷ 2 errors.
+    variants:
+      params:
+        t: int[1,4]
+      derive:
+        d: 2 * t + 1
+      defaults:
+        t: 2
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: The Hamming code has distance 3. What happens if **two** bits flip?
+    params:
+      options:
+        - label: It heals to a wrong word without noticing.
+          correct: true
+          feedback: Sadly, yes. You are then closer to the wrong island.
+        - label: "It reports: two errors."
+          feedback: For that it would need distance 4. That is why server memory has one more check bit.
+        - label: It heals both.
+          feedback: For that the distance would have to be at least 5.
+    hints:
+      - Two steps away from the right island. How far is the next one?
+      - The islands are 3 apart.
+    explanation: Every code has a limit. Beyond it, it makes mistakes with confidence.
+
+  - kind: problem
+    id: c5
+    widget: bits
+    prompt: The data at positions 3, 5, 6 and 7 are fixed. Set check bits 1, 2 and 4 so that every check is even.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - check
+          - positions
+        rows:
+          - - "1"
+            - 1, 3, 5, 7
+          - - "2"
+            - 2, 3, 6, 7
+          - - "4"
+            - 4, 5, 6, 7
+        rowHead: true
+    params:
+      bits: 7
+      initial: "0010100"
+      locked:
+        - 2
+        - 4
+        - 5
+        - 6
+      placeValues: false
+      showValue: false
+      labels:
+        - 1?
+        - 2?
+        - "3"
+        - 4?
+        - "5"
+        - "6"
+        - "7"
+    check:
+      predicate: bitstr == '0111100'
+    hints:
+      - "Check 1 already has two ones: at positions 3 and 5."
+      - Check 2 has only one so far.
+    explanation: This is how the sender builds a 7-bit word from 4 data bits.
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: Of 7 bits sent, 4 are data. What percentage is that? Round to a whole per cent.
+    params:
+      unit: "%"
+    answer:
+      value: 57
+      tolerance: 0.5
+    hints:
+      - 4 ÷ 7 ≈ 0.571.
+      - Times 100.
+    explanation: This is the **rate** of the code. Sending three times would give only 33% and also heals just one error.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: The code has 2⁴ = 16 code words. Each island owns the word itself and 7 neighbours with one error. How many words is that in all?
+    visual:
+      widget: figure
+      params:
+        scene: dots
+        rows: 2
+        cols: 4
+        marked: 1
+        shape: square
+        caption: "one island: 1 word, 7 neighbours"
+    answer:
+      value: 128
+    hints:
+      - Each island has 1 + 7 = 8 words.
+      - 16 · 8.
+    explanation: "128 = 2⁷, which is every word there is. No gap, no overlap: a **perfect code**."
+
+  - kind: explain
+    id: c8
+    title: Many bits, simple checks
+    body: |-
+      Shannon calls for long blocks. But long codes are hard to decode.
+  
+      **LDPC codes** solve this: thousands of bits, yet each check looks at only a few of them. Bits and checks send messages to each other.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: false
+        nodes:
+          - id: a
+            label: bit 1
+            x: 8
+            y: 85
+          - id: b
+            label: bit 2
+            x: 36
+            y: 85
+          - id: c
+            label: bit 3
+            x: 64
+            y: 85
+          - id: d
+            label: bit 4
+            x: 92
+            y: 85
+          - id: p
+            label: +
+            x: 22
+            y: 15
+            tone: accent
+          - id: q
+            label: +
+            x: 50
+            y: 15
+            tone: accent
+          - id: r
+            label: +
+            x: 78
+            y: 15
+            tone: accent
+        edges:
+          - from: a
+            to: p
+          - from: b
+            to: p
+          - from: b
+            to: q
+          - from: c
+            to: q
+          - from: c
+            to: r
+          - from: d
+            to: r
+          - from: a
+            to: r
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: This is how an LDPC code decodes. Put the steps in order.
+    params:
+      items:
+        - label: Each bit starts with the hint from the channel.
+        - label: The bits send their hint to their checks.
+        - label: "Each check replies: this is what you should be."
+        - label: The bits combine all the replies into a new hint.
+        - label: When all checks are satisfied, it stops.
+    hints:
+      - The bits speak first.
+      - After that it goes back and forth.
+    explanation: Robert Gallager invented this in the early 1960s. The computers for it did not exist yet, and it was rediscovered only around 1996.
+
+  - kind: problem
+    id: c10
+    widget: match
+    prompt: Which code is used where?
+    params:
+      pairs:
+        - left: Reed–Solomon
+          right: QR code and CD
+        - left: LDPC
+          right: data in Wi-Fi and 5G
+        - left: polar code
+          right: control channel of 5G
+        - left: turbo code
+          right: data in LTE (4G)
+        - left: Hamming plus one bit
+          right: server memory
+    hints:
+      - A QR code has to cope with whole stains.
+      - "5G uses two codes: LDPC for large messages, polar for short ones."
+    explanation: "Every code has its strength: stains, short commands, masses of data or lightning-fast reading."
+
+  - kind: problem
+    id: c11
+    widget: swipe
+    prompt: True or false?
+    params:
+      cards:
+        - text: A single check bit also tells you which bit flipped.
+          right: false
+          why: For that you need several checks.
+        - text: A single check bit detects one flipped value.
+          right: true
+          why: The number of ones becomes odd.
+        - text: Lost bits are easier to save than flipped ones.
+          right: true
+          why: You know where they are missing.
+        - text: A high rate means many check bits.
+          right: false
+          why: "The other way round: a high rate means little protection."
+    explanation: If you know the place, you only need to find the value. That doubles what a code can heal.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "Polar codes: two channels each lose half the bits. Wired together, one gets worse (¾) and one better (½ · ½ = ¼). Wire two of the better ones the same way. How much does the best one lose then?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: r
+            label: ½
+          - id: a
+            label: ¾
+            tone: bad
+          - id: b
+            label: ¼
+            tone: ok
+          - id: c
+            label: …
+            tone: muted
+          - id: d
+            label: "?"
+            tone: accent
+        edges:
+          - from: r
+            to: a
+          - from: r
+            to: b
+          - from: b
+            to: c
+          - from: b
+            to: d
+    answer:
+      value: 0.0625
+      tolerance: 0.0005
+    hints:
+      - The better channel loses only if both lose.
+      - ¼ · ¼.
+    explanation: ¹⁄₁₆ ≈ 6%. The worst one loses ¹⁵⁄₁₆. The channels split into good and bad.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: choice
+    prompt: You do many rounds. What becomes of the channels?
+    params:
+      options:
+        - label: Almost all are perfect or worthless.
+          correct: true
+          feedback: Yes. You put data on the perfect ones and fixed zeros on the worthless ones.
+        - label: All become perfect.
+          feedback: The average stays at ½. It cannot get better for all of them.
+        - label: All become equally good.
+          feedback: They were already different after one round.
+    hints:
+      - ¾ and ¼ average out at ½ again.
+      - What does repeated squaring do to numbers below 1?
+    explanation: The share of perfect ones is exactly the capacity. Erdal Arıkan proved this in 2009 and supplied a fast decoder along with it.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: Code words c satisfy H · c = 0. Show that the check H · (c + e) depends only on the error e.
+    params:
+      start: H · ( c + e )
+      target: H · e
+      rules:
+        - name: distribute
+          from: H · ( ?x + ?y )
+          to: H · ?x + H · ?y
+        - name: c is a code word
+          from: H · c
+          to: "0"
+        - name: drop zero
+          from: 0 + *x
+          to: "*x"
+      maxMoves: 5
+    hints:
+      - Multiply out the brackets first.
+      - What is H · c for a code word?
+    explanation: "The result is called the **syndrome**. The doctor sees only the illness, not the patient: the message does not matter."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: A Reed–Solomon code sends 255 symbols, 223 of them data. It heals half as many symbols as it has check symbols. How many?
+    params:
+      unit: symbols
+    answer:
+      value: 16
+    hints:
+      - 255 − 223 = 32.
+      - Half of that.
+    explanation: At this length more is impossible, says the Singleton bound. This very code flew with Voyager.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "Density evolution: in a (3, 6) LDPC code 40% of the bits are missing. After one round 0.4 · (1 − 0.6⁵)² is still missing. Take 0.6⁵ ≈ 0.078. How much is that? To two decimal places."
+    answer:
+      value: 0.34
+      tolerance: 0.005
+    hints:
+      - 1 − 0.078 = 0.922.
+      - 0.922² ≈ 0.85. Then times 0.4.
+    explanation: "From 40 to 34%. Round by round it sinks to zero. Above about 42.9% loss it gets stuck: that is the threshold."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: The threshold is 42.9%, Shannon’s limit for rate ½ is 50%. How can the gap provably be closed?
+    params:
+      options:
+        - label: Couple many codes into a chain
+          correct: true
+          feedback: Yes. From the edge the solution runs through the chain like a wave.
+        - label: Simply do more rounds
+          feedback: Above the threshold the decoder gets stuck, however long it runs.
+        - label: Connect every check to all bits
+          feedback: Then the checks are no longer sparse and the method fails.
+    hints:
+      - At the edge of a chain it is easier than in the middle.
+    explanation: This is called spatial coupling. Kudekar, Richardson and Urbanke proved in 2011 that the threshold then rises to the best possible value.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What is proven, what is open?
+    params:
+      cards:
+        - text: Polar codes reach the capacity of symmetric channels with two symbols.
+          right: true
+          why: But they need long blocks for it.
+        - text: A fast, optimal decoder is known for every linear code.
+          right: false
+          why: The general problem is NP-hard (proven in 1978).
+        - text: The best short code for every length is known.
+          right: false
+          why: Even for medium lengths many values are open.
+        - text: Some quantum codes also work with sparse checks.
+          right: true
+          why: Quantum LDPC codes are a hot topic right now.
+    explanation: Long codes are largely understood. Short and fast codes are today’s field.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: how can a receiver heal an error without knowing the message?"
+    params:
+      keywords:
+        - - check
+          - even
+          - parity
+          - rule
+          - distance
+          - island
+          - code word
+        - - position
+          - where
+          - nearest
+          - fail
+          - odd
+          - not fit
+          - back
+          - syndrome
+      min: 2
+      sample: All permitted words satisfy check rules. Which checks fail reveals the position of the error. You flip that bit back.
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c7", "d1"]

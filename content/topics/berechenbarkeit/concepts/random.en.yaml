@@ -1,0 +1,481 @@
+id: cs.theory.random
+type: concept
+title: "Chance and approximation"
+summary: "If you roll dice or settle for “almost perfect”, you get surprisingly far."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: One spoonful is enough
+    body: |-
+      Is the big pot of soup too salty? You do not eat it all. You stir and take **one spoonful**.
+  
+      Computers check huge things in the same way: with a random sample.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        sep: →
+        items:
+          - icon: 🍲
+            label: stir
+          - icon: 🥄
+            label: taste
+          - icon: 🤔
+            label: judge
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: A test misses a mistake half of the time. You run it ten times, with fresh dice every time. The chance that all ten miss it is 1 in …
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - Tests
+            - "1"
+            - "2"
+            - "3"
+            - "10"
+          - - 1 in …
+            - "2"
+            - "4"
+            - "8"
+            - "?"
+    answer:
+      value: 1024
+    hints:
+      - The number doubles with every test.
+      - Multiply ten twos.
+    explanation: 2¹⁰ = 1024. Ten more tests and it is about 1 in a million.
+
+  - kind: problem
+    id: c2
+    widget: numeric
+    prompt: "Two different curves of degree three: in how many places can they meet **at most**?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -3
+          - 3
+        y:
+          - -5
+          - 5
+        fns:
+          - expr: 0.3*x**3 - x
+          - expr: -0.1*x**3 + 0.6*x
+    answer:
+      value: 3
+    hints:
+      - Count the meeting points in the picture.
+      - Subtract one curve from the other, and degree 3 remains. How many zeros can that have at most?
+    explanation: The difference has degree 3 at most, so at most three zeros. Everywhere else the curves give themselves away.
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: Two endlessly long formulas are said to be equal, both of degree 3. You put in a random number from 1 to 300. If they differ, what is the chance of being fooled, in per cent, **at most**?
+    params:
+      unit: "%"
+    answer:
+      value: 1
+    hints:
+      - At most three of the 300 numbers mislead you.
+    explanation: 3 out of 300 is 1%. You do not have to expand anything.
+
+  - kind: problem
+    id: c4
+    widget: choice
+    prompt: You put in 17. One formula gives 4930, the other 4931. What do you know?
+    params:
+      options:
+        - label: They are probably different.
+          feedback: Only probably? Could equal formulas ever give different values?
+        - label: They are certainly different.
+          correct: true
+          feedback: Yes. A difference is a proof, a match is only a clue.
+        - label: Nothing yet.
+          feedback: You do, a single place is enough here.
+    hints:
+      - Equal formulas give the same for every number.
+    explanation: "Such a test has a **one-sided error**: its no is certain, its yes only almost."
+
+  - kind: problem
+    id: c5
+    widget: distribution
+    prompt: This test is wrong in a third of its runs. Run it at least 100 times and compare.
+    params:
+      items:
+        - label: right
+          weight: 2
+        - label: wrong
+          weight: 1
+      sample:
+        - 1
+        - 10
+        - 100
+    check:
+      predicate: draws >= 100
+    hints:
+      - Tap the 100.
+    explanation: A single run is shaky. But in 100 runs the **majority** of correct ones almost always wins.
+
+  - kind: problem
+    id: c6
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "**BPP** is the class of problems that a program solves fast with [[coin flips]]. It may be wrong in at most [[a third]] of the runs, and this for [[every]] input."
+      distractors:
+        - tables
+        - one
+    hints:
+      - The one just now was such a program.
+    explanation: The limit of a third is not sacred. Anything fixed below a half will do, because the majority pushes the error as low as you like.
+
+  - kind: explain
+    id: c7
+    title: When almost perfect will do
+    body: |-
+      For NP-complete problems, rolling dice probably helps little. But **almost perfect** is often enough.
+  
+      Example: put guards on corners so that every corridor is watched. You want as few as possible.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: false
+        nodes:
+          - id: a
+            label: A
+            x: 5
+            y: 80
+          - id: b
+            label: B
+            x: 27
+            y: 20
+          - id: c
+            label: C
+            x: 50
+            y: 80
+          - id: d
+            label: D
+            x: 73
+            y: 20
+          - id: e
+            label: E
+            x: 95
+            y: 80
+        edges:
+          - from: a
+            to: b
+          - from: b
+            to: c
+          - from: c
+            to: d
+          - from: d
+            to: e
+          - from: b
+            to: d
+
+  - kind: problem
+    id: c8
+    widget: network
+    prompt: "Quick trick, part 1: choose **two** corridors that do not touch."
+    params:
+      mode: select
+      nodes:
+        - id: A
+          x: 5
+          y: 80
+        - id: B
+          x: 27
+          y: 20
+        - id: C
+          x: 50
+          y: 80
+        - id: D
+          x: 73
+          y: 20
+        - id: E
+          x: 95
+          y: 80
+      edges:
+        - a: A
+          b: B
+        - a: B
+          b: C
+        - a: C
+          b: D
+        - a: D
+          b: E
+        - a: B
+          b: D
+    check:
+      predicate: selected.length == 2 && ((selected.includes(0) && selected.includes(2)) || (selected.includes(0) && selected.includes(3)) || (selected.includes(1) && selected.includes(3)))
+    hints:
+      - The two corridors must not share a corner.
+      - Take A–B, for example, and then a corridor without A and B.
+    explanation: Every other corridor now touches a chosen one. Put guards on both ends of the chosen ones, and everything is watched.
+
+  - kind: problem
+    id: c9
+    widget: numeric
+    prompt: The trick uses 4 guards. How many would have been enough in this network?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: false
+        nodes:
+          - id: a
+            label: A
+            x: 5
+            y: 80
+          - id: b
+            label: B
+            x: 27
+            y: 20
+          - id: c
+            label: C
+            x: 50
+            y: 80
+          - id: d
+            label: D
+            x: 73
+            y: 20
+          - id: e
+            label: E
+            x: 95
+            y: 80
+        edges:
+          - from: a
+            to: b
+          - from: b
+            to: c
+          - from: c
+            to: d
+          - from: d
+            to: e
+          - from: b
+            to: d
+    answer:
+      value: 2
+    hints:
+      - Which corners have the most corridors?
+    explanation: B and D watch all five corridors. The trick needed twice as many.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: Why is the trick **never** worse than twice the best?
+    params:
+      options:
+        - label: Every chosen corridor needs a guard of its own.
+          correct: true
+          feedback: Exactly. They do not touch, so no guard can watch two of them.
+        - label: Because you are usually lucky.
+          feedback: Nothing is left to chance here. The guarantee always holds.
+        - label: Because every network is small.
+          feedback: The guarantee holds for any size.
+    hints:
+      - How many guards does even the best solution need for 4 corridors that do not touch?
+    explanation: "Such a method is called a **2-approximation**: fast and with a guarantee. To this day no better fixed factor than 2 is known."
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: Is $A \cdot B = C$? Instead of working everything out, you take $r = (1, 1)$. Then $B r = (11, 15)$. The second row of $A$ is $(3, 4)$. What is the second entry of $A (B r)$?
+    body: |-
+      $$A = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix},\quad B = \begin{pmatrix} 5 & 6 \\ 7 & 8 \end{pmatrix}$$
+
+      $$C = \begin{pmatrix} 19 & 22 \\ 43 & 51 \end{pmatrix}$$
+    answer:
+      value: 93
+    hints:
+      - 3 · 11 + 4 · 15.
+    explanation: 33 + 60 = 93. But $C r$ gives 43 + 51 = 94. So $C$ is wrong!
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "For $r$ you roll every entry: 0 or 1. The wrong $C$ has its mistake at the bottom right. How many of the four vectors reveal it?"
+    visual:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - (0, 0)
+          - (0, 1)
+          - (1, 0)
+          - (1, 1)
+    answer:
+      value: 2
+    hints:
+      - The mistake only counts if the second entry of r is a 1.
+    explanation: "(0, 1) and (1, 1), so half of them. Rūsiņš Freivalds showed: every wrong $C$ is caught with a chance of at least ½."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: A test is wrong with chance ⅓. You run it three times and take the majority. In how many of 27 equally likely cases is it wrong?
+    visual:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - wrong
+          - cases
+        rows:
+          - - 0 of 3
+            - "8"
+          - - 1 of 3
+            - "12"
+          - - 2 of 3
+            - "6"
+          - - 3 of 3
+            - "1"
+    answer:
+      value: 7
+    hints:
+      - When is the majority wrong? With two or three errors.
+    explanation: 6 + 1 = 7, so about 26% instead of 33%. With 101 runs it is only about 0.03%.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: numeric
+    prompt: A 3-SAT formula has 800 clauses, each with three different switches. You flip a coin for every switch. How many clauses are satisfied on average?
+    answer:
+      value: 700
+    hints:
+      - A clause only fails if all three literals are false.
+      - That happens in one case out of eight.
+    explanation: ⅞ of 800 is 700. So there is always a setting that satisfies at least ⅞.
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: "Can we guarantee more than ⅞? Johan Håstad proved in 2001: for every $\\varepsilon > 0$, $\\tfrac{7}{8} + \\varepsilon$ is NP-hard. What does that mean?"
+    params:
+      options:
+        - label: More than ⅞ of the clauses can never be satisfied.
+          feedback: Often all of them can. It is about how hard that is to find.
+        - label: Fast and guaranteed to be better only works if P = NP.
+          correct: true
+          feedback: Yes. Blind coin flipping is already the best that can be guaranteed here.
+        - label: You just need more coin flips.
+          feedback: Chance probably does not help here either.
+    hints:
+      - "NP-hard means: you could use it to solve SAT fast, too."
+    explanation: So some problems are hard to solve even **roughly**.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "**PCP theorem:** every proof of an NP statement can be rewritten so that a checker reads only [[a fixed number]] of places and [[rolls]] $O(\\log n)$ random bits to pick them. It always accepts correct proofs. False statements slip through in at most [[half]] of the cases."
+      distractors:
+        - all
+        - deletes
+    hints:
+      - Think of the spoonful of soup.
+    explanation: "In short: $\\mathrm{NP} = \\mathrm{PCP}(\\log n, 1)$. The theorem is from 1992, and it is the reason why approximation can be hard."
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: buckets
+    prompt: Proven or open?
+    params:
+      buckets:
+        - id: b1
+          label: Proven
+        - id: b2
+          label: Open
+      items:
+        - label: P ⊆ BPP
+          bucket: b1
+        - label: BPP = P
+          bucket: b2
+        - label: BPP ⊆ NP
+          bucket: b2
+        - label: Primality test in P without chance
+          bucket: b1
+        - label: Comparing formulas in P without chance
+          bucket: b2
+    hints:
+      - A program need not use its coins.
+    explanation: Agrawal, Kayal and Saxena found the primality test without chance in 2002. For comparing long formulas it is still missing.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "Many believe $\\mathrm{P} = \\mathrm{BPP}$. Impagliazzo and Wigderson showed in 1997: if $\\mathrm{E} = \\mathrm{DTIME}(2^{O(n)})$ contains a problem that needs exponentially large circuits, it is true. How does that fit together?"
+    params:
+      options:
+        - label: Hardness yields pseudo-randomness that replaces real coins.
+          correct: true
+          feedback: Yes. What nobody can predict fast looks like chance to fast programs.
+        - label: Hard problems do not need chance.
+          feedback: "It is about the easy ones: they are to get rid of their coins."
+        - label: Circuits are faster than programs.
+          feedback: That does not matter here. What counts is what is hard to predict.
+    hints:
+      - Where could a program without coins get “random” bits from?
+    explanation: "A weakness becomes a strength: this idea is called **hardness versus randomness**."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain to Lux why a test that is often wrong can still become very reliable.
+    params:
+      keywords:
+        - - repeat
+          - several
+          - often
+          - many
+          - ten times
+          - again
+        - - majority
+          - unlikely
+          - smaller
+          - drops
+          - halv
+          - almost zero
+          - chance
+      min: 2
+      sample: I repeat the test many times with fresh coins and take the majority. It quickly becomes very unlikely that most runs are wrong.
+    hints:
+      - What happens to the error if you test ten times instead of once?
+    difficulty: 3
+
+srs:
+  cards_from: ["c1", "c3", "c6", "c10", "d4", "x1"]

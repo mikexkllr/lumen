@@ -1,0 +1,503 @@
+id: stats.causal.graphs
+type: concept
+title: "Pfeile lesen"
+summary: "d-Separation, Hintertüren und der Trick mit der Vordertür."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Wo fließt es?
+    body: |-
+      Stell dir Zusammenhänge wie **Wasser in Rohren** vor. Jeder Pfeil ist ein Rohr, durch das etwas fließt.
+  
+      Manche Rohre darfst du schließen, andere musst du offen lassen. Am Ende weißt du, welche.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: z
+            label: Alter
+            x: 50
+            y: 14
+          - id: x
+            label: Mittel
+            x: 15
+            y: 80
+          - id: y
+            label: gesund
+            x: 85
+            y: 80
+        edges:
+          - from: z
+            to: x
+          - from: z
+            to: y
+          - from: x
+            to: y
+            label: "?"
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: Du siehst schon, dass die Straße **nass** ist. Verrät dir der Regen noch etwas über die Unfallgefahr?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: r
+            label: Regen
+          - id: n
+            label: nass
+            tone: accent
+          - id: u
+            label: Unfall
+    params:
+      options:
+        - label: Nein, alles läuft über die nasse Straße.
+          correct: true
+        - label: Ja, Regen bleibt immer wichtig.
+          feedback: Im Bild gibt es keinen zweiten Weg vom Regen zum Unfall.
+    hints:
+      - Such einen Weg, der nicht durch die Mitte geht.
+    explanation: In einer **Kette** schließt das Wissen über die Mitte das Rohr.
+
+  - kind: problem
+    id: c2
+    widget: match
+    prompt: Drei Grundmuster. Was gehört zusammen?
+    params:
+      pairs:
+        - left: A → B → C
+          right: Kette
+        - left: A ← B → C
+          right: Gabel
+        - left: A → B ← C
+          right: Collider
+    hints:
+      - Beim Collider stoßen zwei Pfeile zusammen.
+    explanation: Aus diesen drei Mustern besteht **jeder** kausale Graph, egal wie groß.
+
+  - kind: problem
+    id: c3
+    widget: swipe
+    prompt: Niemand schaut auf B. Fließt etwas von A nach C?
+    params:
+      cards:
+        - text: A → B → C
+          right: true
+          why: Die Wirkung läuft einfach durch.
+        - text: A ← B → C
+          right: true
+          why: B schiebt beide an.
+        - text: A → B ← C
+          right: false
+          why: Zwei Ursachen treffen sich. Voneinander wissen sie nichts.
+        - text: A ← B ← C
+          right: true
+          why: Eine Kette, nur andersherum.
+      left: nein
+      right: ja
+
+  - kind: explain
+    id: c4
+    body: |-
+      Jetzt hältst du B fest. Dann dreht sich **alles** um: Kette und Gabel gehen zu, der Collider geht auf.
+  
+      Ein Weg ist zu, sobald **eine** Stelle zu ist. Sind alle Wege zu, heißen A und C **d-separiert**.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        head:
+          - ""
+          - B frei
+          - B fest
+        rows:
+          - - → B →
+            - auf
+            - zu
+          - - ← B →
+            - auf
+            - zu
+          - - → B ←
+            - zu
+            - auf
+
+  - kind: problem
+    id: c5
+    widget: buckets
+    prompt: "Führen diese Wege von X nach Y über eine **Hintertür**? Das heißt: Beginnen sie mit einem Pfeil **auf** X?"
+    params:
+      buckets:
+        - id: b1
+          label: Vordertür
+        - id: b2
+          label: Hintertür
+      items:
+        - label: X → Y
+          bucket: b1
+        - label: X ← Z → Y
+          bucket: b2
+        - label: X → M → Y
+          bucket: b1
+        - label: X ← U → W → Y
+          bucket: b2
+    hints:
+      - Schau nur auf den ersten Pfeil neben X.
+    explanation: Durch die Vordertür läuft die echte Wirkung. Durch die Hintertür kommt nur ein **Scheinzusammenhang**.
+
+  - kind: problem
+    id: c6
+    widget: choice
+    prompt: Du willst die Wirkung von X auf Y messen. Was musst du festhalten?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: x
+            label: X
+            x: 10
+            y: 55
+          - id: m
+            label: M
+            x: 50
+            y: 55
+          - id: y
+            label: Y
+            x: 90
+            y: 55
+          - id: z
+            label: Z
+            x: 50
+            y: 12
+          - id: k
+            label: K
+            x: 50
+            y: 95
+        edges:
+          - from: x
+            to: m
+          - from: m
+            to: y
+          - from: z
+            to: x
+          - from: z
+            to: y
+          - from: x
+            to: k
+          - from: y
+            to: k
+    params:
+      layout: grid
+      options:
+        - label: Nur Z
+          correct: true
+        - label: Z und M
+          feedback: M liegt auf dem echten Weg. Hältst du es fest, verschwindet die Wirkung.
+        - label: Z und K
+          feedback: Bei K stoßen Pfeile zusammen. Was passiert, wenn man einen Collider festhält?
+        - label: Gar nichts
+          feedback: Dann bleibt ein Weg offen, der mit einem Pfeil auf X beginnt.
+    hints:
+      - Such den Weg, der mit einem Pfeil **auf** X beginnt.
+    explanation: Z schließt die Hintertür. M gehört zur Wirkung, K ist ein Collider. Mehr festhalten ist nicht besser.
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Ein Mittel heilt 90 % der Jungen und 50 % der Alten. 60 % der Menschen sind jung. Wie viel Prozent heilt es, wenn **alle** es nehmen?
+    params:
+      unit: "%"
+    answer:
+      value: 74
+    hints:
+      - Misch die zwei Quoten mit den Anteilen 0,6 und 0,4.
+      - 0,6 · 90 + 0,4 · 50
+    explanation: 54 + 20 = 74. Gewichtet wird mit **allen** Menschen, nicht nur mit denen, die das Mittel wirklich nahmen.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: "In den Akten nahmen es vor allem Alte: 80 % der Nutzer sind alt. Wie viel Prozent der **Nutzer** wurden gesund?"
+    visual:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - parts:
+              - size: 20
+                text: jung
+              - size: 80
+                text: alt
+                tone: muted
+        caption: Menschen, die das Mittel nahmen
+    params:
+      unit: "%"
+    answer:
+      value: 58
+    hints:
+      - 0,2 · 90 + 0,8 · 50
+    explanation: 18 + 40 = 58. **Sehen** gibt 58 %, **Tun** gäbe 74 %. Wer das verwechselt, verwirft ein gutes Mittel.
+
+  - kind: problem
+    id: c9
+    widget: cloze
+    prompt: Fülle die Lücken.
+    params:
+      text: "P(Y | X) fragt: Was sehe ich bei Leuten, die X [[haben]]? P(Y | do(X)) fragt: Was passiert, wenn ich X [[setze]]? Das do löscht alle Pfeile, die [[auf]] X zeigen."
+      distractors:
+        - von
+        - vergessen
+        - messen
+    explanation: "Das Los macht genau das: Es kappt alles, was sonst über X entscheidet."
+
+  - kind: problem
+    id: c10
+    widget: swipe
+    prompt: Stimmt das?
+    params:
+      cards:
+        - text: Je mehr Größen man festhält, desto besser.
+          right: false
+          why: Collider und Zwischenstationen schaden.
+        - text: Die Pfeile kann man immer aus den Daten ablesen.
+          right: false
+          why: Dazu gleich mehr bei den Experten.
+        - text: Ein Weg ist zu, wenn eine einzige Stelle zu ist.
+          right: true
+        - text: Auch Folgen eines Colliders öffnen den Weg ein Stück.
+          right: true
+          why: Sie verraten ja etwas über ihn.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "Das **Back-door-Theorem**: Z enthält keine Folgen von X und schließt alle Hintertüren. Ordne den Beweis."
+    params:
+      items:
+        - label: $P(y\mid do(x))$
+        - label: $=\sum_z P(y\mid do(x),z)\,P(z\mid do(x))$
+        - label: $=\sum_z P(y\mid do(x),z)\,P(z)$
+        - label: $=\sum_z P(y\mid x,z)\,P(z)$
+    hints:
+      - Zuerst wird nach z aufgeteilt.
+      - "Danach fällt das do beim Z weg: Z ist keine Folge von X."
+    explanation: "Schritt 3 braucht: X ändert Z nicht. Schritt 4 braucht: Bei festem Z ist keine Hintertür mehr offen, also ist Sehen gleich Tun."
+    difficulty: 2
+
+  - kind: explain
+    id: d2
+    depth: 2
+    body: |-
+      Was, wenn die Störgröße U **unsichtbar** ist? Dann hilft manchmal die Station dazwischen.
+  
+      Rauchen wirkt hier nur über Teer. Man misst X → M und M → Y einzeln und setzt beides zusammen. Das heißt **Front-door-Kriterium**.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: u
+            label: U
+            sub: unsichtbar
+            tone: muted
+            x: 50
+            y: 12
+          - id: x
+            label: Rauchen
+            x: 12
+            y: 80
+          - id: m
+            label: Teer
+            x: 50
+            y: 80
+          - id: y
+            label: Krebs
+            x: 88
+            y: 80
+        edges:
+          - from: u
+            to: x
+            dashed: true
+          - from: u
+            to: y
+            dashed: true
+          - from: x
+            to: m
+          - from: m
+            to: y
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: X hebt die Chance auf Teer von 10 % auf 90 %. Teer hebt das Risiko, bei festem X gemittelt, von 30 % auf 60 %. Um wie viele Punkte hebt X das Risiko?
+    params:
+      unit: "%"
+    answer:
+      value: 24
+    hints:
+      - Teer wird um 0,8 häufiger. Was bringt jedes bisschen Teer?
+      - 0,8 · 30
+    explanation: "0,8 · 30 = 24 Punkte, obwohl U nie gemessen wurde. Voraussetzung: X wirkt **nur** über M, und U berührt M nicht."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: Zwei verborgene Größen U und W. Z kam vor X und hängt mit X und Y zusammen. Festhalten?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: u
+            label: U
+            tone: muted
+            x: 18
+            y: 12
+          - id: w
+            label: W
+            tone: muted
+            x: 82
+            y: 12
+          - id: z
+            label: Z
+            x: 50
+            y: 48
+          - id: x
+            label: X
+            x: 18
+            y: 88
+          - id: y
+            label: Y
+            x: 82
+            y: 88
+        edges:
+          - from: u
+            to: x
+          - from: u
+            to: z
+          - from: w
+            to: z
+          - from: w
+            to: y
+          - from: x
+            to: y
+    params:
+      options:
+        - label: Nein, Z ist ein Collider.
+          correct: true
+        - label: Ja, denn Z kam vor X.
+          feedback: Der Zeitpunkt reicht nicht. Wie viele Pfeile zeigen auf Z?
+        - label: Ja, denn Z hängt mit beiden zusammen.
+          feedback: Das täte eine Störgröße auch. Aber zeigt hier ein Pfeil **von** Z weg?
+    hints:
+      - Verfolge den Weg X ← U → Z ← W → Y.
+    explanation: Ohne Z ist der Weg zu. Mit Z geht er auf. Diese Form heißt **M-Verzerrung**.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: Wie viele Graphen gibt es für drei Größen A, B, C? Jedes Paar hat keinen Pfeil oder einen in eine der zwei Richtungen. **Kreise** sind verboten.
+    answer:
+      value: 25
+    hints:
+      - "Drei Paare mit je drei Möglichkeiten: 3 · 3 · 3."
+      - Wie viele davon laufen im Kreis?
+    explanation: 27 − 2 Kreise = 25. Bei zehn Größen sind es schon rund 4 · 10¹⁸. Darum ist **Kausalentdeckung** so schwer.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: choice
+    prompt: Welcher Graph macht aus Daten ein **anderes** Muster als die übrigen drei?
+    params:
+      layout: grid
+      options:
+        - label: A → B → C
+        - label: A ← B ← C
+        - label: A ← B → C
+        - label: A → B ← C
+          correct: true
+    hints:
+      - "Wann sind A und C unabhängig: ohne B oder mit festem B?"
+    explanation: "Die ersten drei sind **Markov-äquivalent**: Beobachten allein trennt sie nie. Nur Collider ohne Querpfeil A–C hinterlassen eine eigene Spur (Verma und Pearl, 1990)."
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: buckets
+    prompt: Was ist bewiesen, und was ist eine **Annahme** oder offene Frage?
+    params:
+      buckets:
+        - id: b1
+          label: Bewiesen
+        - id: b2
+          label: Annahme / offen
+      items:
+        - label: Die do-Regeln sind vollständig
+          bucket: b1
+        - label: Der Graph zeigt alle Störgrößen
+          bucket: b2
+        - label: A → B und A ← B sehen gleich aus
+          bucket: b1
+        - label: Viele Daten verraten den Graphen
+          bucket: b2
+    hints:
+      - Was über den Graphen **hinausgeht**, kann die Mathematik nicht liefern.
+    explanation: "Vollständig heißt: Findet der do-Kalkül keine Formel, gibt es keine. Das zeigten 2006 zwei Gruppen. Woher der Graph kommt, bleibt die schwere Frage."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum ist es nicht immer gut, möglichst viele Größen festzuhalten?"
+    params:
+      keywords:
+        - - collider
+          - zusammenstoß
+          - zwei pfeile
+          - zwischenstation
+          - mediator
+        - - öffnet
+          - geht auf
+          - scheinzusammenhang
+          - falscher zusammenhang
+          - verschwindet
+          - verzerr
+        - - störgröße
+          - hintertür
+          - gabel
+          - gemeinsame ursache
+      sample: Eine Störgröße muss man festhalten, das schließt die Hintertür. Hält man aber einen Collider fest, öffnet sich ein neuer Weg, und ein Scheinzusammenhang entsteht.
+    difficulty: 3
+
+srs:
+  cards_from: ["c5", "c7", "d3"]

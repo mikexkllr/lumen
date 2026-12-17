@@ -1,0 +1,234 @@
+id: stats.distributions.bus
+type: concept
+title: "Why the bus always takes so long"
+summary: "Discover the waiting time paradox with Lux, and where else it lurks."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      On average a bus leaves here **every 10 minutes**. You turn up at some random time.
+  
+      How long do you wait on average?
+    choices:
+      - label: 5 minutes, half of that.
+        reply: That sounds logical. Let us see what the timetable says.
+      - label: More than 5 minutes.
+        reply: From experience? Then let us find the reason.
+      - label: Less than 5 minutes.
+        reply: A lucky one! Let us see what the timetable says.
+
+  - kind: talk
+    id: c2
+    goal: Count time instead of buses
+    say: |-
+      Here is the real timetable. Sometimes the next bus follows after 5 minutes, sometimes after 15. On average it is 10.
+  
+      How many minutes of this hour lie in a **long** gap?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 60
+        step: 5
+        jumps:
+          - from: 0
+            to: 5
+          - from: 5
+            to: 20
+          - from: 20
+            to: 25
+          - from: 25
+            to: 40
+          - from: 40
+            to: 45
+          - from: 45
+            to: 60
+        unit: min
+      interactive: false
+    task:
+      widget: numeric
+      prompt: Minutes in long gaps
+      params:
+        unit: min
+      answer:
+        value: 45
+      explanation: "Three long gaps of 15 minutes each: 3 · 15 = 45."
+      hints:
+        - Count the big arcs.
+        - There are three arcs of 15 minutes each.
+    nudges:
+      - Count the big arcs.
+      - There are three arcs of 15 minutes each.
+    done: Short and long gaps are **equally common**. But the long ones fill three quarters of the time.
+
+  - kind: talk
+    id: c3
+    goal: See that long gaps catch more people
+    say: |-
+      You arrive at a random minute. Which gap do you fall into?
+  
+      Send first 10, then 100 passengers to the stop.
+    board:
+      widget: distribution
+      params:
+        items:
+          - label: short gap
+            weight: 5
+          - label: long gap
+            weight: 15
+        sample:
+          - 1
+          - 10
+          - 100
+      interactive: true
+    watch:
+      - when: draws >= 100
+        say: And yet the timetable has just as many short gaps as long ones!
+    choices:
+      - label: Into both equally often
+        reply: That is how many gaps there are. But how wide are they?
+      - label: Into the long one, three times as often
+        correct: true
+        reply: Exactly. It is three times as wide and catches three times as many people.
+    nudges:
+      - Send 100 people and compare the bars.
+
+  - kind: talk
+    id: c4
+    goal: Work out the mean waiting time
+    say: |-
+      Now let us do the maths. In the short gap you wait 2.5 minutes on average, in the long one 7.5.
+  
+      The chances are ¼ and ¾. What does that give on average?
+    task:
+      widget: numeric
+      prompt: ¼ · 2.5 + ¾ · 7.5 = ?
+      params:
+        unit: min
+      answer:
+        value: 6.25
+        tolerance: 0.06
+      explanation: 0.625 + 5.625 = 6.25 minutes. More than the expected 5.
+      hints:
+        - ¼ of 2.5 is 0.625.
+        - ¾ of 7.5 is 5.625. Now add them.
+    nudges:
+      - ¼ of 2.5 is 0.625.
+      - ¾ of 7.5 is 5.625. Now add them.
+    done: 6.25 instead of 5 minutes, although on average there is a bus every 10 minutes.
+
+  - kind: talk
+    id: c5
+    goal: Discover that regularity is best
+    say: |-
+      Now you plan the timetable. Two gaps share 20 minutes. x is the first, the rest is the second.
+  
+      Search blindly for the x with the **shortest** wait.
+    task:
+      widget: hunt
+      prompt: Find the valley of the waiting time.
+      params:
+        mode: valley
+        min: 1
+        max: 19
+        tries: 6
+        tolerance: 0.6
+        expr: (x**2 + (20 - x)**2)/40
+      explanation: At x = 10 both gaps are equally long, and you wait only 5 minutes.
+      hints:
+        - Go where the line falls.
+        - What should the two gaps look like to be fair?
+    nudges:
+      - Go where the line falls.
+      - What should the two gaps look like to be fair?
+    done: Ten and ten. Only a **regular** service achieves the 5 minutes. Every fluctuation costs you time.
+
+  - kind: talk
+    id: c6
+    goal: Understand the extreme case
+    say: |-
+      And if the buses come **completely at random**, on average every 10 minutes?
+  
+      Then there are tiny gaps and huge ones. What is your guess?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 40
+        y:
+          - 0
+          - 1.1
+        xLabel: gap in minutes
+        numbers: true
+        fns:
+          - expr: exp(-x/10)
+      interactive: false
+    choices:
+      - label: 5 minutes
+        reply: That would need a regular service. Here the gaps vary enormously.
+      - label: 10 minutes
+        correct: true
+        reply: "Yes, the full time. Chance has no memory: whenever you arrive, it takes another 10 minutes on average."
+      - label: 20 minutes
+        reply: That is the average length of the whole gap you fall into. But you arrive in the middle of it.
+    nudges:
+      - Random buses have no memory. How long does it take on average until the next one?
+    done: "As a formula: the wait is $E[X^2] / 2E[X]$. The more the gaps X vary, the longer you wait."
+
+  - kind: talk
+    id: c7
+    goal: Find the pattern in a new story
+    say: |-
+      The same thing hides in schools. A school has two classes: one with 10 children and one with 30. The head says: “20 on average.”
+  
+      You ask all 40 children about their class size. What is **their** average?
+    task:
+      widget: numeric
+      prompt: Average as the children see it
+      answer:
+        value: 25
+      explanation: "10 children say 10, 30 children say 30: (100 + 900) ÷ 40 = 25."
+      hints:
+        - 10 children say “10”, 30 children say “30”.
+        - (10 · 10 + 30 · 30) ÷ 40
+    nudges:
+      - 10 children say “10”, 30 children say “30”.
+      - (10 · 10 + 30 · 30) ÷ 40
+    done: Both are right. One counts **classes**, the other counts **children**.
+
+  - kind: talk
+    id: c8
+    goal: Explain the paradox yourself
+    say: "Your turn: why do most people sit in trains that are **fuller** than average?"
+    ask:
+      keywords:
+        - - more people
+          - more passengers
+          - many people
+          - many passengers
+          - most
+          - more travellers
+          - many travellers
+          - full trains
+          - in full trains
+          - empty trains
+          - in empty trains
+          - hardly anyone
+          - nobody
+          - more often
+          - more likely
+      sample: Full trains hold many people, empty ones hardly anyone. If you ask the people, full trains count more often.
+    nudges:
+      - How many people can tell you about the empty train?
+      - "Think of the large class: who is in it?"
+    done: "This is called the **inspection paradox**: if you look in at random, you meet the big ones more often than the small ones."

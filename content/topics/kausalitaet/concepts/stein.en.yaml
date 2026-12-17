@@ -1,0 +1,242 @@
+id: stats.causal.stein
+type: concept
+title: "Stein’s crazy discovery"
+summary: "Find out with Lux why single measurements should never be taken quite at face value."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a prediction
+    say: |-
+      Baseball, spring 1970. Roberto Clemente gets a hit in **40%** of his first 45 attempts. That is sensational.
+  
+      What will he manage for the rest of the season?
+    choices:
+      - label: About 40% again
+        reply: He has shown he can. Let us see how the other players did.
+      - label: Somewhat less
+        reply: Why, though? Let us see how the other players did.
+      - label: Even more
+        reply: On a roll? Let us see how the other players did.
+
+  - kind: talk
+    id: c2
+    goal: See the pull towards the middle
+    say: |-
+      18 players, one dot each. To the right: the start in per cent. Upwards: the rest of the season.
+  
+      On the steep line both would be equal. Turn it until it fits the dots. What do you notice?
+    board:
+      widget: slider
+      params:
+        expr: 26.5 + c*(x - 26.5)
+        sliders:
+          - id: c
+            label: Steepness
+            min: 0
+            max: 1
+            step: 0.1
+            initial: 1
+        x:
+          - 10
+          - 45
+        y:
+          - 10
+          - 45
+        showCoordinates: false
+        markers:
+          - x: 40
+            y: 34.6
+          - x: 37.8
+            y: 29.8
+          - x: 35.6
+            y: 27.6
+          - x: 33.3
+            y: 22.2
+          - x: 31.1
+            y: 27.3
+          - x: 31.1
+            y: 27
+          - x: 28.9
+            y: 26.3
+          - x: 26.7
+            y: 21
+          - x: 24.4
+            y: 26.9
+          - x: 24.4
+            y: 23
+          - x: 22.2
+            y: 26.4
+          - x: 22.2
+            y: 25.6
+          - x: 22.2
+            y: 30.3
+          - x: 22.2
+            y: 22.6
+          - x: 20
+            y: 28.6
+          - x: 17.8
+            y: 31.6
+          - x: 15.6
+            y: 20
+      interactive: true
+    watch:
+      - when: c <= 0.3
+        say: Now the line runs right through the cloud. It is almost flat!
+      - when: c <= 0.6
+        say: Better already. Can it go flatter still?
+    choices:
+      - label: All lie on the line.
+        reply: "Look at the far right: are the dots on, above or below the line?"
+      - label: Strong starters drop, weak ones rise.
+        correct: true
+        reply: Yes. Everyone slides towards the middle. Part of the start was simply good or bad luck.
+      - label: Strong starters get even better.
+        reply: "Read off the dot on the far right: start 40, and the rest?"
+    nudges:
+      - Compare the dots on the far right and far left with the line.
+
+  - kind: talk
+    id: c3
+    goal: Find the best shrinkage blindly
+    say: |-
+      So let us pull everyone to the middle. But how far? x = 1 means: everyone keeps their start value. x = 0: everyone gets the average.
+  
+      The height is the **total error** for all 18. Find the valley!
+    task:
+      widget: hunt
+      prompt: How much of the own start value should remain?
+      params:
+        mode: valley
+        min: 0
+        max: 1
+        tries: 6
+        tolerance: 0.06
+        expr: 82.51*x**2 - 31.26*x + 24.3
+      explanation: The valley is at about 0.19. Only a fifth of one’s own lead remains.
+      hints:
+        - Probe the middle first.
+        - The valley is closer to 0 than to 1.
+    nudges:
+      - Probe the middle first.
+      - The valley is closer to 0 than to 1.
+    done: Only about a **fifth** of one’s own distance counts! The total error falls from 76 to just over 21.
+
+  - kind: talk
+    id: c4
+    goal: Work out the shrinkage for one person
+    say: |-
+      Now you do the shrinking. Alvis started with 15.6%. The average of all is 26.5%. So he is 10.9 below it.
+  
+      Keep a fifth of that. What prediction do you get?
+    task:
+      widget: numeric
+      prompt: Prediction in per cent, to one decimal
+      params:
+        unit: "%"
+      answer:
+        value: 24.3
+        tolerance: 0.06
+      explanation: 10.9 ÷ 5 ≈ 2.2 and 26.5 − 2.2 = 24.3.
+      hints:
+        - A fifth of 10.9 is about 2.2.
+        - 26.5 − 2.2 = ?
+    nudges:
+      - A fifth of 10.9 is about 2.2.
+      - 26.5 − 2.2 = ?
+    done: He went on to manage 20%. Your value is just closer than the 15.6. Shrinking wins for 16 of the 18 players.
+
+  - kind: talk
+    id: c5
+    goal: Feel the provocation
+    say: |-
+      And now it gets crazy. In 1956 Charles Stein proved: this **always** works as soon as you estimate three or more quantities.
+  
+      Even for fever, wheat price and goal rate together, measured equally precisely. Do you believe it?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🌡️
+            label: fever
+          - icon: 🌾
+            label: price
+          - icon: ⚽
+            label: goals
+        sep: +
+      interactive: false
+    choices:
+      - label: Never, they have nothing to do with each other.
+        reply: Many experts reacted the same way. Let us look for the reason.
+      - label: Perhaps, if you only count the sum of the errors.
+        reply: You are on a hot trail. Let us look for the reason.
+
+  - kind: talk
+    id: c6
+    goal: See that measured points lie too far out
+    say: |-
+      Take three quantities as a point in space. Its true distance from the centre is 5, squared **25**.
+  
+      Each of the three measurements wobbles and adds 1 to the square on average. How large is the **measured** square on average?
+    task:
+      widget: numeric
+      prompt: Measured squared distance
+      answer:
+        value: 28
+      explanation: 25 + 1 + 1 + 1 = 28.
+      hints:
+        - Three directions, each adds 1.
+        - 25 + 3 = ?
+    nudges:
+      - Three directions, each adds 1.
+      - 25 + 3 = ?
+    done: Noise pushes the point **outwards** on average. The more quantities, the further. So you pull it back a little.
+
+  - kind: talk
+    id: c7
+    goal: Justify shrinkage yourself
+    say: "Say it in your own words: why should you not fully trust the **best** value in a long list?"
+    ask:
+      keywords:
+        - - luck
+          - chance
+          - noise
+          - wobble
+          - fluctuat
+          - outlier
+          - too high
+          - exaggerated
+          - too far
+          - middle
+          - average
+          - not only skill
+          - lucky
+      sample: Whoever is at the very top was usually lucky too. The true value is probably closer to the middle.
+    nudges:
+      - What do you need besides skill to be at the very top?
+      - Think of Clemente’s start and the rest of the season.
+    done: Exactly. At the very top you often find those who were good **and** lucky.
+
+  - kind: talk
+    id: c8
+    goal: Recognise the limit of the theorem
+    say: |-
+      Finally, the catch. Shrinking lowers the **total error**.
+  
+      For whom can it still be a bad deal?
+    choices:
+      - label: For nobody, every single value gets better.
+        reply: Imagine someone who really is uniquely good. What does shrinking do to them?
+      - label: For truly exceptional talents
+        correct: true
+        reply: Yes. They get pulled down too much. The theorem only promises something for the **sum**.
+      - label: For players right in the middle
+        reply: How far are they actually moved?
+    nudges:
+      - Who really is far away from the middle?

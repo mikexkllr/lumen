@@ -1,0 +1,518 @@
+id: logic.foundations.cardinals
+type: concept
+title: "Equally many, without counting"
+summary: "Compare infinite sets: bijections, the Cantor–Schröder–Bernstein theorem and cardinal numbers."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 17
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Counting without numbers
+    body: |-
+      In the cinema every seat is taken and nobody is standing. You know at once: **equally many** people and seats. Without counting at all.
+  
+      With this one idea Georg Cantor measured the infinite.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🧍
+            n: 5
+            label: people
+          - icon: 💺
+            n: 5
+            label: seats
+        sep: ↔
+
+  - kind: problem
+    id: c1
+    widget: pixels
+    prompt: Give every child exactly one seat. No seat may be taken twice.
+    body: Each row is a child, each column a seat.
+    params:
+      labels:
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+        - - "1"
+          - "2"
+          - "3"
+          - "4"
+    check:
+      predicate: on == 4 && sum(row(0)) == 1 && sum(row(1)) == 1 && sum(row(2)) == 1 && sum(row(3)) == 1 && sum(col(0)) == 1 && sum(col(1)) == 1 && sum(col(2)) == 1 && sum(col(3)) == 1
+    hints:
+      - Exactly one square in each row.
+      - And exactly one in each column too.
+    explanation: Every row and every column has exactly one square. That is what a perfect pairing looks like.
+
+  - kind: explain
+    id: c2
+    title: Bijection
+    body: |-
+      If a pairing gives everyone **exactly one** partner, it is called a **bijection**.
+  
+      Two sets have the same **cardinality** if there is a bijection between them. This works for infinite sets too.
+    visual:
+      widget: figure
+      params:
+        scene: table
+        rowHead: true
+        rows:
+          - - n
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - …
+          - - 2n
+            - "2"
+            - "4"
+            - "6"
+            - "8"
+            - …
+
+  - kind: problem
+    id: c3
+    widget: buckets
+    prompt: Every integer n gets a target among the integers. What happens?
+    body: "$\\lfloor x \\rfloor$ means: round down."
+    params:
+      buckets:
+        - id: b1
+          label: Bijection
+        - id: b2
+          label: Some targets stay empty
+        - id: b3
+          label: Some targets taken twice
+      items:
+        - label: $n \mapsto n + 1$
+          bucket: b1
+        - label: $n \mapsto 2n$
+          bucket: b2
+        - label: $n \mapsto -n$
+          bucket: b1
+        - label: $n \mapsto \lfloor n/2 \rfloor$
+          bucket: b3
+        - label: $n \mapsto n^3$
+          bucket: b2
+        - label: $n \mapsto \lfloor n/3 \rfloor$
+          bucket: b3
+    hints:
+      - Try n = 0, 1, 2 and −1.
+      - "With $2n$: who lands on 3?"
+    explanation: Shifting and flipping hit every target exactly once. $2n$ misses the odd numbers, rounding down sends several to the same target.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: The rule $x \mapsto 5x$ stretches the interval (0, 1) to (0, 5). Which x lands on 2?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 5
+        step: 1
+        marks:
+          - at: 2
+            label: "2"
+        ranges:
+          - from: 0
+            to: 1
+            label: (0, 1)
+    answer:
+      value: 0.4
+      tolerance: 0.001
+    hints:
+      - Find x with 5x = 2.
+    explanation: 2 ÷ 5 = 0.4. Every target has exactly one start. So a short and a long interval have the same cardinality.
+
+  - kind: problem
+    id: c5
+    widget: choice
+    prompt: The curve lives only between 0 and 1. It hits **every** height exactly once. What follows?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - -8
+          - 8
+        fns:
+          - expr: 1/(1 - x) - 1/x
+        caption: y = 1/(1 − x) − 1/x
+    params:
+      options:
+        - label: There are as many numbers between 0 and 1 as on the whole number line.
+          correct: true
+        - label: The number line has more points.
+          feedback: Every height has exactly one partner below. Is anyone left over?
+        - label: There are only countably many numbers between 0 and 1.
+          feedback: The curve says nothing about counting. It compares two sets.
+    hints:
+      - A curve that hits every height exactly once is a bijection.
+    explanation: The curve climbs from −∞ to +∞. It pairs every point of the interval (0, 1) with exactly one real number.
+
+  - kind: explain
+    id: c6
+    title: Fitting in both ways is enough
+    body: |-
+      A bijection is often hard to find. An **injection** is easier: everyone gets their own seat, and seats may stay empty.
+  
+      **Cantor–Schröder–Bernstein theorem:** if A fits into B and B into A, both have the same cardinality.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: a
+            label: A
+            x: 20
+            y: 50
+          - id: b
+            label: B
+            x: 80
+            y: 50
+        edges:
+          - from: a
+            to: b
+            label: fits in
+          - from: b
+            to: a
+            label: fits in
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: Does [0, 1] **with** both end points fit into (0, 1) **without** them? The rule $x \mapsto \frac{x}{2} + \frac{1}{4}$ squeezes everything together. Where does 1 land?
+    visual:
+      widget: figure
+      params:
+        scene: scale
+        min: 0
+        max: 1
+        step: 0.25
+        marks:
+          - at: 0
+            dot: closed
+          - at: 1
+            dot: closed
+            label: "?"
+        ranges:
+          - from: 0
+            to: 1
+    answer:
+      value: 0.75
+      tolerance: 0.001
+    hints:
+      - Put x = 1.
+    explanation: 1/2 + 1/4 = 0.75. Everything now lies between 0.25 and 0.75, safely inside (0, 1).
+
+  - kind: problem
+    id: c8
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "(0, 1) lies inside [0, 1]. The other way round, [0, 1] fits into (0, 1) when shrunk. So by the theorem there is a [[bijection]]: both sets have the [[same]] cardinality, even though one has two points [[more]]."
+      distractors:
+        - gap
+        - different
+        - fewer
+    explanation: With infinite sets, points may be missing without there being “fewer”.
+
+  - kind: problem
+    id: c9
+    widget: tiles
+    prompt: "Zip: interleave the digits of 0.27 and 0.81 into **one** number. Start with 0.27. What comes after the point?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 1
+        points:
+          - x: 0.27
+            y: 0.81
+            label: P
+        caption: P = (0.27, 0.81)
+    params:
+      tiles:
+        - "1"
+        - "2"
+        - "7"
+        - "8"
+    answer:
+      sequence:
+        - "2"
+        - "8"
+        - "7"
+        - "1"
+    hints:
+      - Take one digit from each number in turn.
+    explanation: 0.27 and 0.81 become 0.2871. So every point of the square gets its own number on the line.
+
+  - kind: problem
+    id: c10
+    widget: choice
+    prompt: With the zip, the square fits into the line. The line fits into the square anyway. What follows?
+    params:
+      options:
+        - label: The square and its side have equally many points.
+          correct: true
+        - label: The square has more points because it has area.
+          feedback: Area measures something other than cardinality. Ask the theorem you just met.
+        - label: Nothing, because 0.1999… = 0.2 gets in the way.
+          feedback: "Well spotted! But settle on one way of writing it: then it is still an injection."
+    hints:
+      - Fitting in both ways is enough.
+    explanation: In 1877 Cantor wrote to Dedekind about it that he **saw** it but did not **believe** it.
+
+  - kind: problem
+    id: c11
+    widget: swipe
+    prompt: "Lightning round: true or false?"
+    params:
+      cards:
+        - text: There are as many fractions as natural numbers.
+          right: true
+        - text: (0, 1) has fewer points than (0, 100).
+          right: false
+          why: Stretching by a factor of 100 is a bijection.
+        - text: The plane has more points than a line.
+          right: false
+          why: "The zip shows: equally many."
+        - text: There are more real numbers than natural numbers.
+          right: true
+        - text: An infinite set can be as large as a proper part of itself.
+          right: true
+    explanation: Length, area and density do not count here. All that counts is whether there is a perfect pairing.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: order
+    prompt: "Prove Cantor’s theorem: every set M has more subsets than elements. Put the steps in order."
+    params:
+      items:
+        - label: Take any map $f$ from $M$ to the power set $P(M)$.
+        - label: "Form $D = \\{x \\in M : x \\notin f(x)\\}$."
+        - label: Suppose $D = f(d)$ for some $d$ in $M$.
+        - label: Then $d \in D$ exactly when $d \notin D$.
+        - label: That is impossible, so $f$ never hits the set $D$.
+    hints:
+      - D contains everyone who is not in their own set.
+      - The assumption only comes once D has been built.
+    explanation: No map from M hits every subset. The other way round, M fits in via $x \mapsto \{x\}$. So $|M| < |P(M)|$.
+    difficulty: 2
+
+  - kind: explain
+    id: d2
+    depth: 2
+    title: Names for the infinite
+    body: |-
+      Infinite sizes are called **cardinal numbers**. The smallest is **ℵ₀** (aleph null), the size of ℕ. Next comes **ℵ₁**.
+  
+      Every real number can be written as a sequence of 0s and 1s. That is why ℝ has the size $\mathfrak{c} = 2^{\aleph_0}$.
+    visual:
+      widget: figure
+      params:
+        scene: formula
+        tex: \aleph_0 < \aleph_1 \le 2^{\aleph_0} = \mathfrak{c}
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: rewrite
+    prompt: Prove $\mathfrak{c} \cdot \mathfrak{c} = \mathfrak{c}$. This is the zip in formulas.
+    params:
+      start: c · c
+      target: c
+      maxMoves: 8
+      rules:
+        - name: Definition
+          from: c
+          to: 2^ ℵ₀
+          both: true
+        - name: Powers times
+          from: 2^ ?x · 2^ ?y
+          to: 2^ ( ?x + ?y )
+        - name: Interleave
+          from: ( ℵ₀ + ℵ₀ )
+          to: ℵ₀
+    hints:
+      - First write both c’s as powers.
+      - At the end, use the definition backwards.
+    explanation: ℵ₀ + ℵ₀ = ℵ₀, because even and odd numbers together fill ℕ. It follows that the plane is as large as the line.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: buckets
+    prompt: How large is the set?
+    params:
+      buckets:
+        - id: b1
+          label: $\aleph_0$
+        - id: b2
+          label: $\mathfrak{c}$
+        - id: b3
+          label: $2^{\mathfrak{c}}$
+      items:
+        - label: all computer programs
+          bucket: b1
+        - label: points in a cube
+          bucket: b2
+        - label: all subsets of ℝ
+          bucket: b3
+        - label: all sequences of 0s and 1s
+          bucket: b2
+        - label: all functions ℝ → ℝ
+          bucket: b3
+        - label: all **continuous** functions ℝ → ℝ
+          bucket: b2
+        - label: all integer polynomials
+          bucket: b1
+    hints:
+      - Finite texts can be listed by length.
+      - A continuous function is fixed once you know its values at all fractions.
+    explanation: "Continuous functions: $\\mathfrak{c}^{\\aleph_0} = 2^{\\aleph_0 \\cdot \\aleph_0} = \\mathfrak{c}$. Arbitrary functions: $\\mathfrak{c}^{\\mathfrak{c}} = 2^{\\mathfrak{c}}$."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: choice
+    prompt: √2 solves the equation x² − 2 = 0. Roots of integer polynomials are called **algebraic**, all other numbers **transcendental**. What do you know now?
+    params:
+      options:
+        - label: Almost all real numbers are transcendental.
+          correct: true
+        - label: There are only a few transcendental numbers, such as π and e.
+          feedback: Those are the ones we know by name. But try counting the algebraic ones.
+        - label: There are equally many of both.
+          feedback: There are countably many polynomials, each with finitely many roots.
+    hints:
+      - How many integer polynomials are there?
+    explanation: ℵ₀ polynomials with finitely many roots each give ℵ₀ algebraic numbers. Cantor showed this in 1874 without hunting for a single transcendental number.
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: swipe
+    prompt: "**Provable** in ZFC?"
+    params:
+      cards:
+        - text: $\aleph_0 + \aleph_1 = \aleph_1$
+          right: true
+        - text: $2^{\aleph_1} > \aleph_1$
+          right: true
+        - text: $\aleph_1 \cdot \aleph_1 = \aleph_2$
+          right: false
+          why: "Infinite cardinals: κ · κ = κ."
+        - text: From $\kappa < \lambda$ it follows that $2^{\kappa} < 2^{\lambda}$.
+          right: false
+          why: It is consistent that $2^{\aleph_0} = 2^{\aleph_1}$.
+      left: no
+      right: yes
+    explanation: Sums and products of infinite cardinals are simply the maximum. With powers, surprisingly much is left open.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: cloze
+    prompt: Fill in the gaps.
+    params:
+      text: "Are two sets always comparable, that is $|A| \\le |B|$ or $|B| \\le |A|$? Friedrich Hartogs showed in 1915: over ZF this is equivalent to the [[axiom of choice]]. Without that axiom there can be sets that stand [[side by side]]: neither fits [[injectively]] into the other."
+      distractors:
+        - axiom of infinity
+        - surjectively
+    explanation: For every set there is a well-ordered one that does not fit into it. If all are comparable, the set fits into that one and inherits its order.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: choice
+    prompt: "**Partition principle:** if there is a surjection from A onto B, there is an injection from B into A. With choice this is easy. Is the **converse** true: does the principle imply the axiom of choice?"
+    params:
+      options:
+        - label: Yes, Zermelo already showed it.
+          feedback: In 1904 Zermelo showed that choice yields well-orders. That is something else.
+        - label: No, Cohen found a counter-model.
+          feedback: Cohen found models without choice. Nobody has shown that the principle holds in one of them.
+        - label: It is regarded as open.
+          correct: true
+    hints:
+      - The question is more than a hundred years old.
+    explanation: It is regarded as one of the oldest open questions in set theory.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why does a square have as many points as its side?"
+    params:
+      keywords:
+        - - reißverschluss
+          - verschränk
+          - abwechselnd
+          - ziffern
+          - misch
+          - zip
+          - interleav
+          - in turn
+          - alternat
+          - digits
+          - mix
+        - - eigene zahl
+          - genau ein
+          - eindeutig
+          - partner
+          - passt
+          - injekt
+          - bijekt
+          - zurück
+          - own number
+          - exactly one
+          - unique
+          - partner
+          - fits
+          - inject
+          - biject
+          - back
+          - every point
+      min: 2
+      sample: Every point has two numbers. I interleave their digits into a single number. So every point gets its own number on the line, and the other way round the line fits into the square.
+    hints:
+      - What do you do with the digits of the two coordinates?
+    difficulty: 3
+
+srs:
+  cards_from: ["c3", "c10", "d1", "d4"]

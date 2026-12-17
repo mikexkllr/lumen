@@ -1,0 +1,285 @@
+id: ee.information.fusion
+type: concept
+title: "Whom do you trust more?"
+summary: "Two sensors disagree. With Lux you find the best mix, and with it the Kalman filter."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      You are walking along a straight path. The GPS says: 100 metres. Your step counter says: 104 metres.
+  
+      Where are you really?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 94
+        max: 108
+        step: 2
+        unit: m
+        ranges:
+          - from: 97
+            to: 103
+            label: GPS
+            tone: a
+        marks:
+          - at: 100
+            label: GPS
+            tone: a
+          - at: 104
+            label: steps
+            tone: b
+      interactive: false
+    choices:
+      - label: Right in the middle, at 102.
+        reply: Fair thinking. But are both equally good?
+      - label: With the step counter, because it is more precise.
+        reply: And you throw the GPS away? Let us see whether that is wise.
+      - label: Somewhere in between, closer to 104.
+        reply: That sounds sensible. How close exactly?
+
+  - kind: talk
+    id: c2
+    goal: Find the best mixing weight blindfolded
+    say: |-
+      The GPS is typically off by 3 metres, the step counter by only 1 metre.
+  
+      I mix the two. Look for the share of GPS at which the mix errs the least.
+    task:
+      widget: hunt
+      prompt: x is the share of the GPS, from 0 to 1. Find the valley.
+      params:
+        mode: valley
+        tries: 6
+        min: 0
+        max: 1
+        expr: 9*x**2 + (1-x)**2
+        tolerance: 0.05
+      explanation: "At x = 0.1 the error is smallest: one tenth GPS, nine tenths steps."
+      hints:
+        - You should trust the step counter more.
+        - Try small shares, well below a half.
+    nudges:
+      - You should trust the step counter more.
+      - Try small shares, well below a half.
+    done: "One tenth GPS. The ratio of 1 to 9 comes from 1² to 3²: errors count squared."
+
+  - kind: talk
+    id: c3
+    goal: The mix beats every single sensor
+    say: |-
+      Now compare the squared errors.
+  
+      What is astonishing about them?
+    board:
+      widget: figure
+      params:
+        scene: table
+        head:
+          - ""
+          - error²
+        rows:
+          - - GPS only
+            - "9"
+          - - steps only
+            - "1"
+          - - best mix
+            - "0.9"
+        rowHead: true
+      interactive: false
+    choices:
+      - label: The mix lies halfway between 1 and 9.
+        reply: Read the last row again. Is 0.9 between 1 and 9?
+      - label: The mix is better than the best sensor.
+        correct: true
+        reply: Yes! Even a poor sensor makes you more precise.
+      - label: The GPS makes everything worse.
+        reply: Compare the second row with the third.
+    nudges:
+      - Which number is the smallest?
+
+  - kind: talk
+    id: c4
+    goal: Calculate the weighted mean
+    say: |-
+      Then let us work it out: one tenth of 100 and nine tenths of 104.
+  
+      Where are you most likely?
+    board:
+      widget: figure
+      params:
+        scene: scale
+        min: 99
+        max: 105
+        step: 1
+        unit: m
+        marks:
+          - at: 100
+            label: "GPS: 0.1"
+            tone: a
+          - at: 104
+            label: "steps: 0.9"
+            tone: b
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "Best estimate in metres:"
+      params:
+        unit: m
+      answer:
+        value: 103.6
+        tolerance: 0.01
+      explanation: 0.1 · 100 + 0.9 · 104 = 10 + 93.6 = 103.6.
+      hints:
+        - 0.1 · 100 = 10.
+        - 0.9 · 104 = 93.6.
+    nudges:
+      - 0.1 · 100 = 10.
+      - 0.9 · 104 = 93.6.
+    done: "In other words: take 104 and move one tenth of the difference towards the GPS."
+
+  - kind: talk
+    id: c5
+    goal: Independent errors cancel out
+    say: |-
+      The GPS is three times less precise, and yet it helps.
+  
+      Why does even a poor sensor make the result better?
+    ask:
+      keywords:
+        - - independent
+          - different
+          - own errors
+          - other error
+          - other errors
+          - random
+          - not the same
+          - too much
+          - second opinion
+          - information
+        - - balance
+          - cancel
+          - even out
+          - average
+          - mean
+          - smaller
+          - less
+          - better
+          - precise
+          - extra
+          - more
+      min: 2
+      sample: Both err independently of each other. When you mix them, the errors partly cancel out.
+    nudges:
+      - Do both always err in the same direction?
+      - What happens to errors when you average them?
+    done: Exactly. The trick only fails when both make the same mistake.
+
+  - kind: talk
+    id: c6
+    goal: Understand the Kalman gain K
+    say: |-
+      How closely do you listen to a new measurement? The number **K** says so, from 0 to 1.
+  
+      Your own uncertainty grows to the right. Drag up r, the noise of the measurement.
+    board:
+      widget: slider
+      params:
+        expr: x/(x+r)
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 1
+        sliders:
+          - id: r
+            label: measurement noise r
+            min: 1
+            max: 40
+            step: 1
+            initial: 4
+      alt: Trust K in the measurement over your own uncertainty
+      interactive: true
+    watch:
+      - when: r >= 30
+        say: This is how the GPS fares in a tunnel. K sinks towards zero.
+      - when: r <= 1
+        say: An almost perfect sensor. K rises quickly.
+    choices:
+      - label: "Lots of noise means: I trust myself."
+        correct: true
+        reply: Yes. And if you are unsure yourself, K rises again. It all happens automatically.
+      - label: "Lots of noise means: I trust the measurement."
+        reply: Drag r all the way to the right. What does the curve do?
+      - label: K always stays the same.
+        reply: Compare r = 1 with r = 40.
+    nudges:
+      - Set r very small once and very large once.
+
+  - kind: talk
+    id: c7
+    goal: Tell predicting from correcting
+    say: |-
+      Now you keep walking. Some things make you less certain, others more.
+  
+      Sort as fast as you can.
+    task:
+      widget: stream
+      prompt: Does your estimate get less or more certain?
+      params:
+        lanes:
+          - Less certain
+          - More certain
+        misses: 2
+        seconds: 9
+        cards:
+          - text: only counting steps in a tunnel
+            lane: 0
+          - text: the GPS is back
+            lane: 1
+          - text: reading a street sign
+            lane: 1
+          - text: eyes shut and walking on
+            lane: 0
+          - text: rocket flying without radio
+            lane: 0
+          - text: radar measures the distance
+            lane: 1
+          - text: clock running alone for weeks
+            lane: 0
+          - text: clock receives a time signal
+            lane: 1
+      explanation: Predicting makes you less certain, measuring makes you more certain.
+      hints:
+        - Is new information coming in from outside?
+        - Without a measurement small errors pile up.
+    nudges:
+      - Is new information coming in from outside?
+      - Without a measurement small errors pile up.
+    done: Predict, measure, correct, round and round. This is the filter Rudolf Kálmán published in 1960. It helped Apollo to the Moon.
+
+  - kind: talk
+    id: c8
+    goal: Apply the idea to an outlier
+    say: |-
+      Last test. You are walking along the bank. Suddenly the GPS reports: 80 metres away, in the middle of the river!
+  
+      What does a good filter do?
+    choices:
+      - label: It jumps straight into the river.
+        reply: Then K would be 1 and your prediction would count for nothing.
+      - label: It moves only a little and stays suspicious.
+        correct: true
+        reply: Exactly. The surprise is too big for the usual noise. Many filters discard such a value altogether.
+      - label: It switches the GPS off for good.
+        reply: Then the uncertainty grows without end. What if the GPS is right again in a moment?
+    nudges:
+      - How far can you really get in one second?

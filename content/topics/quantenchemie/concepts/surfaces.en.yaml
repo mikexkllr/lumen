@@ -1,0 +1,462 @@
+id: chem.quantum.surfaces
+type: concept
+title: "The landscape of reactions"
+summary: "Molecules travel through valleys and over passes. How researchers calculate this map."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 16
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Hills and valleys of energy
+    body: |-
+      Every shape of a molecule has an energy. Together they make a landscape: the **potential energy surface**.
+  
+      Stable molecules sit in the valleys. Tilt the landscape with the control.
+    visual:
+      widget: slider
+      interactive: true
+      params:
+        expr: x^4 - 2*x^2 - t*x
+        x:
+          - -2
+          - 2
+        y:
+          - -2.6
+          - 2.6
+        showCoordinates: false
+        sliders:
+          - id: t
+            label: Tilt
+            min: -1
+            max: 1
+            step: 0.1
+            initial: 0
+
+  - kind: problem
+    id: c1
+    widget: choice
+    prompt: A reaction leads from valley A to valley C. What is point B?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -2
+          - 2
+        numbers: false
+        fns:
+          - expr: x**4-2*x*x-0.3*x
+        points:
+          - x: -0.96
+            y: -0.71
+            label: A
+            tone: e
+          - x: -0.08
+            y: 0.01
+            label: B
+            tone: bad
+          - x: 1.04
+            y: -1.31
+            label: C
+            tone: ok
+        xLabel: path of the reaction
+        yLabel: energy
+    params:
+      options:
+        - label: The transition state.
+          correct: true
+        - label: A stable intermediate.
+          feedback: That would sit in a valley. Would a ball roll away from B?
+        - label: A catalyst.
+          feedback: That is a substance, not a point on the map.
+    hints:
+      - Picture a ball lying exactly on B.
+    explanation: B is the highest point on the easiest path. Its height above A is the **activation energy**.
+
+  - kind: problem
+    id: c2
+    widget: hunt
+    prompt: "This is how programs find the shape of a molecule: they walk downhill. Find the bond length of HCl."
+    params:
+      mode: valley
+      min: 80
+      max: 300
+      unit: pm
+      tries: 8
+      tolerance: 6
+      expr: 431*((1-exp(-0.0187*(x-127)))**2-1)
+    hints:
+      - It is steep to the left of the valley and gentle to the right.
+    explanation: The bond is 127 pm long. For large molecules the same search runs through hundreds of directions at once.
+
+  - kind: explain
+    id: c3
+    title: The cow and the flies
+    body: |-
+      Why is there such a map at all? Nuclei are heavy and slow, electrons light and nimble.
+  
+      The electrons follow at once, like flies around a cow. This is the **Born–Oppenheimer approximation**.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: 🐄
+            label: nucleus
+            sub: "1836"
+          - icon: 🪰
+            label: electron
+            sub: "1"
+        sep: ":"
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: The map has many directions. N atoms can change their shape in 3N − 6 ways. How many for methane, CH₄?
+    visual:
+      widget: figure
+      params:
+        scene: molecule
+        formula: CH4
+    answer:
+      value: 9
+    hints:
+      - Methane has 5 atoms.
+      - 3 · 5 − 6
+    explanation: 15 − 6 = 9. The 6 subtracted ones are shifting and rotating. They do not change the shape.
+
+  - kind: problem
+    id: c5
+    widget: match
+    prompt: Translate the map into chemistry.
+    params:
+      pairs:
+        - left: valley
+          right: stable molecule
+        - left: pass
+          right: transition state
+        - left: path over the pass
+          right: reaction path
+        - left: height of the pass
+          right: activation energy
+    hints:
+      - Where does a ball come to rest?
+    explanation: Whoever knows the map knows the rate and the goal of a reaction.
+
+  - kind: problem
+    id: c6
+    widget: buckets
+    prompt: "At a level point you test each direction: + means uphill, − means downhill. A pass drops in **exactly one** direction. Sort them!"
+    params:
+      buckets:
+        - id: b1
+          label: valley
+        - id: b2
+          label: pass
+        - id: b3
+          label: neither
+      items:
+        - label: + + +
+          bucket: b1
+        - label: + + −
+          bucket: b2
+        - label: − + +
+          bucket: b2
+        - label: + − −
+          bucket: b3
+        - label: − − −
+          bucket: b3
+    hints:
+      - Just count the minus signs.
+    explanation: "This is how programs check whether they have really found a transition state: exactly one negative curvature."
+
+  - kind: problem
+    id: c7
+    widget: slider
+    prompt: "The simplest reaction: an H atom hits H₂ and swaps the partner. Make the hill as high as the dashed calculation."
+    params:
+      expr: h*exp(0 - x^2)
+      target:
+        expr: 40*exp(0 - x^2)
+      x:
+        - -3
+        - 3
+      y:
+        - 0
+        - 80
+      showCoordinates: false
+      sliders:
+        - id: h
+          label: Height (kJ/mol)
+          min: 10
+          max: 70
+          step: 5
+          initial: 10
+    answer:
+      matchTarget: true
+    hints:
+      - Drag until both curves lie on top of each other.
+    explanation: About 40 kJ/mol. Both valleys are at the same height, since there is H and H₂ before and after.
+
+  - kind: problem
+    id: c8
+    widget: numeric
+    prompt: At 25 °C a pass that is 5.7 kJ/mol lower makes the reaction 10 times as fast. An enzyme lowers it by 17.1 kJ/mol. How many times as fast does it get?
+    answer:
+      value: 1000
+      tolerance: 5
+    hints:
+      - 17.1 is three times 5.7.
+    explanation: 10 · 10 · 10 = 1000. Small heights, huge effect.
+
+  - kind: problem
+    id: c9
+    widget: estimate
+    prompt: Crossing the pass takes about 100 **femtoseconds**. Suppose one femtosecond lasted a full second. How many million years would a real second then take?
+    params:
+      min: 1
+      max: 10000
+      scale: log
+    answer:
+      value: 32
+      within: 60
+    hints:
+      - One second holds 10¹⁵ femtoseconds.
+      - A year has about 32 million seconds.
+    explanation: About 32 million years! Ahmed Zewail filmed such reactions with laser flashes. Nobel Prize 1999.
+
+  - kind: explain
+    id: c10
+    title: More than the best path
+    body: |-
+      Molecules do not drive neatly along the road. They arrive with momentum, bounce off or turn back.
+  
+      So you let thousands of balls roll across the calculated map. This is **reaction dynamics**.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -2
+          - 2.2
+        numbers: false
+        fns:
+          - expr: x**4-2*x*x
+        points:
+          - x: -1.5
+            y: 0.7
+            tone: e
+          - x: -1.2
+            y: -0.65
+            tone: e
+          - x: 1.35
+            y: -0.17
+            tone: ok
+        lines:
+          - from:
+              - -0.9
+              - 0.9
+            to:
+              - 0.6
+              - 0.9
+            arrow: true
+            tone: ok
+          - from:
+              - -0.3
+              - 1.6
+            to:
+              - -1.3
+              - 1.6
+            arrow: true
+            tone: bad
+
+  - kind: problem
+    id: c11
+    widget: swipe
+    prompt: Is that true?
+    params:
+      cards:
+        - text: A transition state cannot be put in a bottle.
+          right: true
+          why: It lives only femtoseconds.
+        - text: Every ball that reaches the pass gets across.
+          right: false
+          why: Some turn back.
+        - text: The map holds without any approximation.
+          right: false
+          why: It rests on Born and Oppenheimer.
+        - text: A catalyst opens a lower pass.
+          right: true
+      left: No
+      right: Yes
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "In 1935 Henry Eyring found: $k = \\frac{k_B T}{h} \\cdot e^{-\\Delta G^\\ddagger / RT}$. The front part is $6.2 \\cdot 10^{12}$ per second. At 80 kJ/mol the back part is $9.7 \\cdot 10^{-15}$. What is k?"
+    params:
+      unit: 1/s
+    answer:
+      value: 0.06
+      tolerance: 0.002
+    hints:
+      - 6.2 · 9.7 ≈ 60 and 10¹² · 10⁻¹⁵ = 10⁻³
+    explanation: "0.06 per second: after about 12 seconds half has reacted. That turns a calculated height into a measurable rate."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: order
+    prompt: Where does this formula come from? Put the steps in order.
+    params:
+      items:
+        - label: Starting materials and pass are in fast equilibrium
+        - label: "Share on the pass: $e^{-\\Delta G^\\ddagger / RT}$"
+        - label: Whoever is on top rolls over at the rate $\frac{k_B T}{h}$
+        - label: Nobody turns back
+        - label: "Multiply: $k = \\frac{k_B T}{h} \\cdot e^{-\\Delta G^\\ddagger / RT}$"
+      startLabel: assumption
+      endLabel: result
+    hints:
+      - First up, then over, last the product of both parts.
+    explanation: This is **transition state theory**. “Nobody turns back” is not quite true. So a correction factor is often included.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Heavy hydrogen (D) sits lower in the valley than light hydrogen (H). When the bond breaks, it is 4.8 kJ/mol short. How many times as fast is H at 25 °C? Work out $e^{4.8/2.48}$.
+    answer:
+      value: 6.9
+      tolerance: 0.15
+    hints:
+      - 4.8 ÷ 2.48 ≈ 1.94
+    explanation: About 7 times. This **kinetic isotope effect** reveals whether a bond to H breaks in the slowest step.
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: choice
+    prompt: In an enzyme from soya beans H is not 7 times but about 80 times as fast as D. What is going on?
+    params:
+      options:
+        - label: The H particle tunnels through the hill.
+          correct: true
+        - label: The enzyme is especially hot.
+          feedback: Heat even makes the difference smaller. Think of H as a wave.
+        - label: D does not react at all.
+          feedback: It does, only much more slowly. What can a light wave do better than a heavy one?
+    hints:
+      - A proton is a wave too. What does a wave do at a thin wall?
+    explanation: In **tunnelling** mass matters enormously. How exactly enzymes use this is still being studied.
+    difficulty: 2
+
+  - kind: explain
+    id: x1
+    depth: 3
+    title: When the map tears
+    body: |-
+      Sometimes two landscapes touch at one point, like two funnels. This is a **conical intersection**.
+  
+      There Born–Oppenheimer fails. Excited molecules drop through in femtoseconds. That is how seeing starts in your eye.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -2
+          - 2
+        y:
+          - -2.2
+          - 2.2
+        numbers: false
+        fns:
+          - expr: abs(x)
+            label: excited
+            tone: bad
+          - expr: -abs(x)
+            label: ground state
+            tone: ok
+        points:
+          - x: 0
+            y: 0
+            tone: e
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Two conditions must hold at once for the surfaces to meet. Benzene has 3 · 12 − 6 = 30 directions. In how many can the meeting point still move freely?
+    answer:
+      value: 28
+    hints:
+      - Each condition takes away one direction.
+    explanation: 30 − 2 = 28. So it is not a single point but a huge **seam**. That is why such funnels are common, not rare.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Solved or still open?
+    params:
+      cards:
+        - text: Calculating the reaction H + H₂ accurately
+          right: false
+          why: Calculation and measurement agree superbly.
+        - text: Strong correlation, fast and reliable
+          right: true
+          why: For example metals in enzymes.
+        - text: Quantum motion of all nuclei in large molecules
+          right: true
+        - text: Calculating the shape of water
+          right: false
+        - text: Whether quantum computers really help chemistry
+          right: true
+          why: A practical advantage has not been shown yet.
+      left: Solved
+      right: Open
+    explanation: The equation has been known since 1926. Solving it well enough remains the art.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: Explain a chemical reaction to Lux as a walk through a landscape.
+    params:
+      keywords:
+        - - valley
+          - valleys
+          - bottom
+          - hollow
+        - - pass
+          - hill
+          - transition
+          - mountain
+          - across
+          - peak
+        - - energy
+          - height
+          - activation
+          - momentum
+          - high
+      sample: The molecule starts in a valley. With enough energy it gets over the pass into the next valley.
+    difficulty: 3
+
+srs:
+  cards_from: ["c4", "c6", "c8", "d1"]

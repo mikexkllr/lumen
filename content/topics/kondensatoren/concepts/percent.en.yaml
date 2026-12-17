@@ -1,0 +1,272 @@
+id: ee.capacitors.percent
+type: concept
+title: "Where do the 63% come from?"
+summary: "An odd number shows up with every capacitor. With Lux you find out where it comes from."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 10
+steps:
+  - kind: talk
+    id: c1
+    goal: "Be amazed: always 63%, whatever R and C"
+    say: |-
+      After the time τ a capacitor is 63% full. Try it: pick any R and C, then move t exactly to τ.
+  
+      Where might this odd number come from?
+    board:
+      widget: sim
+      params:
+        scene: rc
+        controls:
+          resistance:
+            value: 20
+          capacitance:
+            value: 20
+          time:
+            value: 50
+      interactive: true
+    watch:
+      - when: charge >= 62.5 && charge <= 64
+        say: There it is, the 63. Take another R and try again.
+    choices:
+      - label: Somebody measured it.
+        reply: It can be measured. But it can also be worked out, with no lab at all. Come along.
+      - label: It depends on the material.
+        reply: Then it would differ from part to part. But it stays the same. Let us look closer.
+      - label: It is pure mathematics.
+        reply: Good instinct! Then we should be able to find it ourselves. Let us go.
+
+  - kind: talk
+    id: c2
+    goal: The current depends on the voltage still missing
+    say: |-
+      At first the current rushes in. Then it gets weaker and weaker.
+  
+      What slows it down?
+    board:
+      widget: figure
+      params:
+        scene: circuit
+        source: 10 V
+        parts:
+          - kind: resistor
+            label: R
+          - kind: capacitor
+            label: C
+      interactive: false
+    choices:
+      - label: The capacitor pushes back harder and harder.
+        correct: true
+        reply: Exactly. The resistor only gets the voltage that is still missing. I call it the gap.
+      - label: The battery runs flat.
+        reply: No, it holds its 10 V. What changes on the other side?
+      - label: The resistance grows.
+        reply: R stays the same. But the voltage across it does not. Who takes it away?
+    nudges:
+      - The fuller the capacitor, the more voltage of its own it has.
+
+  - kind: talk
+    id: c3
+    goal: "Two rough steps: 75%"
+    say: |-
+      Let us calculate roughly, in just two steps up to τ. Each step fills **half of the gap**.
+  
+      After the first it is half full. And after the second?
+    board:
+      widget: figure
+      params:
+        scene: tape
+        rows:
+          - label: "1."
+            parts:
+              - size: 50
+                text: 50%
+              - size: 50
+                text: gap
+                tone: muted
+          - label: "2."
+            parts:
+              - size: 50
+                text: 50%
+              - size: 25
+                text: + ?
+                tone: b
+              - size: 25
+                tone: muted
+      interactive: false
+    task:
+      widget: numeric
+      prompt: "Charge after two steps in per cent:"
+      params:
+        unit: "%"
+      answer:
+        value: 75
+      explanation: 50 + half of 50 = 75.
+      hints:
+        - 50 are still missing. You fill half of that.
+        - 50 + 25.
+    nudges:
+      - 50 are still missing. You fill half of that.
+      - 50 + 25.
+    done: 75 is too much, because nothing slows down within a step. We need smaller steps.
+
+  - kind: talk
+    id: c4
+    goal: "Calculate more finely: 68%"
+    say: |-
+      Now four steps. Each fills a **quarter** of the gap that is left at that moment.
+  
+      So three quarters of the gap remain each time.
+    task:
+      widget: numeric
+      prompt: What per cent of the gap is left after four steps? 0.75 · 0.75 · 0.75 · 0.75, to the nearest per cent.
+      params:
+        unit: "%"
+      answer:
+        value: 32
+        tolerance: 0.5
+      explanation: 0.75⁴ ≈ 0.316. 32% is still missing, so it is 68% full.
+      hints:
+        - 0.75 · 0.75 is 0.5625.
+        - 0.5625 · 0.5625 ≈ 0.316.
+    nudges:
+      - 0.75 · 0.75 is 0.5625.
+      - 0.5625 · 0.5625 ≈ 0.316.
+    done: First 100, then 75, now 68 per cent full. Where is this heading?
+
+  - kind: talk
+    id: c5
+    goal: "The limit: infinitely many tiny steps"
+    say: |-
+      Take more and more steps. The dashed line is the real capacitor.
+  
+      Where does the curve end at τ, on the far right?
+    board:
+      widget: slider
+      params:
+        expr: 100*(1 - (1 - x/n)^n)
+        x:
+          - 0
+          - 1
+        y:
+          - 0
+          - 100
+        target:
+          expr: 100*(1 - exp(-x))
+        sliders:
+          - id: n
+            label: steps
+            min: 1
+            max: 40
+            step: 1
+            initial: 1
+      alt: Charge in per cent over time from 0 to τ
+      interactive: true
+    watch:
+      - when: n >= 10
+        say: Do you see how it snuggles up to the dashed line?
+    choices:
+      - label: At 50%.
+        reply: "Look closely: it stops a little above the middle."
+      - label: At 63%.
+        correct: true
+        reply: There it is! Out of nothing but tiny steps comes exactly this number.
+      - label: At 100%.
+        reply: That is only true for a single step. Drag the slider to the right.
+    nudges:
+      - Drag the slider to 40 and read off the right-hand end.
+
+  - kind: talk
+    id: c6
+    goal: Discover Euler’s number
+    say: |-
+      A famous number hides behind what is left: **e ≈ 2.718**. With every τ the gap shrinks to one e-th.
+  
+      How much is left after one τ?
+    task:
+      widget: numeric
+      prompt: "1 ÷ 2.718 as a whole per cent:"
+      params:
+        unit: "%"
+      answer:
+        value: 37
+        tolerance: 0.5
+      explanation: 1 ÷ 2.718 ≈ 0.368. 37% is missing, so it is 63% full.
+      hints:
+        - It is 63 per cent full. What is missing to 100?
+        - 1 ÷ 2.718 ≈ 0.368.
+    nudges:
+      - It is 63 per cent full. What is missing to 100?
+      - 1 ÷ 2.718 ≈ 0.368.
+    done: And after two τ only one e-th of that is left. On and on, never quite zero.
+
+  - kind: talk
+    id: c7
+    goal: "State the rule: always the same share of the gap"
+    say: |-
+      You have just built the exponential function yourself.
+  
+      Which simple rule holds at every tiny moment?
+    ask:
+      keywords:
+        - - gap
+          - remaining
+          - missing
+          - left
+          - what is left
+          - difference
+        - - share
+          - same
+          - per cent
+          - fraction
+          - part
+          - proportional
+          - factor
+      min: 2
+      sample: At every moment the same share of the remaining gap is filled.
+    nudges:
+      - First it was a half, then a quarter. Of what?
+      - "Name two things: the share and the gap."
+    done: One sentence, and the whole charging curve follows from it.
+
+  - kind: talk
+    id: c8
+    goal: Tell exponential from steady change
+    say: |-
+      This rule is everywhere. Sort quickly:
+  
+      Does the same **share** change per minute here, or the same **amount**?
+    task:
+      widget: stream
+      prompt: Same share or same amount?
+      params:
+        lanes:
+          - Same share
+          - Same amount
+        misses: 2
+        seconds: 9
+        cards:
+          - text: capacitor discharging
+            lane: 0
+          - text: candle burning down
+            lane: 1
+          - text: tap filling a bath
+            lane: 1
+          - text: tea cooling down
+            lane: 0
+          - text: radioactive iodine decaying
+            lane: 0
+          - text: car driving at a steady speed
+            lane: 1
+          - text: froth on a beer collapsing
+            lane: 0
+      explanation: Where the speed depends on what is left, you get an exponential curve.
+      hints:
+        - "Ask yourself: does it slow down as less is left?"
+        - A candle burns at the same speed right to the end.
+    nudges:
+      - "Ask yourself: does it slow down as less is left?"
+      - A candle burns at the same speed right to the end.

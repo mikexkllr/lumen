@@ -1,0 +1,258 @@
+id: sci.optics.fastest
+type: concept
+title: "Der schnellste Weg"
+summary: "Was eine Rettungsschwimmerin und ein Lichtstrahl gemeinsam haben."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Vermutung wagen
+    say: |-
+      Du bist Rettungsschwimmerin am Strand. Draußen ruft jemand um Hilfe.
+  
+      Du **rennst** dreimal so schnell, wie du **schwimmst**. Welchen Weg nimmst du?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        x:
+          - 0
+          - 40
+        y:
+          - -22
+          - 22
+        points:
+          - x: 1
+            y: 20
+            label: Du
+          - x: 39
+            y: -20
+            label: Hilfe!
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 40
+              - 0
+            label: Wasser
+      interactive: false
+    choices:
+      - label: Geradeaus, das ist der kürzeste Weg.
+        reply: Der kürzeste, stimmt. Ob er auch der schnellste ist?
+      - label: Am Strand ganz weit, dann kurz schwimmen.
+        reply: Clever, wenig Wasser. Aber du läufst auch einen Umweg.
+      - label: Irgendwas dazwischen.
+        reply: Das klingt vernünftig. Nur wo genau?
+
+  - kind: talk
+    id: c2
+    goal: Den schnellsten Einstieg suchen
+    say: |-
+      Probieren wir es. Wähl die Stelle, an der du ins Wasser springst.
+  
+      Die **Höhe** zeigt, wie viele Sekunden du brauchst.
+    task:
+      widget: hunt
+      prompt: Wie viele Meter läufst du am Ufer entlang, bevor du springst?
+      params:
+        mode: valley
+        min: 0
+        max: 40
+        tries: 7
+        tolerance: 2
+        expr: sqrt(400 + x**2)/6 + sqrt(400 + (40 - x)**2)/2
+      explanation: Bei etwa 34 m brauchst du 17,0 Sekunden, auf der geraden Linie 18,9.
+      hints:
+        - "Eine negative Steigung heißt: Nach rechts wird es noch schneller."
+        - Such die Stelle, an der die Steigung fast null ist.
+    nudges:
+      - "Eine negative Steigung heißt: Nach rechts wird es noch schneller."
+      - Such die Stelle, an der die Steigung fast null ist.
+    done: "Rund 34 m am Strand, dann ab ins Wasser: 17 Sekunden. Die gerade Linie hätte fast 19 gekostet!"
+
+  - kind: talk
+    id: c3
+    goal: Den Knick begründen
+    say: |-
+      Der schnellste Weg hat also einen **Knick**.
+  
+      Warum lohnt sich der Umweg?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        x:
+          - 0
+          - 40
+        y:
+          - -22
+          - 22
+        points:
+          - x: 1
+            y: 20
+            label: Du
+          - x: 39
+            y: -20
+            label: Hilfe!
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 40
+              - 0
+          - from:
+              - 1
+              - 20
+            to:
+              - 34
+              - 0
+          - from:
+              - 34
+              - 0
+            to:
+              - 39
+              - -20
+            arrow: true
+      interactive: false
+    choices:
+      - label: Er spart Strecke dort, wo ich langsam bin.
+        correct: true
+        reply: Genau. Mehr Meter im Schnellen, weniger im Langsamen.
+      - label: Er ist insgesamt kürzer.
+        reply: "Leg ein Lineal an: Kürzer als gerade geht nicht. Was wird dann gespart?"
+    nudges:
+      - Vergleiche die Strecke im Wasser mit der geraden Linie.
+
+  - kind: talk
+    id: c4
+    goal: Sehen, wie der Knick vom Tempo abhängt
+    say: |-
+      Licht ist in Wasser auch langsamer als in Luft. Es braucht dort 1,33-mal so lange.
+  
+      Der Regler n macht das Wasser langsamer. Das **Tal** der Kurve ist der schnellste Weg.
+    board:
+      widget: slider
+      params:
+        expr: sqrt(16 + x^2) + n*sqrt(16 + (8 - x)^2)
+        sliders:
+          - id: n
+            min: 1
+            max: 3
+            step: 0.25
+            initial: 1.25
+        x:
+          - 0
+          - 8
+        y:
+          - 8
+          - 32
+      interactive: true
+    watch:
+      - when: n == 1
+        say: "Überall gleich schnell: Das Tal liegt genau in der Mitte. Der Weg ist gerade."
+      - when: n >= 2.5
+        say: Schau, wie weit das Tal nach rechts gewandert ist.
+    choices:
+      - label: Mehr Weg in Luft, weniger in Wasser
+        correct: true
+        reply: Ja. Der Strahl knickt, genau wie deine Laufroute.
+      - label: Weniger Weg in Luft, mehr in Wasser
+        reply: Schieb n ganz hoch. In welche Richtung wandert das Tal?
+    nudges:
+      - "Weiter rechts eintauchen heißt: länger in der Luft bleiben."
+
+  - kind: talk
+    id: c5
+    goal: Fermats Prinzip selbst formulieren
+    say: |-
+      Das Licht knickt also genau so, wie du laufen würdest.
+  
+      Welche Regel befolgt es? Sag es in einem Satz.
+    ask:
+      keywords:
+        - - schnellst
+          - schnell
+          - kürzeste zeit
+          - wenigste zeit
+          - zeit
+          - am wenigsten
+          - früh
+      sample: Licht nimmt den Weg, für den es am wenigsten Zeit braucht.
+    nudges:
+      - Was wolltest du als Retterin sparen?
+      - Nicht Meter, sondern …
+    done: Das ist das **Prinzip von Fermat**, rund 1660 gefunden. Spiegel und Linsen folgen auch daraus.
+
+  - kind: talk
+    id: c6
+    goal: Hinter das Prinzip schauen
+    say: |-
+      Aber woher **weiß** das Licht vorher, welcher Weg der schnellste ist?
+  
+      Schau auf den Boden des Tals. Was ändert dort ein winziger Umweg?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 8
+        y:
+          - 12
+          - 18
+        xLabel: Eintauchpunkt
+        yLabel: Zeit
+        numbers: false
+        fns:
+          - expr: sqrt(16 + x**2) + 1.33*sqrt(16 + (8 - x)**2)
+        points:
+          - x: 5.07
+            y: 13.05
+      interactive: false
+    choices:
+      - label: Fast nichts an der Zeit
+        correct: true
+        reply: Genau. Viele Nachbarwege kommen dort im selben Takt an und verstärken sich. Überall sonst löschen sich die Wellen aus.
+      - label: Die Zeit springt stark.
+        reply: Das gilt am steilen Hang. Unten im Tal ist es …
+    nudges:
+      - Wie steil ist die Kurve am tiefsten Punkt?
+    done: Licht weiß also nichts. Es probiert als Welle alle Wege, und nur der schnellste bleibt sichtbar.
+
+  - kind: talk
+    id: c7
+    goal: Eine Luftspiegelung erklären
+    say: |-
+      Letzte Frage. Über heißem Asphalt ist die Luft dünn, und Licht läuft dort etwas schneller.
+  
+      Welchen Weg nimmt es vom blauen Himmel zu deinem Auge?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: ☀️
+            label: Himmel
+          - icon: 🛣️
+            label: heiße Straße
+          - icon: 👁️
+            label: du
+      interactive: false
+    choices:
+      - label: Einen Bogen unten durch die heiße Luft
+        correct: true
+        reply: "Ja! Du siehst Himmel dort, wo die Straße ist. Es wirkt wie eine Pfütze: eine **Luftspiegelung**."
+      - label: Einen Bogen oben durch die kühle Luft
+        reply: Dort ist es langsamer. Wo würdest du als Retterin länger laufen?
+    nudges:
+      - Das Schnelle ist hier unten, nicht oben.
+    done: Die Pfütze auf der Straße ist also ein Stück Himmel. Achte im Sommer mal darauf.

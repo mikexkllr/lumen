@@ -1,0 +1,258 @@
+id: sci.optics.fastest
+type: concept
+title: "The fastest way"
+summary: "What a lifeguard and a ray of light have in common."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      You are a lifeguard on the beach. Someone out there calls for help.
+  
+      You **run** three times as fast as you **swim**. Which way do you go?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        x:
+          - 0
+          - 40
+        y:
+          - -22
+          - 22
+        points:
+          - x: 1
+            y: 20
+            label: you
+          - x: 39
+            y: -20
+            label: Help!
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 40
+              - 0
+            label: water
+      interactive: false
+    choices:
+      - label: Straight ahead, that is the shortest way.
+        reply: The shortest, true. But is it also the fastest?
+      - label: Far along the beach, then a short swim.
+        reply: Clever, little water. But you also run a detour.
+      - label: Something in between.
+        reply: That sounds sensible. But where exactly?
+
+  - kind: talk
+    id: c2
+    goal: Find the fastest entry point
+    say: |-
+      Let us try it. Choose the spot where you jump into the water.
+  
+      The **height** shows how many seconds you need.
+    task:
+      widget: hunt
+      prompt: How many metres do you run along the shore before you jump?
+      params:
+        mode: valley
+        min: 0
+        max: 40
+        tries: 7
+        tolerance: 2
+        expr: sqrt(400 + x**2)/6 + sqrt(400 + (40 - x)**2)/2
+      explanation: At about 34 m you need 17.0 seconds, along the straight line 18.9.
+      hints:
+        - "A negative slope means: further right gets even faster."
+        - Look for the spot where the slope is almost zero.
+    nudges:
+      - "A negative slope means: further right gets even faster."
+      - Look for the spot where the slope is almost zero.
+    done: "About 34 m along the beach, then into the water: 17 seconds. The straight line would have taken almost 19!"
+
+  - kind: talk
+    id: c3
+    goal: Give a reason for the kink
+    say: |-
+      So the fastest way has a **kink**.
+  
+      Why is the detour worth it?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        axes: false
+        x:
+          - 0
+          - 40
+        y:
+          - -22
+          - 22
+        points:
+          - x: 1
+            y: 20
+            label: you
+          - x: 39
+            y: -20
+            label: Help!
+        lines:
+          - from:
+              - 0
+              - 0
+            to:
+              - 40
+              - 0
+          - from:
+              - 1
+              - 20
+            to:
+              - 34
+              - 0
+          - from:
+              - 34
+              - 0
+            to:
+              - 39
+              - -20
+            arrow: true
+      interactive: false
+    choices:
+      - label: It saves distance where I am slow.
+        correct: true
+        reply: Exactly. More metres where you are fast, fewer where you are slow.
+      - label: It is shorter overall.
+        reply: "Hold a ruler against it: nothing beats straight. So what is being saved?"
+    nudges:
+      - Compare the distance in the water with the straight line.
+
+  - kind: talk
+    id: c4
+    goal: See how the kink depends on the speed
+    say: |-
+      Light is slower in water than in air too. It takes 1.33 times as long there.
+  
+      The slider n makes the water slower. The **valley** of the curve is the fastest way.
+    board:
+      widget: slider
+      params:
+        expr: sqrt(16 + x^2) + n*sqrt(16 + (8 - x)^2)
+        sliders:
+          - id: n
+            min: 1
+            max: 3
+            step: 0.25
+            initial: 1.25
+        x:
+          - 0
+          - 8
+        y:
+          - 8
+          - 32
+      interactive: true
+    watch:
+      - when: n == 1
+        say: "The same speed everywhere: the valley is right in the middle. The way is straight."
+      - when: n >= 2.5
+        say: See how far the valley has moved to the right.
+    choices:
+      - label: More way in air, less in water
+        correct: true
+        reply: Yes. The ray bends, just like your route.
+      - label: Less way in air, more in water
+        reply: Push n all the way up. Which way does the valley move?
+    nudges:
+      - Entering further right means staying in the air for longer.
+
+  - kind: talk
+    id: c5
+    goal: State Fermat’s principle yourself
+    say: |-
+      So light bends exactly the way you would run.
+  
+      Which rule does it follow? Say it in one sentence.
+    ask:
+      keywords:
+        - - fastest
+          - quickest
+          - shortest time
+          - least time
+          - time
+          - minimum
+          - soonest
+      sample: Light takes the path that needs the least time.
+    nudges:
+      - What did you want to save as a lifeguard?
+      - Not metres but …
+    done: This is **Fermat’s principle**, found around 1660. Mirrors and lenses follow from it as well.
+
+  - kind: talk
+    id: c6
+    goal: Look behind the principle
+    say: |-
+      But how does light **know** beforehand which way is fastest?
+  
+      Look at the bottom of the valley. What does a tiny detour change there?
+    board:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 8
+        y:
+          - 12
+          - 18
+        xLabel: entry point
+        yLabel: time
+        numbers: false
+        fns:
+          - expr: sqrt(16 + x**2) + 1.33*sqrt(16 + (8 - x)**2)
+        points:
+          - x: 5.07
+            y: 13.05
+      interactive: false
+    choices:
+      - label: Almost nothing about the time
+        correct: true
+        reply: Exactly. Many neighbouring paths arrive in step there and add up. Everywhere else the waves cancel out.
+      - label: The time jumps a lot.
+        reply: That is true on the steep slope. At the bottom it is …
+    nudges:
+      - How steep is the curve at its lowest point?
+    done: So light knows nothing. As a wave it tries every path, and only the fastest one stays visible.
+
+  - kind: talk
+    id: c7
+    goal: Explain a mirage
+    say: |-
+      Last question. Above hot tarmac the air is thin, and light travels slightly faster there.
+  
+      Which way does it take from the blue sky to your eye?
+    board:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: ☀️
+            label: sky
+          - icon: 🛣️
+            label: hot road
+          - icon: 👁️
+            label: you
+      interactive: false
+    choices:
+      - label: A curve down through the hot air
+        correct: true
+        reply: "Yes! You see sky where the road is. It looks like a puddle: a **mirage**."
+      - label: A curve up through the cool air
+        reply: Light is slower there. As a lifeguard, where would you run for longer?
+    nudges:
+      - Here the fast part is at the bottom, not at the top.
+    done: So the puddle on the road is a piece of sky. Look out for it in summer.

@@ -1,0 +1,538 @@
+id: math.topology.homology
+type: concept
+title: "Löcher ausrechnen"
+summary: "Homologie: Wie ein Computer Löcher in jeder Dimension findet."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 15
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: Löcher, ohne hinzusehen
+    body: |-
+      Tippe Linien an. Irgendwann schließt sich ein Ring, und in ihm steckt ein Loch.
+  
+      Du siehst das sofort. Aber wie findet ein Computer Löcher? Er sieht ja nichts.
+    visual:
+      widget: network
+      interactive: true
+      params:
+        mode: select
+        nodes:
+          - id: A
+            x: 8
+            y: 20
+          - id: B
+            x: 50
+            y: 5
+          - id: C
+            x: 92
+            y: 20
+          - id: D
+            x: 75
+            y: 92
+          - id: E
+            x: 25
+            y: 92
+        edges:
+          - a: A
+            b: B
+          - a: B
+            b: C
+          - a: C
+            b: D
+          - a: D
+            b: E
+          - a: E
+            b: A
+          - a: B
+            b: D
+          - a: B
+            b: E
+
+  - kind: problem
+    id: c1
+    widget: numeric
+    prompt: Dieses Netz hat 5 Punkte und 7 Linien. Wie viele Linien kannst du höchstens entfernen, ohne dass es zerfällt?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: A
+            label: A
+            x: 8
+            y: 20
+          - id: B
+            label: B
+            x: 50
+            y: 5
+          - id: C
+            label: C
+            x: 92
+            y: 20
+          - id: D
+            label: D
+            x: 75
+            y: 92
+          - id: E
+            label: E
+            x: 25
+            y: 92
+        edges:
+          - from: A
+            to: B
+          - from: B
+            to: C
+          - from: C
+            to: D
+          - from: D
+            to: E
+          - from: E
+            to: A
+          - from: B
+            to: D
+          - from: B
+            to: E
+    answer:
+      value: 3
+    hints:
+      - Um 5 Punkte zu verbinden, genügen 4 Linien.
+      - Rechne 7 − 4.
+    explanation: "Jede überflüssige Linie schließt einen Ring. Das Netz hat also 3 unabhängige Löcher: 7 − 5 + 1 = 3."
+
+  - kind: explain
+    id: c2
+    title: Zählen nach Dimension
+    body: |-
+      Löcher gibt es in jeder Dimension. Die **Betti-Zahlen** zählen sie.
+  
+      b₀ zählt die Stücke, b₁ die Ringe, b₂ die Hohlräume wie in einem Ball.
+    visual:
+      widget: figure
+      params:
+        scene: icons
+        items:
+          - icon: ⚪
+            label: "b₀: Stücke"
+          - icon: ⭕
+            label: "b₁: Ringe"
+          - icon: 🎈
+            label: "b₂: Hohlräume"
+
+  - kind: problem
+    id: c3
+    widget: match
+    prompt: Welche Betti-Zahlen (b₀, b₁, b₂) gehören wozu?
+    params:
+      pairs:
+        - left: Kreis
+          right: (1, 1, 0)
+        - left: Luftballon
+          right: (1, 0, 1)
+        - left: Fahrradschlauch
+          right: (1, 2, 1)
+        - left: Zwei Punkte
+          right: (2, 0, 0)
+    hints:
+      - Wie viele Stücke sind es? Das ist b₀.
+      - Um einen Schlauch gibt es zwei verschiedene Ringe.
+    explanation: Der Schlauch hat zwei Ringe, lang und kurz herum, und innen einen Hohlraum für die Luft.
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: Es gilt χ = b₀ − b₁ + b₂. Eine Brezelfläche hat die Betti-Zahlen (1, 6, 1). Wie groß ist χ?
+    answer:
+      value: -4
+    hints:
+      - Rechne 1 − 6 + 1.
+    explanation: Genau wie 2 − 2 · 3 = −4. Die Euler-Zahl ist also eine Bilanz der Löcher.
+
+  - kind: explain
+    id: c5
+    title: Alles hat einen Rand
+    body: |-
+      Der Computer rechnet mit dem **Rand** ∂. Der Rand einer Strecke von A nach B ist Ende minus Anfang: B − A.
+  
+      Der Rand eines Dreiecks besteht aus seinen drei Seiten.
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: A
+            label: A
+            x: 15
+            y: 90
+          - id: B
+            label: B
+            x: 85
+            y: 90
+          - id: C
+            label: C
+            x: 50
+            y: 10
+        edges:
+          - from: A
+            to: B
+            label: B − A
+          - from: B
+            to: C
+            label: C − B
+          - from: C
+            to: A
+            label: A − C
+
+  - kind: problem
+    id: c6
+    widget: numeric
+    prompt: "Addiere die Ränder der drei Seiten: (B − A) + (C − B) + (A − C). Was bleibt?"
+    answer:
+      value: 0
+    hints:
+      - Jeder Buchstabe kommt einmal mit Plus und einmal mit Minus vor.
+    explanation: Wer im Kreis läuft, hat weder Anfang noch Ende. Der Rand des Randes ist immer 0.
+
+  - kind: problem
+    id: c7
+    widget: cloze
+    prompt: Was ist ein Loch?
+    params:
+      text: Eine Kette ohne Rand heißt [[Zykel]]. Ist sie selbst der Rand einer gefüllten Fläche, umschließt sie [[kein Loch]]. Sonst umschließt sie [[ein Loch]].
+      distractors:
+        - Ecke
+        - zwei Löcher
+    hints:
+      - Ein gefülltes Dreieck hat innen kein Loch.
+    explanation: Ein Loch ist also ein Ring, den nichts ausfüllt. Das kann man ausrechnen.
+
+  - kind: problem
+    id: c8
+    widget: swipe
+    prompt: Umschließt dieser Ring in der Fläche ein Loch?
+    params:
+      cards:
+        - text: Rand eines gefüllten Dreiecks
+          right: false
+        - text: Rand eines leeren Dreiecks
+          right: true
+        - text: Der Äquator auf einer Kugelfläche
+          right: false
+          why: Er ist der Rand der Nordhalbkugel.
+        - text: Einmal kurz um den Fahrradschlauch
+          right: true
+        - text: Innerer Rand einer CD
+          right: true
+        - text: Ein kleiner Kreis auf dem Schlauch
+          right: false
+          why: Er ist der Rand einer kleinen Scheibe.
+      left: kein Loch
+      right: ein Loch
+    explanation: "Die Frage ist immer dieselbe: Ist der Ring der Rand von etwas, das zur Fläche gehört?"
+
+  - kind: problem
+    id: c9
+    widget: order
+    prompt: Bring das Rezept für den Computer in die richtige Reihenfolge.
+    params:
+      items:
+        - label: Zerlege die Form in Ecken, Kanten und Dreiecke.
+        - label: Schreib von jedem Stück den Rand auf.
+        - label: "Finde alle Zykel: Kombinationen mit Rand 0."
+        - label: Streich die Zykel, die selbst Ränder sind.
+        - label: "Zähl, was übrig bleibt: Das sind die Löcher."
+    hints:
+      - Ohne Stücke gibt es keine Ränder.
+      - Erst die Zykel finden, dann aussortieren.
+    explanation: "Jeder Schritt ist lineare Algebra: Tabellen mit 0, 1 und −1. Computer schaffen das für Millionen Dreiecke."
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: "Vier Dreiecke bilden ein hohles Tetraeder: 4 Ecken, 6 Kanten, 4 Flächen. Es ist b₀ = 1 und b₁ = 0. Wie groß ist b₂?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: A
+            label: A
+            x: 50
+            y: 5
+          - id: B
+            label: B
+            x: 8
+            y: 92
+          - id: C
+            label: C
+            x: 92
+            y: 92
+          - id: D
+            label: D
+            x: 50
+            y: 60
+        edges:
+          - from: A
+            to: B
+          - from: A
+            to: C
+          - from: B
+            to: C
+          - from: A
+            to: D
+          - from: B
+            to: D
+          - from: C
+            to: D
+    answer:
+      value: 1
+    hints:
+      - Rechne zuerst χ = 4 − 6 + 4.
+      - Löse 2 = 1 − 0 + b₂.
+    explanation: Ein Hohlraum, wie beim Luftballon. Füllst du ihn aus, wird b₂ = 0.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: cloze
+    prompt: Übersetze das Rezept in Algebra.
+    params:
+      text: Die Zykel sind der [[Kern]] von $\partial_n$, die Ränder sind das [[Bild]] von $\partial_{n+1}$. Die Homologie $H_n$ ist ihr [[Quotient]].
+      distractors:
+        - Rang
+        - Produkt
+    hints:
+      - Zykel haben Rand 0.
+      - "Ränder gelten als 0: Man teilt durch sie."
+    explanation: "In Zeichen: $H_n = \\ker \\partial_n / \\operatorname{im} \\partial_{n+1}$. Das klappt, weil $\\partial\\partial = 0$ ist."
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Zwei Dreiecke teilen eine Seite: 4 Ecken, 5 Kanten. Die Matrix von ∂₁ hat Rang 3. Welche Dimension hat der Raum der Zykel?"
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        nodes:
+          - id: A
+            label: A
+            x: 8
+            y: 50
+          - id: B
+            label: B
+            x: 50
+            y: 8
+          - id: C
+            label: C
+            x: 50
+            y: 92
+          - id: D
+            label: D
+            x: 92
+            y: 50
+        edges:
+          - from: A
+            to: B
+          - from: A
+            to: C
+          - from: B
+            to: C
+          - from: B
+            to: D
+          - from: C
+            to: D
+    answer:
+      value: 2
+    hints:
+      - Dimension des Kerns = Spalten minus Rang.
+      - "Jede Kante ist eine Spalte: 5 − 3."
+    explanation: "Das sind die beiden Dreiecksränder. Der Rang ist Ecken minus Stücke: 4 − 1 = 3."
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: numeric
+    prompt: Jetzt füllst du eines der beiden Dreiecke aus. Wie groß ist b₁ danach?
+    answer:
+      value: 1
+    hints:
+      - Ein Zykel wird zum Rand und zählt nicht mehr.
+      - Rechne 2 − 1.
+    explanation: "b₁ = dim ker ∂₁ − rang ∂₂ = 2 − 1 = 1. Probe: χ = 4 − 5 + 1 = 0 = 1 − 1."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: rewrite
+    prompt: In H₁ ist die Reihenfolge egal. Zeig, dass a b A B hier zu nichts wird.
+    body: Um zwei Pfähle hing dieses Seil fest. Homologie vergisst die Reihenfolge.
+    params:
+      start: a b A B
+      target: e
+      rules:
+        - name: Reihenfolge egal
+          from: b A
+          to: A b
+          both: true
+        - from: a A
+          to: e
+        - from: b B
+          to: e
+        - name: e weglassen
+          from: e ?x
+          to: ?x
+      maxMoves: 7
+      maxLength: 8
+    hints:
+      - Vertausche b und A in der Mitte.
+      - Dann stehen a A und b B nebeneinander.
+    explanation: "Satz von Hurewicz: Für wegzusammenhängende Räume ist H₁ die Fundamentalgruppe, in der man alles vertauschen darf."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: choice
+    prompt: Persistente Homologie lässt Punkte aus Messdaten langsam wachsen. Jeder Balken zeigt, wie lange ein Loch lebt. Welcher steht für eine echte Struktur?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 5
+        axes: false
+        lines:
+          - from:
+              - 1
+              - 4
+            to:
+              - 2
+              - 4
+            label: "1"
+            tone: b
+          - from:
+              - 1.5
+              - 3
+            to:
+              - 8.5
+              - 3
+            label: "2"
+            tone: b
+          - from:
+              - 3
+              - 2
+            to:
+              - 3.8
+              - 2
+            label: "3"
+            tone: b
+          - from:
+              - 2.2
+              - 1
+            to:
+              - 3.4
+              - 1
+            label: "4"
+            tone: b
+    params:
+      options:
+        - label: Balken 2
+          correct: true
+          feedback: Ja. Er überlebt viele Größen, das ist kaum Zufall.
+        - label: Balken 1
+          feedback: Er entsteht früh, ist aber gleich wieder weg. Das ist meist Rauschen.
+        - label: Alle gleich
+          feedback: Kurze Balken entstehen oft durch Rauschen in den Daten.
+    hints:
+      - Wer lange lebt, ist wichtig.
+    explanation: So sucht man Ringe und Hohlräume in Proteinen, Galaxienkarten und Hirndaten. Wann ein Balken »lang genug« ist, ist selbst Forschung.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: In der projektiven Ebene ist die Schleife a kein Rand, aber 2a ist einer. Wie groß ist b₁, wenn man mit Brüchen rechnet?
+    answer:
+      value: 0
+    hints:
+      - Mit Brüchen darfst du durch 2 teilen.
+      - Ist 2a ein Rand, dann ist ½ · 2a auch einer.
+    explanation: Mit ganzen Zahlen bleibt $H_1 = \mathbb{Z}/2$ übrig, eine **Torsion**. Rechnet man nur mit 0 und 1, ist b₁ = 1.
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: Was weiß die Forschung?
+    params:
+      cards:
+        - text: Gleiche Homologie heißt gleiche Form.
+          right: false
+          why: Poincaré fand eine Form mit der Homologie der 3-Sphäre, deren Fundamentalgruppe 120 Elemente hat.
+        - text: Alle höheren Schleifengruppen πₖ der Kugelflächen sind bekannt.
+          right: false
+          why: Sie sind bis heute rätselhaft.
+        - text: "Einfach zusammenhängend und die Homologie der n-Sphäre: Dann ist die geschlossene Form eine n-Sphäre."
+          right: true
+          why: Das ist die verallgemeinerte Poincaré-Vermutung, topologisch in jeder Dimension bewiesen.
+        - text: Ideen der Homologie helfen sogar beim Zählen von Lösungen in endlichen Zahlenwelten.
+          right: true
+          why: So bewies Pierre Deligne 1974 die letzte Weil-Vermutung.
+    hints:
+      - Homologie ist leicht zu berechnen, sieht aber nicht alles.
+    explanation: Homologie ist berechenbar, aber grob. Homotopie ist fein, aber oft unberechenbar schwer. Dazwischen arbeitet die moderne Topologie.
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Erklär’s Lux: Warum ist der Äquator einer Kugelfläche kein Loch, eine Runde um den Schlauch aber schon?"
+    params:
+      keywords:
+        - - rand
+          - begrenz
+          - halbkugel
+          - gefüllt
+          - ausfüll
+          - fläche
+          - schrumpf
+          - kappe
+          - edge
+        - - schlauch
+          - donut
+          - nichts
+          - nicht der rand
+          - hängt fest
+          - kein stück
+          - torus
+          - ring
+      sample: Der Äquator ist der Rand der Nordhalbkugel, er wird also ausgefüllt. Beim Schlauch begrenzt die Runde kein Stück der Fläche.
+    hints:
+      - Wovon ist der Äquator der Rand?
+      - Schneide den Schlauch an der Runde auf. Zerfällt er?
+    explanation: "Zykel modulo Ränder: Genau dieser Unterschied ist Homologie."
+    difficulty: 3
+
+srs:
+  cards_from: ["c6", "c7", "d1", "d3"]

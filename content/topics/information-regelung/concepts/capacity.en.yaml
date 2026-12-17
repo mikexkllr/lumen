@@ -1,0 +1,560 @@
+id: ee.information.capacity
+type: concept
+title: "The speed limit of the channel"
+summary: "Bandwidth and noise decide how many bits per second can get through at most."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+estimated_minutes: 18
+steps:
+  - kind: explain
+    id: hook
+    intro: true
+    title: The speed limit of the channel
+    body: "Wi-Fi, optical fibre, space probe: every link has a speed limit. The signal gets stronger to the right. Drag the bandwidth b. What helps more?"
+    visual:
+      widget: slider
+      interactive: true
+      alt: Top speed over signal strength for an adjustable bandwidth
+      params:
+        expr: b*ln(1+x)/ln(2)
+        x:
+          - 0
+          - 50
+        y:
+          - 0
+          - 40
+        sliders:
+          - id: b
+            label: bandwidth b
+            min: 1
+            max: 7
+            step: 1
+            initial: 2
+
+  - kind: problem
+    id: c1
+    widget: swipe
+    prompt: What makes your Wi-Fi faster?
+    params:
+      cards:
+        - text: You move closer to the router.
+          right: true
+          why: More signal.
+        - text: The microwave next door is running.
+          right: false
+          why: More noise.
+        - text: There is a thick wall in between.
+          right: false
+          why: Less signal.
+        - text: The radio channel becomes twice as wide.
+          right: true
+          why: More bandwidth.
+        - text: Two antennas send separate streams.
+          right: true
+          why: Two paths instead of one.
+      left: slows
+      right: helps
+    explanation: "Three things count: bandwidth, signal and noise."
+
+  - kind: explain
+    id: c2
+    title: Levels in the noise
+    body: |-
+      The transmitter sends a voltage. The noise nudges it up and down a little.
+  
+      If the levels are further apart than the noise, they can still be told apart. More levels mean more bits.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 10
+        y:
+          - 0
+          - 8
+        axes: false
+        numbers: false
+        lines:
+          - from:
+              - 0
+              - 1
+            to:
+              - 10
+              - 1
+            label: "00"
+            tone: muted
+          - from:
+              - 0
+              - 3
+            to:
+              - 10
+              - 3
+            label: "01"
+            tone: muted
+          - from:
+              - 0
+              - 5
+            to:
+              - 10
+              - 5
+            label: "10"
+            tone: muted
+          - from:
+              - 0
+              - 7
+            to:
+              - 10
+              - 7
+            label: "11"
+            tone: muted
+        points:
+          - x: 1
+            y: 1.3
+          - x: 2
+            y: 4.7
+          - x: 3
+            y: 7.2
+          - x: 4
+            y: 3.4
+          - x: 5
+            y: 0.8
+          - x: 6
+            y: 5.3
+          - x: 7
+            y: 2.8
+          - x: 8
+            y: 6.7
+          - x: 9
+            y: 3.2
+
+  - kind: problem
+    id: c3
+    widget: numeric
+    prompt: You can tell {{n}} levels apart safely. How many bits does one sample carry?
+    params:
+      unit: bits
+    answer:
+      value: "{{k}}"
+    hints:
+      - 2 bits are enough for 4 levels.
+      - How often do you multiply 2 by itself?
+    explanation: Doubling the levels only ever adds one bit.
+    variants:
+      params:
+        k: int[2,8]
+      derive:
+        n: 2 ** k
+      defaults:
+        k: 3
+
+  - kind: problem
+    id: c4
+    widget: numeric
+    prompt: The signal S is 15 times as strong as the noise N. About √(1 + S/N) levels can be told apart. How many?
+    params:
+      unit: levels
+    answer:
+      value: 4
+    hints:
+      - 1 + 15 = 16.
+      - Which number times itself is 16?
+    explanation: √16 = 4 levels, so 2 bits. The root is there because S and N are powers, voltage squared.
+
+  - kind: problem
+    id: c5
+    widget: numeric
+    prompt: A channel with 1,000 Hz of bandwidth carries 2,000 samples per second. Each has 2 bits. How many bits is that per second?
+    params:
+      unit: bit/s
+    answer:
+      value: 4000
+    hints:
+      - Samples times bits.
+      - 2,000 · 2.
+    explanation: "Twice as many samples as hertz: you know this from sampling."
+
+  - kind: explain
+    id: c6
+    title: The Shannon–Hartley formula
+    body: |-
+      Levels and samples combine into one formula. It is called the **capacity**:
+  
+      $$C = B \cdot \log_2\!\left(1 + \tfrac{S}{N}\right)$$
+  
+      B is the bandwidth, S/N the signal-to-noise ratio.
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 31
+        y:
+          - 0
+          - 6
+        xLabel: S/N
+        yLabel: C/B
+        fns:
+          - expr: log2(1+x)
+
+  - kind: problem
+    id: c7
+    widget: numeric
+    prompt: A channel has 1 MHz of bandwidth. The signal is {{s}} times as strong as the noise. What is C?
+    params:
+      unit: Mbit/s
+    answer:
+      value: "{{k}}"
+    hints:
+      - First work out 1 + S/N.
+      - Which power of 2 is that?
+    explanation: C = 1 MHz · log₂(1 + S/N). The one counts because signal plus noise is what arrives at the receiver.
+    variants:
+      params:
+        k: int[3,10]
+      derive:
+        s: 2 ** k - 1
+      defaults:
+        k: 5
+
+  - kind: problem
+    id: c8
+    widget: slider
+    prompt: At S/N = 15, 20 Mbit/s should get through. Set the bandwidth b in MHz.
+    params:
+      expr: b*ln(1+x)/ln(2)
+      x:
+        - 0
+        - 30
+      y:
+        - 0
+        - 40
+      sliders:
+        - id: b
+          label: bandwidth b in MHz
+          min: 1
+          max: 8
+          step: 1
+          initial: 2
+      markers:
+        - x: 15
+          y: 20
+    answer:
+      values:
+        b: 5
+    hints:
+      - log₂(1 + 15) = 4.
+      - b · 4 = 20.
+    explanation: 5 MHz · 4 = 20 Mbit/s. The whole curve grows with the bandwidth.
+
+  - kind: problem
+    id: c9
+    widget: choice
+    prompt: Your S/N is already 1,000. You double the transmit power. How much faster does it get?
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - 0
+          - 2200
+        y:
+          - 0
+          - 12
+        xLabel: S/N
+        yLabel: C/B
+        fns:
+          - expr: log2(1+x)
+    params:
+      options:
+        - label: about 10%
+          correct: true
+          feedback: Exactly. log₂ 2001 is only 1 more than log₂ 1001.
+        - label: twice as fast
+          feedback: For that you would have to double the bandwidth. How flat is the curve already?
+        - label: not at all
+          feedback: The curve still rises a little.
+    hints:
+      - Twice the power adds about 1 bit per hertz.
+      - From about 10 to about 11.
+    explanation: Power only helps logarithmically, bandwidth directly. That is why mobile networks keep looking for new frequencies.
+
+  - kind: problem
+    id: c10
+    widget: numeric
+    prompt: An old telephone line has 3 kHz of bandwidth and an S/N of 1,000. Take log₂ 1001 ≈ 10. What is C?
+    params:
+      unit: kbit/s
+    answer:
+      value: 30
+    hints:
+      - C = B · log₂(1 + S/N).
+      - 3 · 10.
+    explanation: Modems of the 1990s reached 33.6 kbit/s on slightly better lines. So they were already at the limit.
+
+  - kind: problem
+    id: c11
+    widget: choice
+    prompt: This channel flips **every** bit. What is its capacity per bit?
+    visual:
+      widget: figure
+      params:
+        scene: nodes
+        layout: graph
+        directed: true
+        nodes:
+          - id: a
+            label: "0"
+            x: 10
+            y: 20
+          - id: b
+            label: "1"
+            x: 10
+            y: 80
+          - id: c
+            label: "0"
+            x: 90
+            y: 20
+          - id: d
+            label: "1"
+            x: 90
+            y: 80
+        edges:
+          - from: a
+            to: d
+          - from: b
+            to: c
+    params:
+      options:
+        - label: "1"
+          correct: true
+          feedback: Exactly. Just flip everything back. Only what you cannot predict is bad.
+        - label: "0"
+          feedback: It would be zero if every bit flipped with chance ½. Here you know exactly what happens.
+        - label: ½
+          feedback: Think about whether you can get the whole message back.
+    hints:
+      - What would you do with what you receive?
+      - 0 always becomes 1, 1 always becomes 0.
+    explanation: For flip chance p, C = 1 − H(p). At p = 1, H is zero.
+
+  - kind: problem
+    id: c12
+    widget: cloze
+    prompt: Shannon’s channel coding theorem. Fill in the gaps.
+    params:
+      text: If the rate is [[below]] C, there are codes with as few [[errors]] as you like. Above it there are none.
+      distractors:
+        - above
+        - antennas
+    explanation: The theorem promises that good codes exist. It does not say what they look like.
+
+  - kind: problem
+    id: d1
+    depth: 2
+    widget: numeric
+    prompt: "A block of n values is a point in n-dimensional space. Around every code word lies a ball of noise. (1 + S/N)^(n/2) balls fit in. S/N = 3, n = 10: how many?"
+    visual:
+      widget: figure
+      params:
+        scene: plot
+        x:
+          - -5
+          - 5
+        y:
+          - -5
+          - 5
+        axes: false
+        grid: false
+        numbers: false
+        circles:
+          - x: 0
+            y: 0
+            r: 4.6
+            tone: muted
+          - x: -2
+            y: 2
+            r: 1.1
+            tone: a
+          - x: 2
+            y: 2.1
+            r: 1.1
+            tone: b
+          - x: 0
+            y: -0.4
+            r: 1.1
+            tone: c
+          - x: -2.3
+            y: -2
+            r: 1.1
+            tone: d
+          - x: 2.2
+            y: -2.1
+            r: 1.1
+            tone: e
+    answer:
+      value: 1024
+    hints:
+      - 1 + 3 = 4 and 10 ÷ 2 = 5.
+      - 4 · 4 · 4 · 4 · 4.
+    explanation: 4⁵ = 1,024 = 2¹⁰. So 10 bits in 10 values. The logarithm of the number of balls is the capacity.
+    difficulty: 2
+
+  - kind: problem
+    id: d2
+    depth: 2
+    widget: numeric
+    prompt: "Even with infinite bandwidth every bit costs energy: at least ln 2 ≈ 0.693 times the noise density. How many decibels is 10 · log₁₀ 0.693?"
+    params:
+      unit: dB
+    answer:
+      value: -1.59
+      tolerance: 0.02
+    hints:
+      - Numbers below 1 give negative decibels.
+      - log₁₀ 0.693 ≈ −0.159.
+    explanation: This is the Shannon limit. Space probes work close to it, because they have bandwidth but hardly any power.
+    difficulty: 2
+
+  - kind: problem
+    id: d3
+    depth: 2
+    widget: chart
+    prompt: Two channels have noise of 1 W and 3 W. Spread 4 W of power until noise plus power is at the same height in both.
+    params:
+      labels:
+        - channel 1
+        - channel 2
+      values:
+        - 2
+        - 2
+      editable:
+        - 0
+        - 1
+      min: 0
+      max: 4
+      step: 1
+      unit: W
+    answer:
+      values:
+        - 3
+        - 1
+    hints:
+      - "Altogether: 1 + 3 + 4 = 8 W over two channels."
+      - Each level should stand at 4 W.
+    explanation: "1 + 3 = 3 + 1 = 4. This is called “water-filling”: the quiet channel gets more. DSL spreads its bits over its frequencies along these lines."
+    difficulty: 2
+
+  - kind: problem
+    id: d4
+    depth: 2
+    widget: order
+    prompt: How did Shannon prove that good codes exist without knowing one?
+    params:
+      items:
+        - label: Pick 2ⁿᴿ code words completely at random.
+        - label: The receiver looks for the code word that typically fits what arrived.
+        - label: A wrong code word fits only with chance ≈ 2⁻ⁿᶜ.
+        - label: "All wrong ones together: at most 2ⁿᴿ · 2⁻ⁿᶜ."
+        - label: For R < C this goes to zero, averaged over all codes.
+        - label: So at least one code is as good as the average.
+    hints:
+      - First comes the random choice, then the decoding.
+      - The step from the average to a single code comes last.
+    explanation: "A proof by chance: if the average is good, there must be a good one."
+    difficulty: 2
+
+  - kind: problem
+    id: d5
+    depth: 2
+    widget: numeric
+    prompt: "The error falls like 2 to the power of −n · (C − R). For C = 0.5, R = 0.4 and n = 100: what is n · (C − R)?"
+    answer:
+      value: 10
+    hints:
+      - C − R = 0.1.
+      - 100 · 0.1.
+    explanation: "2⁻¹⁰ is about one thousandth. Twice the length squares the error: one millionth."
+    difficulty: 2
+
+  - kind: problem
+    id: x1
+    depth: 3
+    widget: numeric
+    prompt: "The converse: if R is greater than C, an error of at least 1 − C/R remains, even for long blocks. C = 0.5 and R = 0.625: how many per cent?"
+    params:
+      unit: "%"
+    answer:
+      value: 20
+    hints:
+      - 0.5 ÷ 0.625 = 0.8.
+      - 1 − 0.8.
+    explanation: This follows from Fano’s inequality. For many channels the error even tends to 100%, which is the strong converse.
+    difficulty: 3
+
+  - kind: problem
+    id: x2
+    depth: 3
+    widget: numeric
+    prompt: Real packets are short. Then roughly R ≈ C − √(V/n) · 3.09 for an error chance of 0.1%. Here √(V/n) = 0.03 and C = 0.5. What is R? To two decimal places.
+    answer:
+      value: 0.41
+      tolerance: 0.01
+    hints:
+      - 0.03 · 3.09 ≈ 0.093.
+      - 0.5 − 0.093.
+    explanation: At n = 1,000 the short length costs almost a fifth of the speed. V is called the dispersion (Polyanskiy, Poor and Verdú 2010).
+    difficulty: 3
+
+  - kind: problem
+    id: x3
+    depth: 3
+    widget: swipe
+    prompt: What does research know?
+    params:
+      cards:
+        - text: Shannon’s proof supplies a fast decoder.
+          right: false
+          why: A random code needs a gigantic search.
+        - text: Feedback from the receiver raises the capacity of a memoryless channel.
+          right: false
+          why: Shannon showed in 1956 that it stays the same. But the code gets much simpler.
+        - text: The capacity of the relay channel is unknown in general.
+          right: true
+          why: "Sender, helper, receiver: three are enough for an open problem."
+        - text: If two radio pairs disturb each other, the best split is open in general.
+          right: true
+          why: This is the interference channel.
+    explanation: "One sender and one receiver: solved. Whole networks: the theory is still missing."
+    difficulty: 3
+
+  - kind: problem
+    id: x4
+    depth: 3
+    widget: teach
+    prompt: "Explain it to Lux: why does doubling the bandwidth achieve much more than doubling the transmit power?"
+    params:
+      keywords:
+        - - logarithm
+          - log
+          - only one bit
+          - one more bit
+          - flat
+          - hardly
+          - little
+        - - samples
+          - direct
+          - twice as many
+          - proportional
+          - per second
+          - factor
+          - doubles
+      min: 1
+      sample: Twice the bandwidth gives twice as many samples per second. Twice the power sits inside the logarithm and adds only about one bit per hertz.
+    difficulty: 3
+
+srs:
+  cards_from: ["c7", "c10", "d3"]

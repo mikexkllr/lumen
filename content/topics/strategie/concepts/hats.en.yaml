@@ -1,0 +1,242 @@
+id: logic.strategy.hats
+type: concept
+title: "Ten hats, one plan"
+summary: "A single word saves nine children – and every file on your phone."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 8
+steps:
+  - kind: talk
+    id: c1
+    goal: Dare a guess
+    say: |-
+      Ten children stand in a row, in red or blue hats. Each sees only the hats **in front**.
+  
+      From back to front, each says one word: red or blue. With a good plan, how many are **surely** right?
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: flow
+        directed: true
+        nodes:
+          - id: n1
+            label: child 1
+            sub: sees nine hats
+            icon: 🧒
+          - id: n2
+            label: child 2
+            sub: sees eight hats
+            icon: 🧒
+          - id: n3
+            label: …
+          - id: n4
+            label: child 10
+            sub: sees none
+            icon: 🧒
+      interactive: true
+    choices:
+      - label: About five, the rest is luck.
+        reply: That would be so without a plan. With one you can do better!
+      - label: Nine
+        reply: Oh, that is a lot. Let us see if we can find such a plan.
+      - label: All ten
+        reply: "That would be nice. But think: who tells child 1 anything about its own hat?"
+
+  - kind: talk
+    id: c2
+    goal: See the word as a message
+    say: |-
+      Let us start small, with **two** children. The one at the back sees the hat of the one in front.
+  
+      What should the child at the back say so that the one in front is sure to be right?
+    choices:
+      - label: The colour it sees ahead.
+        correct: true
+        reply: Exactly. It makes a small sacrifice, and the word turns into a message.
+      - label: Its own colour, guessed.
+        reply: Then the child in front knows as little as before.
+      - label: Always red.
+        reply: That sounds neat. But what does the child in front learn from it?
+
+  - kind: talk
+    id: c3
+    goal: Move from naming a colour to comparing
+    say: |-
+      Now **three** children. The one at the back sees two hats but has only one word.
+  
+      Which single question should that word answer so that **both** in front will know?
+    board:
+      widget: gates
+      params:
+        inputs:
+          - id: m
+            label: middle
+          - id: v
+            label: front
+        gates:
+          - id: g
+            type: XOR
+            in:
+              - m
+              - v
+        outputs:
+          - id: ruf
+            from: g
+            label: Signal
+      alt: Two hats and one signal
+      interactive: true
+    watch:
+      - when: ruf == 1
+        say: "The signal is lit. Keep switching: when does it go out again?"
+    choices:
+      - label: Are the two hats different?
+        correct: true
+        reply: Yes! The middle one sees the front hat and can work out its own. After that the front child knows too.
+      - label: Is the front hat blue?
+        reply: Then only the front child knows. What use is that to the middle one?
+      - label: Is any hat blue?
+        reply: With “yes” it may be one or two. The middle one sees blue in front and has to guess again.
+    nudges:
+      - "Play with the switches: on means blue. When does the signal light up?"
+
+  - kind: talk
+    id: c4
+    goal: Use the even/odd rule
+    say: |-
+      With more hats, “same or different” simply becomes **even or odd**.
+  
+      Child 1 calls “blue” if it sees an **odd** number of blue hats. Build such a row.
+    watch:
+      - when: ones == 4
+        say: Four blue hats, that is even. Then child 1 calls “red”.
+      - when: ones == 0
+        say: Zero blue hats count as even.
+    task:
+      widget: bits
+      prompt: Set the hats so that child 1 calls “blue”. On means blue.
+      params:
+        bits: 6
+        initial: "011000"
+        placeValues: false
+        showValue: false
+        labels:
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+          - "6"
+          - "7"
+      check:
+        predicate: ones % 2 == 1
+      explanation: "One, three or five blue hats: every odd number fits."
+      hints:
+        - Right now there are two blue hats.
+        - One hat more or less turns even into odd.
+    nudges:
+      - Right now there are two blue hats.
+      - One hat more or less turns even into odd.
+    done: See? **One** hat flips the signal. That is why it gives away every single one.
+
+  - kind: talk
+    id: c5
+    goal: Work out your own hat
+    say: |-
+      You are child 4. Child 1 called “blue”, so the number is **odd**. Child 2 said blue, child 3 said red.
+  
+      Ahead of you, you see blue, red, blue. What are you wearing?
+    board:
+      widget: figure
+      params:
+        scene: cells
+        items:
+          - B
+          - R
+          - "?"
+          - B
+          - R
+          - B
+        index: 2
+        marked:
+          - 2
+        pointers:
+          - at: 2
+            label: you
+      interactive: true
+    choices:
+      - label: Red
+        correct: true
+        reply: "Yes: child 2 and the two ahead make three blue hats. That is already odd."
+      - label: Blue
+        reply: "Count yours as well: then there would be four blue ones. Does that fit the call?"
+    nudges:
+      - "Count all the blue hats you know of: heard and seen."
+
+  - kind: talk
+    id: c6
+    goal: Explain why the first one has to guess
+    say: |-
+      Every child works it out just like that. Nine are sure to be right.
+  
+      Only child 1 has to hope. **Why** that one of all?
+    ask:
+      keywords:
+        - - niemand
+          - keiner
+          - kein kind
+          - sieht ihn
+          - sieht es
+          - sieht seinen
+          - hinter
+          - hinten
+          - kein hinweis
+          - keine nachricht
+          - keine info
+          - nichts gehört
+          - als erst
+          - zuerst
+          - vor ihm
+          - weiß nichts
+          - nobody
+          - no one
+          - no child
+          - sees it
+          - behind
+          - at the back
+          - no hint
+          - no clue
+          - no information
+          - heard nothing
+          - first
+          - speaks first
+          - before it
+          - knows nothing
+      sample: Nobody stands behind it. No one sees its hat, and it speaks first.
+    nudges:
+      - Who sees child 1’s hat?
+      - What has child 1 heard before it speaks?
+    done: Exactly. Nobody knows anything about that hat. But child 1 saves all the others.
+
+  - kind: talk
+    id: c7
+    goal: Recognise the hat trick as a parity bit
+    say: |-
+      Your phone uses the same trick. Every data packet gets a **parity bit** that makes the number of ones **even**.
+  
+      We send 1 0 1 1. Which parity bit is added?
+    task:
+      widget: numeric
+      prompt: "Which parity bit: 0 or 1?"
+      answer:
+        value: 1
+      explanation: 1 0 1 1 has three ones. One more makes four, which is even.
+      hints:
+        - Count the ones.
+        - Three is odd. What turns it into an even number?
+    nudges:
+      - Count the ones.
+      - Three is odd. What turns it into an even number?
+    done: "If a bit flips on the way, the number is suddenly odd. And the receiver knows: something is wrong here."
