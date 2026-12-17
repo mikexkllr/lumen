@@ -154,6 +154,10 @@ Release: `version` in `apps/mobile/package.json` erhöhen, committen, dann
 Version nicht passen. Einreichen, Version anlegen und Build zuordnen erledigt
 `apps/mobile/scripts/asc.ts` über die App Store Connect API (`status` zeigt Versionen und Builds).
 
+Sobald Apple eine Version freigegeben hat, nimmt App Store Connect keine Builds dieser Nummer mehr an
+(„The train version … is closed for new build submissions“) und der Job `ios` scheitert auch auf
+`main`. Darum nach jeder Freigabe die `version` gleich auf die nächste Nummer setzen.
+
 Secrets in der GitHub-Umgebung **app-store**:
 
 | Secret | Inhalt |

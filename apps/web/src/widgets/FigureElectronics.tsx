@@ -302,7 +302,7 @@ export function OpampScene({ p, locale }: SceneProps<'opamp'>) {
   if (k === 'differential') {
     parts.push(<path key="in2" d={`M28 ${PB} H63 M97 ${PB} H${TX}`} {...ink} />, <Resistor key="r3" x={80} y={PB} />, <Dot key="n2" x={122} y={PB} />);
     parts.push(<path key="r4w" d={`M122 ${PB} V111 M122 145 V150`} {...ink} />, <Resistor key="r4" x={122} y={128} vertical />, <Ground key="g" x={122} y={156} />);
-    text('lr3', lab('r3'), 80, PB - 12);
+    text('lr3', lab('r3'), 80, PB + 21);
     text('lr4', lab('r4'), 110, 132, 'end');
     H = 176;
   }
@@ -310,7 +310,7 @@ export function OpampScene({ p, locale }: SceneProps<'opamp'>) {
   if (k === 'noninverting') {
     parts.push(<path key="fb" d={`M${TX} ${PB} H122 V128 H161 M195 128 H240 V${AY}`} {...ink} />, <Resistor key="r2" x={178} y={128} />, <Dot key="j" x={122} y={128} />, <Dot key="no" x={240} y={AY} />);
     parts.push(<path key="r1w" d={`M122 128 V139 M122 173 V178`} {...ink} />, <Resistor key="r1" x={122} y={156} vertical />, <Ground key="g" x={122} y={184} />);
-    text('lr2', lab('r2'), 178, 116);
+    text('lr2', lab('r2'), 178, 149);
     text('lr1', lab('r1'), 110, 160, 'end');
     H = 204;
   }
@@ -472,14 +472,14 @@ export function TransistorScene({ p, locale }: SceneProps<'transistor'>) {
         <Terminal x={66} y={88} />
         <Terminal x={266} y={88} />
         {L('vin', 'vin', 66, 74, 'middle')}
-        {L('vout', 'vout', 266, 74, 'middle')}
+        {L('vout', 'vout', 266, 107, 'middle')}
         {L('vcc', 'vcc', 210, 22, 'start')}
-        <text className="fig-s" x={222} y={48} fill="var(--ink-3)">pMOS</text>
+        <text className="fig-s" x={222} y={42} fill="var(--ink-3)">pMOS</text>
         <text className="fig-s" x={222} y={136} fill="var(--ink-3)">nMOS</text>
         {inp !== undefined && (
           <>
             <text className="fig-s fig-strong t-accent fig-tone" x={78} y={104}>{inp}</text>
-            <text className={`fig-s fig-strong ${pOn ? 't-accent fig-tone' : ''}`} x={222} y={62} fill={pOn ? undefined : 'var(--ink-3)'}>{pOn ? tr('leitet', 'on') : tr('sperrt', 'off')}</text>
+            <text className={`fig-s fig-strong ${pOn ? 't-accent fig-tone' : ''}`} x={222} y={56} fill={pOn ? undefined : 'var(--ink-3)'}>{pOn ? tr('leitet', 'on') : tr('sperrt', 'off')}</text>
             <text className={`fig-s fig-strong ${nOn ? 't-accent fig-tone' : ''}`} x={222} y={150} fill={nOn ? undefined : 'var(--ink-3)'}>{nOn ? tr('leitet', 'on') : tr('sperrt', 'off')}</text>
           </>
         )}

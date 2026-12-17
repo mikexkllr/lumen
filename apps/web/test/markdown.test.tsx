@@ -13,6 +13,9 @@ describe('fractions in running text', () => {
     expect(fracs('Was ist 1/2 + 1/4?')).toEqual(['\\tfrac{1}{2}', '\\tfrac{1}{4}']);
     expect(fracs('(2/3) = 4/6, also −1/2')).toEqual(['\\tfrac{2}{3}', '\\tfrac{4}{6}', '\\tfrac{1}{2}']);
     expect(fracs('1/2')).toEqual(['\\tfrac{1}{2}']);
+    expect(fracs('also 1/206 265 Radiant')).toEqual(['\\tfrac{1}{206\\,265}']);
+    expect(fracs('1/100 = 10 000/1 000 000.')).toEqual(['\\tfrac{1}{100}', '\\tfrac{10\\,000}{1\\,000\\,000}']);
+    expect(fracs('2 3/4 Liter')).toEqual(['\\tfrac{3}{4}']);
   });
 
   it('keeps the words around it', () => {

@@ -26,17 +26,18 @@ export function inline(text: string, keyBase = 'i'): ReactNode[] {
 
 /**
  * A plain fraction in running text (»3/4 der Pizza«) is set like the ones written as $\\frac{3}{4}$.
- * Left alone: parts of longer numbers and paths (0.1/24, 2024/25/26), words (km/h) and »50/50«.
+ * Digit groups belong to their number (1/206 265). Left alone: parts of longer numbers and paths (0.1/24, 2024/25/26), words (km/h) and »50/50«.
  */
 function fractions(s: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(^|[^\w/.,])(\d{1,3})\/(\d{1,3})(?![\w/]|[.,]\d)/g;
+  const re = /(^|[^\w/.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})*)\/(\d{1,3}(?:[ \u00a0\u202f]\d{3}(?!\d))*)(?![\w/]|[.,]\d)/g;
+  const group = (n: string) => n.replace(/\s/g, '\\,');
   let last = 0;
   for (let m = re.exec(s); m; m = re.exec(s)) {
     if (m[2] === m[3] && m[2] !== '1') continue;
     const start = m.index + m[1].length;
     if (start > last) out.push(typo(s.slice(last, start)));
-    out.push(math(`\\tfrac{${m[2]}}{${m[3]}}`, false, `${key}-f${start}`));
+    out.push(math(`\\tfrac{${group(m[2])}}{${group(m[3])}}`, false, `${key}-f${start}`));
     last = re.lastIndex;
   }
   if (last < s.length) out.push(typo(s.slice(last)));

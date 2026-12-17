@@ -544,6 +544,31 @@ function wordWidth(text: string, size: number): number {
   return em * size;
 }
 
+type TextBox = { l: number; r: number; t: number; b: number };
+type Seg = [number, number, number, number];
+type Spot = { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
+
+/** How much of a line runs through a box, in picture units (Liang–Barsky). */
+function runThrough([x1, y1, x2, y2]: Seg, q: TextBox): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let a = 0;
+  let b = 1;
+  for (const [p, d] of [[-dx, x1 - q.l], [dx, q.r - x1], [-dy, y1 - q.t], [dy, q.b - y1]]) {
+    if (p === 0) {
+      if (d < 0) return 0;
+    } else if (p < 0) a = Math.max(a, d / p);
+    else b = Math.min(b, d / p);
+  }
+  return b > a ? Math.hypot(dx, dy) * (b - a) : 0;
+}
+
+/** The box a 12px label fills when its baseline starts, centres or ends at the spot. */
+function textBox({ x, y, anchor }: Spot, w: number): TextBox {
+  const l = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+  return { l, r: l + w, t: y - 10, b: y + 3 };
+}
+
 export function NodesScene({ p, locale }: SceneProps<'nodes'>) {
   const T = (v: FigureLabel | undefined) => figureText(v, locale);
   const n = p.nodes.length;
@@ -1218,7 +1243,7 @@ function PartSymbol({ part, x, y, labelBelow, locale }: { part: Part; x: number;
   return (
     <g>
       {sym}
-      {part.label !== undefined && <text className="fig-halo" x={x} y={labelBelow ? y + 28 : y - 19} textAnchor="middle">{figureText(part.label, locale)}</text>}
+      {part.label !== undefined && <text className="fig-halo" x={x} y={labelBelow ? y + 28 : y - (part.kind === 'led' ? 27 : 19)} textAnchor="middle">{figureText(part.label, locale)}</text>}
     </g>
   );
 }
@@ -1528,6 +1553,55 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
     if (!a.w || a.left || a.x - 12 - a.w < 2) return;
     if (spots.some((b, j) => j !== i && b.w && !b.left && b.x > a.x && a.x + 8 + a.w > b.x + 6 && Math.abs(a.y - b.y) < 12)) a.left = true;
   });
+  // and where a curve, a line or an axis would strike a label out, it moves to a free spot around its point
+  const curves = p.fns.map((f) => curve(f.expr));
+  const strokes: Seg[] = p.lines.map((l): Seg => [px(l.from[0]), py(l.from[1]), px(l.to[0]), py(l.to[1])]);
+  for (const d of curves) {
+    let at: [number, number] | null = null;
+    for (const [, cmd, sx1, sy1] of d.matchAll(/([ML])(\S+) (\S+)/g)) {
+      const to: [number, number] = [Number(sx1), Number(sy1)];
+      if (cmd === 'L' && at) strokes.push([at[0], at[1], to[0], to[1]]);
+      at = to;
+    }
+  }
+  const axes: Seg[] = p.axes ? [[X0, ax, X1, ax], [ay, Y0, ay, Y1]] : [];
+  const taken: TextBox[] = p.axes && p.yLabel !== undefined ? [textBox({ x: X0 + 6, y: Y0 + 10, anchor: 'start' }, wordWidth(figureText(p.yLabel, locale), 11))] : [];
+  // the numbers along the y axis, for a label that would move left of it
+  if (nums) for (const v of yt) taken.push(textBox({ x: X0 - 6, y: py(v) + 4, anchor: 'end' }, wordWidth(figureText(v, locale), 11)));
+  for (const c of p.circles) if (c.label !== undefined) taken.push(textBox({ x: px(c.x), y: Math.max(Y0 + 4, py(c.y) - c.r * (p.axes ? ky : k) - 6), anchor: 'middle' }, wordWidth(figureText(c.label, locale), 11)));
+  const free = (options: Spot[], w: number, self?: number): Spot => {
+    let best = options[0];
+    let least = Infinity;
+    options.forEach((o, rank) => {
+      const q = textBox(o, w);
+      let cost = rank * 0.8;
+      for (const g of strokes) cost += runThrough(g, q);
+      for (const g of axes) cost += runThrough(g, q) / 2;
+      for (const t of taken) if (Math.min(q.r, t.r) > Math.max(q.l, t.l) - 2 && Math.min(q.b, t.b) > Math.max(q.t, t.t)) cost += 60;
+      spots.forEach((m, j) => {
+        if (j !== self && m.x > q.l - 4 && m.x < q.r + 4 && m.y > q.t - 4 && m.y < q.b + 4) cost += 25;
+      });
+      if (q.l < 1 || q.r > VW - 1 || q.b > (p.axes ? Y1 - 1 : Y1 + 8) || q.t < (named.length ? Y0 - 8 : 0)) cost += 60;
+      if (cost < least - 1e-6) {
+        least = cost;
+        best = o;
+      }
+    });
+    taken.push(textBox(best, w));
+    return best;
+  };
+  const pointLabels = spots.map((a, i): Spot | null => {
+    if (!a.w) return null;
+    const right: Spot = { x: a.x + 8, y: a.y - 8, anchor: 'start' };
+    const left: Spot = { x: a.x - 8, y: a.y - 8, anchor: 'end' };
+    return free([...(a.left ? [left, right] : [right, left]), { x: a.x + 8, y: a.y + 17, anchor: 'start' }, { x: a.x - 8, y: a.y + 17, anchor: 'end' }, { x: a.x, y: a.y - 11, anchor: 'middle' }, { x: a.x, y: a.y + 20, anchor: 'middle' }], a.w, i);
+  });
+  const lineLabels = p.lines.map((l): Spot | null => {
+    if (l.label === undefined) return null;
+    const x = (px(l.from[0]) + px(l.to[0])) / 2;
+    const y = (py(l.from[1]) + py(l.to[1])) / 2;
+    return free([{ x: x + 6, y: y - 6, anchor: 'start' }, { x: x - 6, y: y - 6, anchor: 'end' }, { x: x + 6, y: y + 15, anchor: 'start' }, { x: x - 6, y: y + 15, anchor: 'end' }, { x, y: y - 6, anchor: 'middle' }, { x, y: y + 15, anchor: 'middle' }], wordWidth(figureText(l.label, locale), 12));
+  });
   const clip = `fig-clip-${Math.round(xa * 7 + xb * 13 + ya * 17 + yb * 19 + p.fns.length * 23 + p.points.length)}`;
   return (
     <Svg h={Y1 + (p.xLabel !== undefined && p.axes ? (nums ? 40 : 26) : nums ? 26 : 10)}>
@@ -1550,7 +1624,7 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
       <g clipPath={`url(#${clip})`}>
         {p.areas.map((a, i) => <path key={`a${i}`} className={tc(a.tone, i)} d={area(a)} fill="var(--tone)" opacity={0.22} />)}
         {/* a dashed curve keeps its dashes: the drawing animation would replace them with its own */}
-        {p.fns.map((f, i) => <path key={`f${i}`} className={`${tc(f.tone, i)}${f.dashed ? ' fig-fade' : ' fig-draw'}`} d={curve(f.expr)} fill="none" stroke="var(--tone)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={f.dashed ? '6 5' : undefined} pathLength={f.dashed ? undefined : 1} />)}
+        {p.fns.map((f, i) => <path key={`f${i}`} className={`${tc(f.tone, i)}${f.dashed ? ' fig-fade' : ' fig-draw'}`} d={curves[i]} fill="none" stroke="var(--tone)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={f.dashed ? '6 5' : undefined} pathLength={f.dashed ? undefined : 1} />)}
         {p.lines.map((l, i) => {
           const [x1, y1, x2, y2] = [px(l.from[0]), py(l.from[1]), px(l.to[0]), py(l.to[1])];
           return (
@@ -1563,7 +1637,10 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
       </g>
       {/* after the curves, so a curve that starts in this corner does not strike the word out */}
       {p.axes && p.yLabel !== undefined && <text className="fig-s fig-halo" x={X0 + 6} y={Y0 + 10}>{figureText(p.yLabel, locale)}</text>}
-      {p.lines.map((l, i) => l.label !== undefined && <text key={`ll${i}`} className={`fig-halo fig-tone ${tc(l.tone, i + p.fns.length)}`} x={(px(l.from[0]) + px(l.to[0])) / 2 + 6} y={(py(l.from[1]) + py(l.to[1])) / 2 - 6}>{figureText(l.label, locale)}</text>)}
+      {p.lines.map((l, i) => {
+        const at = lineLabels[i];
+        return at && <text key={`ll${i}`} className={`fig-halo fig-tone ${tc(l.tone, i + p.fns.length)}`} x={at.x} y={at.y} textAnchor={at.anchor}>{figureText(l.label, locale)}</text>;
+      })}
       {legend.map((f, i) => (
         <g key={`fl${i}`} className={f.cls}>
           <path d={`M${f.x} ${LEG - 4} h14`} stroke="var(--tone)" strokeWidth={2.6} strokeLinecap="round" strokeDasharray={f.dashed ? '4 3' : undefined} />
@@ -1587,7 +1664,7 @@ export function PlotScene({ p, locale }: SceneProps<'plot'>) {
       {p.points.map((q, i) => (
         <g key={`p${i}`} className={`${tc(q.tone, 0)} fig-pop`} style={{ animationDelay: `${Math.min(600, i * 25)}ms` }}>
           <circle cx={px(q.x)} cy={py(q.y)} r={4.4} fill="var(--tone)" stroke="var(--surface)" strokeWidth={1.5} />
-          {q.label !== undefined && <text className="fig-halo" x={spots[i].x + (spots[i].left ? -8 : 8)} y={spots[i].y - 8} textAnchor={spots[i].left ? 'end' : 'start'}>{figureText(q.label, locale)}</text>}
+          {pointLabels[i] && <text className="fig-halo" x={pointLabels[i].x} y={pointLabels[i].y} textAnchor={pointLabels[i].anchor}>{figureText(q.label, locale)}</text>}
         </g>
       ))}
     </Svg>
