@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { type LuxMood } from '../components/Lux.tsx';
 import { LuxSay } from '../components/LuxMoments.tsx';
 import { StreakHero } from '../components/Streaks.tsx';
+import { FigureThumb, useLessonPictures } from '../components/LessonArt.tsx';
 import { depthOfLesson, lessonBlurb, type DepthGoal } from '../lib/lessons.ts';
 import { AnimatePresence, motion } from 'motion/react';
 import { prefersReducedMotion } from '../lib/settings.ts';
@@ -227,43 +228,76 @@ function ConceptSheet({ concept, onClose }: { concept: PathConcept; onClose(): v
   );
 }
 
-/** Units of one course: a row per concept, the unit's review at the end. */
+/** Units of one course: a row per concept with its picture, the next lesson as a card, the unit's review at the end, the goal last. */
 export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) {
   const { t, lib } = useApp();
   const [open, setOpen] = useState<PathConcept | null>(null);
+  const pictures = useLessonPictures(topic.id);
   if (!lib) return null;
+  const pictureOf = (c: PathConcept) => pictures?.get(c.target) ?? c.parts.map((p) => pictures?.get(p.conceptId)).find(Boolean) ?? null;
+  const left = units.flatMap((u) => u.nodes).filter((n) => n.state !== 'done').length;
   return (
     <div style={topicVars(topic.color)}>
       {units.map((u) => {
         const concepts = groupConcepts(lib.catalog, u.nodes);
         const done = concepts.filter((c) => c.state === 'done').length;
+        const finished = done === concepts.length;
         return (
           <section key={u.unitId} className="unit-block" aria-labelledby={`u-${u.unitId}`}>
-            <div className="unit-head">
-              <span className="unit-no">{u.unitIndex}</span>
+            <div className="unit-head" data-done={finished}>
+              <span className="unit-no">{finished ? <Icon name="check" size={18} strokeWidth={3} /> : u.unitIndex}</span>
               <div>
                 <h3 id={`u-${u.unitId}`}>{u.title}</h3>
-                <p>{t('home.unitProgress', { done, n: concepts.length })}</p>
+                <p>{finished ? t('path.unitDone') : t('home.unitProgress', { done, n: concepts.length })}</p>
               </div>
             </div>
             <ol className="lesson-list">
               {concepts.map((c, i) => {
                 const many = c.parts.length + c.extras.length > 1;
                 const label = `${c.title} – ${t(`node.${c.state}` as 'node.done')}`;
+                const picture = pictureOf(c);
+                if (c.state === 'next') {
+                  // where the learner is: the next lesson as a card with its picture
+                  const part = c.parts.find((p) => p.conceptId === c.target)?.part;
+                  const extra = c.extras.find((x) => x.conceptId === c.target);
+                  const problems = c.parts.reduce((sum, p) => sum + p.problems, 0);
+                  return (
+                    <li key={c.key}>
+                      <a className="lesson-row next-card" data-state="next" href={href(`learn/${c.target}`)} aria-label={label}>
+                        <span className="node"><Icon name="play" size={15} strokeWidth={2.5} /></span>
+                        <span className="nc">
+                          <span className={`nc-art ${picture ? '' : 'cover-frame'}`}>{picture ? <FigureThumb params={picture} locale={lib.locale} base={320} /> : <Cover motif={topic.icon} color={topic.color} />}</span>
+                          <span className="nc-body">
+                            <span className="nc-kicker">{t('path.nextUp')}{part ? ` · ${t('lesson.part', { n: part.n, total: part.total })}` : extra ? ` · ${t(`depth.name${extra.depth}`)}` : ''}</span>
+                            <span className="t">{c.title}</span>
+                            {c.summary && <span className="s">{c.summary}</span>}
+                            <span className="nc-foot">
+                              <span className="nc-meta">{t('intro.problems', { n: problems })} · {t('home.minutes', { n: c.minutes })}</span>
+                              <span className="lr-cta">{c.parts.some((p) => p.state === 'done') ? t('home.continue') : t('home.start')} <Icon name="arrow" size={16} /></span>
+                            </span>
+                          </span>
+                        </span>
+                      </a>
+                    </li>
+                  );
+                }
                 const inner = (
                   <>
                     <span className="node">{NODE_ICON[c.state] ? <Icon name={NODE_ICON[c.state]!} size={c.state === 'done' ? 17 : 15} strokeWidth={2.5} /> : i + 1}</span>
                     <span className="lr-body">
                       <span className="t">{c.title}</span>
-                      <span className="s">{c.summary ?? t('home.minutes', { n: c.minutes })}</span>
-                    </span>
-                    {c.state === 'next' ? (
-                      <span className="lr-cta">{t('home.start')}</span>
-                    ) : many ? (
-                      <span className="pips" aria-hidden="true">
-                        {c.parts.map((p) => <i key={p.conceptId} data-on={p.state === 'done'} />)}
-                        {c.extras.map((x) => <i key={x.conceptId} className="x" data-on={x.state === 'done'} />)}
+                      <span className="s">
+                        {many && (
+                          <span className="pips" aria-hidden="true">
+                            {c.parts.map((p) => <i key={p.conceptId} data-on={p.state === 'done'} />)}
+                            {c.extras.map((x) => <i key={x.conceptId} className="x" data-on={x.state === 'done'} />)}
+                          </span>
+                        )}
+                        {c.summary ?? t('home.minutes', { n: c.minutes })}
                       </span>
+                    </span>
+                    {picture ? (
+                      <span className="lr-thumb"><FigureThumb params={picture} locale={lib.locale} base={230} zoom={1.12} /></span>
                     ) : (
                       <span className="lr-cta">{c.state === 'done' ? <Icon name="reset" size={15} /> : <Icon name="chevron" size={16} />}</span>
                     )}
@@ -271,8 +305,8 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                 );
                 return (
                   <li key={c.key}>
-                    {/* the next lesson starts with one tap; a concept with several lessons opens to show them */}
-                    {many && c.state !== 'next' ? (
+                    {/* a concept with several lessons opens to show them */}
+                    {many ? (
                       <button type="button" className="lesson-row" data-state={c.state} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(c)}>{inner}</button>
                     ) : (
                       <a className="lesson-row" data-state={c.state} href={href(`learn/${c.target}`)} aria-label={label}>{inner}</a>
@@ -296,6 +330,13 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
           </section>
         );
       })}
+      <div className="course-goal" data-done={left === 0}>
+        <span className="node"><Icon name="trophy" size={18} /></span>
+        <span className="lr-body">
+          <span className="t">{left === 0 ? t('path.goalDone') : t('path.goal')}</span>
+          <span className="s">{left === 0 ? t('path.goalDoneSub') : t('path.goalLeft', { n: left })}</span>
+        </span>
+      </div>
       {open && <ConceptSheet concept={open} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -341,7 +382,7 @@ export function Home() {
         <div className="home-main">
           {nextMeta && currentTopic ? (
             <section className="continue-card" style={topicVars(currentTopic.color)} aria-labelledby="cc-title">
-              <div className="cc-art cover-frame" aria-hidden="true"><Cover motif={currentTopic.icon} color={currentTopic.color} /></div>
+              <ContinueArt topic={currentTopic} lessonId={nextMeta.id} />
               <div className="cc-body">
                 <a className="eyebrow cc-course" href={href(`topic/${currentTopic.id}`)}>{currentTopic.title} <Icon name="chevron" size={13} strokeWidth={2.4} /></a>
                 <h2 id="cc-title">{nextMeta.title}</h2>
@@ -410,6 +451,18 @@ function LuxHello({ greeting }: { greeting: string }) {
   );
 }
 
+/** The course's art on the continue card, with the next lesson's own picture peeking out of it. */
+function ContinueArt({ topic, lessonId }: { topic: Topic; lessonId: string }) {
+  const { lib } = useApp();
+  const picture = useLessonPictures(topic.id)?.get(lessonId);
+  return (
+    <div className={`cc-art cover-frame ${picture ? 'has-peek' : ''}`} aria-hidden="true">
+      <Cover motif={topic.icon} color={topic.color} />
+      {picture && lib && <div className="cc-peek"><FigureThumb params={picture} locale={lib.locale} base={300} /></div>}
+    </div>
+  );
+}
+
 export function CourseCard({ topic, done }: { topic: Topic; done: number }) {
   const { t, lib } = useApp();
   const all = conceptsOf(topic);
@@ -473,7 +526,7 @@ export function Today() {
     navigate(`practice/review/${session.map((s) => encodeURIComponent(s.itemId)).join(',')}`);
   };
   return (
-    <section className="today" aria-labelledby="today-h">
+    <section className="today-box" aria-labelledby="today-h">
       <h2 id="today-h" className="sr-only">{t('home.today')}</h2>
       {due > 0 && (
         <button type="button" className="today-row" onClick={startReview}>

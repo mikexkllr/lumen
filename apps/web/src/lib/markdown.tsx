@@ -20,8 +20,27 @@ export function inline(text: string, keyBase = 'i'): ReactNode[] {
     if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <strong key={key}>{inline(p.slice(2, -2), key)}</strong>;
     if (p.startsWith('*') && p.endsWith('*') && p.length > 2) return <em key={key}>{inline(p.slice(1, -1), key)}</em>;
     if (p.startsWith('`') && p.endsWith('`') && p.length > 2) return <code key={key}>{p.slice(1, -1)}</code>;
-    return <Fragment key={key}>{typo(p)}</Fragment>;
+    return <Fragment key={key}>{fractions(p, key)}</Fragment>;
   });
+}
+
+/**
+ * A plain fraction in running text (»3/4 der Pizza«) is set like the ones written as $\\frac{3}{4}$.
+ * Left alone: parts of longer numbers and paths (0.1/24, 2024/25/26), words (km/h) and »50/50«.
+ */
+function fractions(s: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /(^|[^\w/.,])(\d{1,3})\/(\d{1,3})(?![\w/]|[.,]\d)/g;
+  let last = 0;
+  for (let m = re.exec(s); m; m = re.exec(s)) {
+    if (m[2] === m[3] && m[2] !== '1') continue;
+    const start = m.index + m[1].length;
+    if (start > last) out.push(typo(s.slice(last, start)));
+    out.push(math(`\\tfrac{${m[2]}}{${m[3]}}`, false, `${key}-f${start}`));
+    last = re.lastIndex;
+  }
+  if (last < s.length) out.push(typo(s.slice(last)));
+  return out;
 }
 
 /** Keep numbers and their units together (no line break in »40 %«). */

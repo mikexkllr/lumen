@@ -12,6 +12,8 @@ import {
   TEACH_MAX,
   type ClozeParams,
   type ClozeState,
+  estimateTolerance,
+  type EstimateAnswer,
   type EstimateParams,
   type EstimateState,
   type FlipParams,
@@ -28,31 +30,46 @@ const big = (n: number, locale: string) => new Intl.NumberFormat(locale.startsWi
 
 // ---------------- Estimate ----------------
 
-export function EstimateView({ params, state, dispatch, readOnly, locale, result, labelledBy }: WidgetViewProps<EstimateParams, EstimateState>) {
+export function EstimateView({ params, state, dispatch, readOnly, locale, result, answer, labelledBy }: WidgetViewProps<EstimateParams, EstimateState>) {
   const pos = state.value === null ? 0.5 : estimateToPos(state.value, params);
   const shown = state.value === null ? '?' : big(state.value, locale);
+  // once the task is over, the slider shows where the true value lies and how close counted
+  const truth = answer && typeof (answer as EstimateAnswer).value === 'number' ? (answer as EstimateAnswer) : null;
+  const at01 = (v: number) => Math.min(1, Math.max(0, estimateToPos(Math.min(params.max, Math.max(params.min, v)), params)));
+  // the thumb's centre runs from 12 px to 100 % − 12 px
+  const x = (f: number) => `calc(12px + ${f.toFixed(4)} * (100% - 24px))`;
+  const lo = truth ? at01(truth.value - estimateTolerance(truth)) : 0;
+  const hi = truth ? at01(truth.value + estimateTolerance(truth)) : 0;
   return (
     <div className="w-estimate" data-result={result ?? undefined}>
       <div className="est-value" aria-hidden="true">
         <motion.span key={shown} initial={{ scale: 0.92 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}>{shown}</motion.span>
         {params.unit && <small>{params.unit}</small>}
       </div>
-      <input
-        type="range"
-        min={0}
-        max={1000}
-        step={1}
-        value={Math.round(pos * 1000)}
-        disabled={readOnly}
-        aria-labelledby={labelledBy}
-        aria-valuetext={state.value === null ? tr(locale, 'noch keine Schätzung', 'no guess yet') : `${shown} ${params.unit ?? ''}`}
-        className={state.value === null ? 'untouched' : ''}
-        onPointerDown={() => state.value === null && dispatch({ type: 'set', value: estimateToValue(0.5, params) })}
-        onChange={(e) => dispatch({ type: 'set', value: estimateToValue(Number(e.target.value) / 1000, params) })}
-      />
-      <div className="est-scale" aria-hidden="true">
+      <div className="est-track">
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          step={1}
+          value={Math.round(pos * 1000)}
+          disabled={readOnly}
+          aria-labelledby={labelledBy}
+          aria-valuetext={state.value === null ? tr(locale, 'noch keine Schätzung', 'no guess yet') : `${shown} ${params.unit ?? ''}`}
+          className={state.value === null ? 'untouched' : ''}
+          onPointerDown={() => state.value === null && dispatch({ type: 'set', value: estimateToValue(0.5, params) })}
+          onChange={(e) => dispatch({ type: 'set', value: estimateToValue(Number(e.target.value) / 1000, params) })}
+        />
+        {truth && (
+          <>
+            <i className="est-band" aria-hidden="true" style={{ left: x(lo), width: `calc(${(hi - lo).toFixed(4)} * (100% - 24px))` }} />
+            <i className="est-truth" aria-hidden="true" style={{ left: x(at01(truth.value)) }} />
+          </>
+        )}
+      </div>
+      <div className="est-scale" aria-hidden={truth ? undefined : 'true'}>
         <span>{big(params.min, locale)}</span>
-        <span>{state.value === null ? tr(locale, 'Zieh den Regler – dein Bauchgefühl zählt', 'Drag the slider – trust your gut') : params.scale === 'log' ? tr(locale, 'Skala: jede Stufe mal 10', 'Scale: every step times 10') : ''}</span>
+        <span className={truth ? 'est-exact' : undefined}>{truth ? `${tr(locale, 'Genau', 'Actual')}: ${big(truth.value, locale)}${params.unit ? ` ${params.unit}` : ''}` : state.value === null ? tr(locale, 'Zieh den Regler – dein Bauchgefühl zählt', 'Drag the slider – trust your gut') : params.scale === 'log' ? tr(locale, 'Skala: jede Stufe mal 10', 'Scale: every step times 10') : ''}</span>
         <span>{big(params.max, locale)}</span>
       </div>
     </div>

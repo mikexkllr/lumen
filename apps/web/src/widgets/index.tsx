@@ -9,6 +9,7 @@ import { BitsView, BucketsView, GatesView, MatchView, NetworkView, PixelsView, V
 import { AngleView, HanoiView, NimView, RectView, SwapView } from './Games.tsx';
 import { EstimateView, SwipeView, ClozeView, TeachView, FlipView } from './Micro.tsx';
 import { SimView } from './Sim.tsx';
+import { FigureView } from './Figure.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { WidgetViewProps } from './types.ts';
 
@@ -45,6 +46,7 @@ export const VIEWS: Record<string, ComponentType<WidgetViewProps>> = {
   teach: TeachView,
   sim: SimView,
   flip: FlipView,
+  figure: FigureView,
 };
 
 /** Widgets that draw no own surface get a card behind them. */
@@ -54,8 +56,10 @@ const CARDED = new Set(['fraction', 'balance', 'distribution', 'bits', 'pixels',
 export function Visual({ widget, params, locale, alt, interactive = false, onChange }: { widget: string; params: Record<string, unknown>; locale: string; alt?: string; interactive?: boolean; onChange?(info: { moves: number; solved: boolean }): void }) {
   const def = getWidget(widget);
   const View = VIEWS[widget];
-  const p = def?.params.parse(params);
-  const [state, setState] = useState<unknown>(() => (def ? def.init(p, { locale, seed: 1 }) : null));
+  // a picture with broken params is left out; it must never take the lesson down with it (evals report it)
+  const parsed = def?.params.safeParse(params);
+  const p = parsed?.success ? parsed.data : undefined;
+  const [state, setState] = useState<unknown>(() => (def && parsed?.success ? def.init(p, { locale, seed: 1 }) : null));
   const moves = useRef(0);
   const listener = useRef(onChange);
   listener.current = onChange;
@@ -70,7 +74,7 @@ export function Visual({ widget, params, locale, alt, interactive = false, onCha
     listener.current?.({ moves: moves.current, solved });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
-  if (!def || !View) return null;
+  if (!def || !View || !parsed?.success) return null;
   return (
     <figure className={`visual ${CARDED.has(widget) ? 'visual-card' : ''}`}>
       <View

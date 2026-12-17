@@ -22,6 +22,7 @@ const Player = lazy(() => import('./screens/Player.tsx').then((m) => ({ default:
 const PreviewIndex = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewIndex })));
 const PreviewConcept = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewConcept })));
 const PreviewSounds = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewSounds })));
+const PreviewFigures = lazy(() => import('./screens/Preview.tsx').then((m) => ({ default: m.PreviewFigures })));
 
 const Loading = () => <main className="loading-screen"><Logo size={36} /></main>;
 
@@ -218,7 +219,7 @@ function Screens() {
       tab = 'profile';
       break;
     case 'preview':
-      screen = <Suspense fallback={<p>{t('loading')}</p>}>{a === 'sounds' ? <PreviewSounds /> : a ? <PreviewConcept conceptId={a} /> : <PreviewIndex />}</Suspense>;
+      screen = <Suspense fallback={<p>{t('loading')}</p>}>{a === 'sounds' ? <PreviewSounds /> : a === 'figures' ? <PreviewFigures topicId={b} /> : a ? <PreviewConcept conceptId={a} /> : <PreviewIndex />}</Suspense>;
       tab = 'profile';
       wide = true;
       break;

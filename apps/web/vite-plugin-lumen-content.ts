@@ -10,10 +10,23 @@ import { loadSourceFiles, sha256 } from '@lumen/cli';
 
 export function lumenContent(): Plugin {
   const dir = resolve(process.env.LUMEN_CONTENT_DIR ?? resolve(import.meta.dirname, '../../content'));
-  let cache: { at: number; files: Map<string, string> } | null = null;
+  // One compile serves every request until a content file changes. The app asks for
+  // all topic bundles at once at start-up; without sharing the running compile, each of
+  // those ~160 requests started its own and the first screen took many seconds.
+  let cache: Promise<Map<string, string>> | null = null;
 
-  async function compileAll(): Promise<Map<string, string>> {
-    if (cache && Date.now() - cache.at < 300) return cache.files;
+  function compileAll(): Promise<Map<string, string>> {
+    if (!cache) {
+      const running = build();
+      cache = running;
+      running.catch(() => {
+        if (cache === running) cache = null;
+      });
+    }
+    return cache;
+  }
+
+  async function build(): Promise<Map<string, string>> {
     const sources = await loadSourceFiles(dir);
     const files = new Map<string, string>();
     const manifest: ContentManifest = { format: 'lumen-content', schema: '0.1', version: 'dev', generatedAt: new Date().toISOString(), locales: {} };
@@ -34,7 +47,6 @@ export function lumenContent(): Plugin {
     }
     manifest.version = 'dev-' + sha256(canonicalJson(manifest.locales)).slice(0, 8);
     files.set('manifest.json', JSON.stringify(manifest));
-    cache = { at: Date.now(), files };
     return files;
   }
 
@@ -43,12 +55,15 @@ export function lumenContent(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.watcher.add(dir);
-      server.watcher.on('change', (file) => {
-        if (file.startsWith(dir) && /\.ya?ml$/.test(file)) {
-          cache = null;
-          server.ws.send({ type: 'full-reload' });
-        }
-      });
+      // a lesson is saved as a German and an English file: reload once for both
+      let reload: ReturnType<typeof setTimeout> | undefined;
+      const changed = (file: string) => {
+        if (!file.startsWith(dir) || !/\.ya?ml$/.test(file)) return;
+        cache = null;
+        clearTimeout(reload);
+        reload = setTimeout(() => server.ws.send({ type: 'full-reload' }), 200);
+      };
+      for (const event of ['change', 'add', 'unlink'] as const) server.watcher.on(event, changed);
       server.middlewares.use('/content/', async (req, res, next) => {
         try {
           const files = await compileAll();

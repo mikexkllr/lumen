@@ -3,7 +3,7 @@
  * evals that run in CI. Under `lumen dev`, saving a YAML file reloads the page.
  */
 import { useMemo, useState } from 'react';
-import { evalConcept, initialState, randomSeed, referenceSolve, resolveProblem, type Concept, type Issue, type ProblemStep } from '@lumen/engine';
+import { evalConcept, FIGURE_SAMPLES, getWidget, initialState, randomSeed, referenceSolve, resolveProblem, type Concept, type Issue, type ProblemStep, type Step } from '@lumen/engine';
 import { Icon, PageHeader } from '../components/ui.tsx';
 import { inline, Markdown } from '../lib/markdown.tsx';
 import { href } from '../lib/router.ts';
@@ -18,10 +18,10 @@ export function PreviewIndex() {
   return (
     <main id="main">
       <PageHeader back="profile" title={t('preview.title')} sub={t('preview.intro')} />
-      <p className="small">Content-Version: <code>{lib.manifest.version}</code> · Schema {lib.manifest.schema} · <a href={href('preview/sounds')}>Sounds</a></p>
+      <p className="small">Content-Version: <code>{lib.manifest.version}</code> · Schema {lib.manifest.schema} · <a href={href('preview/sounds')}>Sounds</a> · <a href={href('preview/figures')}>Figures</a></p>
       {lib.catalog.topics.map((tp) => (
         <section key={tp.id} className="card flat" style={{ marginBottom: 12 }}>
-          <h2>{tp.title} <span className="small muted">({tp.id})</span></h2>
+          <h2>{tp.title} <span className="small muted">({tp.id})</span> <a className="small" href={href(`preview/figures/${tp.id}`)}>figures</a></h2>
           {tp.units.map((u) => (
             <div key={u.id}>
               <h3 className="small muted" style={{ marginTop: 8 }}>{u.title}</h3>
@@ -155,6 +155,74 @@ export function PreviewSounds() {
               ))}
             </span>
           </div>
+        ))}
+      </div>
+    </main>
+  );
+}
+
+/** What the checks say about a figure: schema errors and lint warnings. */
+function figureIssues(params: Record<string, unknown>, locale: string): string[] {
+  const def = getWidget('figure')!;
+  const parsed = def.params.safeParse(params);
+  if (!parsed.success) return parsed.error.issues.map((i) => `error: ${i.path.join('.')} ${i.message}`);
+  return (def.lint?.(parsed.data, undefined, locale) ?? []).map((i) => `${i.level}: ${i.message}`);
+}
+
+/**
+ * Every figure scene side by side (#/preview/figures), or every picture of one course with
+ * the task it belongs to (#/preview/figures/<topic>) – to look over a course's figures at a glance.
+ */
+export function PreviewFigures({ topicId }: { topicId?: string }) {
+  const { lib, settings } = useApp();
+  const [steps, setSteps] = useState<{ concept: string; step: Step }[] | null>(null);
+  useEffect(() => {
+    setSteps(null);
+    if (!lib || !topicId) return;
+    let live = true;
+    void lib.topic(topicId).then((tp) => {
+      if (live) setSteps(tp.concepts.flatMap((c) => c.steps.filter((s) => s.visual?.widget === 'figure').map((step) => ({ concept: c.id, step }))));
+    });
+    return () => { live = false; };
+  }, [lib, topicId]);
+  if (topicId) {
+    const topic = lib?.catalog.topics.find((tp) => tp.id === topicId);
+    return (
+      <main id="main">
+        <PageHeader back="preview/figures" title={`${topic?.title ?? topicId} – figures`} sub={steps ? `${steps.length} steps with a figure` : '…'} />
+        <div className="fig-gallery">
+          {(steps ?? []).map(({ concept, step }) => {
+            let rp: ReturnType<typeof resolveProblem> | null = null;
+            try {
+              rp = step.kind === 'problem' ? resolveProblem(step, 0, settings.locale) : null;
+            } catch {
+              rp = null;
+            }
+            const visual = rp?.visual ?? step.visual!;
+            const issues = figureIssues(visual.params, settings.locale);
+            return (
+              <section key={`${concept}/${step.id}`} className="fig-sample">
+                <p className="tiny faint"><a href={href(`preview/${concept}`)}>{concept}</a> / {step.id}{step.kind === 'problem' ? ` · ${step.widget}` : ' · explain'}</p>
+                <Visual widget="figure" params={visual.params} locale={settings.locale} />
+                <p className="fig-sample-prompt">{inline(rp?.prompt ?? (step.kind === 'explain' ? step.body.slice(0, 160) : step.prompt))}</p>
+                {issues.map((i, k) => <div key={k} className={`issue ${i.startsWith('error') ? 'error' : 'warning'}`}>{i}</div>)}
+              </section>
+            );
+          })}
+        </div>
+      </main>
+    );
+  }
+  return (
+    <main id="main">
+      <PageHeader back="preview" title="Figures" sub="Every scene of the figure widget. A course's own figures: Author preview → figures." />
+      <div className="fig-gallery">
+        {FIGURE_SAMPLES.map((s) => (
+          <section key={s.title} className="fig-sample">
+            <p className="tiny faint">{s.title}</p>
+            <Visual widget="figure" params={s.params} locale={settings.locale} />
+            {figureIssues(s.params, settings.locale).map((i, k) => <div key={k} className={`issue ${i.startsWith('error') ? 'error' : 'warning'}`}>{i}</div>)}
+          </section>
         ))}
       </div>
     </main>

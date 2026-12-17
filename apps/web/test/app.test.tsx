@@ -80,6 +80,35 @@ describe('the way into the app', () => {
     expect(screen.queryAllByRole('link', { name: /Community/ })).toHaveLength(0);
   });
 
+  it('the profile shows this week day by day', async () => {
+    seed({ account, onboarded: true, age: '16+', pathId: 'path.math' });
+    location.hash = '#/profile';
+    mount();
+    expect(await screen.findByRole('heading', { name: 'Diese Woche' })).toBeTruthy();
+    const days = document.querySelectorAll('.week-bars li');
+    expect(days).toHaveLength(7);
+    expect(document.querySelectorAll('.week-bars li.today')).toHaveLength(1);
+    expect(screen.getByText(/0 Aufgaben gelöst/)).toBeTruthy();
+    // nothing learned yet: no subjects, nothing to look back on
+    expect(screen.queryByRole('heading', { name: 'Deine Fächer' })).toBeNull();
+    expect(document.querySelector('.activity-fold')).toBeNull();
+  });
+
+  it('the profile shows the subjects learned in, and keeps activity and personal bests folded away', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const done: LumenEvent = { id: 'e1', type: 'concept_completed', ts: Date.now(), day: today, conceptId: 'c1', topicId: 'math.a', problems: 3, firstTryCorrect: 3, durationMs: 60000 };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('/v1/features') ? { email: true } : String(url).includes('/v1/sync') ? { events: [done], cursor: 1 } : {}), { status: String(url).includes('/social/me') ? 404 : 200 })));
+    seed({ account, onboarded: true, age: '16+', pathId: 'path.math' });
+    location.hash = '#/profile';
+    mount();
+    expect(await screen.findByText('Aktivität und Bestwerte')).toBeTruthy();
+    expect(document.querySelector<HTMLDetailsElement>('.activity-fold')!.open).toBe(false);
+    expect(document.querySelectorAll('.heat i')).toHaveLength(18 * 7);
+    expect(screen.getByText('Längste Serie')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Deine Fächer' })).toBeTruthy();
+    expect(screen.getByText('1 von 2 Lektionen')).toBeTruthy();
+  });
+
   it('legal pages open without an account and without the app navigation', async () => {
     location.hash = '#/legal/imprint';
     mount();

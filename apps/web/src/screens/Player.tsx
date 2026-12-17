@@ -930,6 +930,7 @@ function ProblemView({
               readOnly={!editable}
               locale={locale}
               result={phase === 'correct' || phase === 'revealed' ? 'ok' : phase === 'wrong' ? 'bad' : null}
+              answer={phase === 'correct' || phase === 'revealed' ? rp.answer : undefined}
               labelledBy={promptId}
               onSubmit={primary}
             />

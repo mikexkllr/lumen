@@ -24,6 +24,10 @@ export function TopicScreen({ topicId }: { topicId: string }) {
   const next = nextOpen && !progress.completedConcepts.has(nextOpen) ? nextOpen : null;
   const prereq = topic.prerequisites.map((p) => lib.catalog.topics.find((x) => x.id === p)).filter(Boolean) as Topic[];
   const mistakes = openMistakes(events, { topicId: topic.id }).length;
+  // the course after this one on its subject's path: where the way goes on
+  const path = lib.catalog.paths.find((p) => p.area === topic.area && p.topics.includes(topic.id)) ?? lib.catalog.paths.find((p) => p.topics.includes(topic.id));
+  const afterId = path?.topics[path.topics.indexOf(topic.id) + 1];
+  const after = afterId ? lib.catalog.topics.find((tp) => tp.id === afterId) : undefined;
   return (
     <main id="main" style={topicVars(topic.color)} className="fade-in">
       <div className="topic-hero cover-frame">
@@ -63,12 +67,25 @@ export function TopicScreen({ topicId }: { topicId: string }) {
         </section>
       )}
       <UnitList topic={topic} units={units} />
+      {after && (
+        <section className="after-course">
+          <div className="section-head"><h2>{t('path.after')}</h2></div>
+          <a className="course-row" href={href(`topic/${after.id}`)} style={topicVars(after.color)}>
+            <span className="thumb md"><Cover motif={after.icon} color={after.color} /></span>
+            <span className="cr-body">
+              <strong>{after.title}</strong>
+              <span>{t('stage.n', { n: levelIndex(after.level) + 1 })} · {t('discover.concepts', { n: conceptsOf(after).length })} · ≈ {conceptsOf(after).reduce((sum, c) => sum + (lib.catalog.concepts[c]?.estimated_minutes ?? 0), 0)} {t('home.minShort')}</span>
+            </span>
+            <Icon name="chevron" size={16} />
+          </a>
+        </section>
+      )}
       <p className="license">{t('topic.license', { license: topic.license, authors: topic.authors.join(', ') })}</p>
     </main>
   );
 }
 
-const SUBJECT_ORDER = ['math', 'physics', 'chemistry', 'biology', 'ee', 'cs', 'data', 'ai', 'logic'] as const;
+export const SUBJECT_ORDER = ['math', 'physics', 'chemistry', 'biology', 'ee', 'cs', 'data', 'ai', 'logic'] as const;
 
 /** Course catalogue: subjects overview, one zero-to-hero roadmap per subject, and search. */
 export function Discover({ subject }: { subject?: string }) {
@@ -307,12 +324,15 @@ export function ReviewScreen() {
                 <h3>{topic?.title}</h3>
               </div>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} className="stack">
-                {list.map((it) => {
-                  const r = Math.round(retrievability(it, now) * 100);
-                  const concept = lib.catalog.concepts[it.conceptId];
+                {/* one line per lesson: its cards share the title, so they are shown as one strength and a count */}
+                {[...list.reduce((m, it) => { const k = lib.catalog.concepts[it.conceptId]?.title ?? it.conceptId; return m.set(k, [...(m.get(k) ?? []), it]); }, new Map<string, typeof list>()).entries()].map(([title, cards]) => {
+                  const r = Math.round((100 * cards.reduce((sum, it) => sum + retrievability(it, now), 0)) / cards.length);
                   return (
-                    <li key={it.itemId} className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
-                      <span className="small" style={{ fontWeight: 550, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{concept?.title}</span>
+                    <li key={title} className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
+                      <span className="small" style={{ fontWeight: 550, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {title}
+                        {cards.length > 1 && <span className="faint tnum" style={{ fontWeight: 500 }}> · {t('review.cards', { n: cards.length })}</span>}
+                      </span>
                       <span className="row small" style={{ minWidth: 140, flex: 'none' }}>
                         <span className="progress-bar" style={{ flex: 1, ['--topic' as string]: r < 70 ? 'var(--warn)' : 'var(--ok)' }} aria-hidden="true"><div style={{ width: `${r}%` }} /></span>
                         <span aria-label={`${t('review.strength')} ${r} %`} className="tnum" style={{ fontWeight: 650, minWidth: '3.5ch', textAlign: 'right' }}>{r}%</span>
