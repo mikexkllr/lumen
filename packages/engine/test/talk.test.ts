@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askMissing, askUnderstood, calcValue, compileContent, DRAWINGS, evalConcept, evalTalk, extractJson, getWidget, guideBeat, guideLeak, guideMessages, parseGuideRequest, planLessons, readBeat, readDrawing, readPlan, readReply, runGuide, splitBundles, starsFor, bestStars, talkBubbles, talkProblem, talkTurn, TASKS, TalkStepSchema, watchIndex, checkProblem, resolveProblem, type Concept, type GuideRequest, type TalkStep } from '../src/index.ts';
+import { askMissing, askUnderstood, BEAT_EXAMPLES, boardMisfit, calcValue, chipGives, givesAway, studioTurn, compileContent, DRAWINGS, evalConcept, evalTalk, extractJson, getWidget, guideBeat, guideLeak, guideMessages, parseGuideRequest, planLessons, readBeat, readDrawing, readPlan, readReply, runGuide, splitBundles, starsFor, bestStars, talkBubbles, talkProblem, talkTurn, TASKS, TalkStepSchema, watchIndex, checkProblem, resolveProblem, type Concept, type GuideRequest, type TalkStep } from '../src/index.ts';
 
 const beat = (over: Record<string, unknown>): TalkStep => ({ ...TalkStepSchema.parse({ kind: 'talk', goal: 'Ein Bruch zählt Teile.', say: 'Schau auf die Pizza.\n\nWie viel ist ein Stück?', ...over }), id: 'c/s1' }) as TalkStep;
 const choices = [{ label: 'ein Viertel', correct: true, reply: 'Genau.' }, { label: 'die Hälfte', reply: 'Die Hälfte wären zwei Stücke.' }];
@@ -148,5 +148,91 @@ describe('guide protocol', () => {
     expect(parseGuideRequest({ job: 'beat', locale: 'de', topic: 'Brüche', plan, index: 9 })).toBe('invalid index');
     expect(parseGuideRequest({ job: 'reply', locale: 'de', message: 'x', history: [{ role: 'system', content: 'x' }], beat: b })).toBe('invalid history');
     expect(getWidget('slider')).toBeTruthy();
+  });
+});
+
+describe('studio beats', () => {
+  const plan6 = { title: 'Brüche', goals: ['Teile zählen.', 'Gleich große Teile.', 'Brüche vergleichen.', 'Erweitern.', 'Kürzen.', 'Brüche addieren.'] };
+  const at = (index: number, over: Partial<GuideRequest> = {}) => req({ plan: plan6, index, ...over });
+  const quiz = JSON.stringify({ say: ['Wie viel ist ein Stück?'], choices, nudges: ['Zähl die Stücke.', 'Eins von wie vielen?'] });
+  const plot = (expr: string) => JSON.stringify({ say: ['Eine Kugel liegt auf einer Spitze.', 'Was passiert bei einem Stups?'], board: { widget: 'figure', params: { scene: 'plot', x: [-3, 3], y: [-9, 9], fns: [{ expr, label: 'Höhe' }] } }, choices: [{ label: 'Sie rollt herunter', correct: true, reply: 'Genau: oben ist sie nicht stabil.' }, { label: 'Sie bleibt liegen', reply: 'Auf einer Spitze? Was hält sie dort?' }], nudges: ['Wohin geht es bergab?', 'Oben ist kein Halt.'] });
+
+  it('sets the turn: a guess first, then hands-on tasks, once in the learner\'s own words', async () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => studioTurn(i))).toEqual(['choices', 'task', 'choices', 'task', 'ask', 'task', 'choices', 'task']);
+    expect(studioTurn(3, true)).toBe('choices');
+    // the examples in the prompt pass the checks themselves, in both languages
+    for (const [turn, index] of [['choices', 0], ['task', 1], ['ask', 4]] as const) {
+      for (const [k, locale] of [[0, 'de'], [1, 'en']] as const) {
+        const r = readBeat(BEAT_EXAMPLES[turn][k], at(index, { locale }));
+        expect('beat' in r ? 'ok' : r.problems, `${turn} ${locale}`).toBe('ok');
+      }
+      expect(guideMessages(at(index))[0].content).toContain(BEAT_EXAMPLES[turn][0]);
+    }
+    const r = readBeat(quiz, at(1));
+    expect('problems' in r && r.problems.join(' ')).toContain('"task"');
+    expect(readBeat(quiz, at(4))).toHaveProperty('problems');
+    expect(readBeat(quiz, at(1, { easier: true }))).toHaveProperty('beat');
+    // a model that insists on a quiz is asked once more, then its beat is taken after all
+    const seen: string[] = [];
+    const ans = await runGuide(at(1), async (m) => { seen.push(m[m.length - 1].content); return quiz; });
+    expect(seen[1]).toContain('"task"');
+    expect('beat' in ans && ans.beat.choices).toHaveLength(2);
+  });
+
+  it('never lets the reply to a wrong choice name the right one', () => {
+    expect(givesAway('Noch steiler: denk an die vierte Potenz.', 'hoch 4', 'In welcher Potenz? hoch 1 hoch 2')).toBe(true);
+    expect(givesAway('Das wäre nur linear. Der Effekt ist viel stärker.', 'hoch 4', 'In welcher Potenz? hoch 1 hoch 2')).toBe(false);
+    expect(givesAway('Nur die 3 passt, also 1 von 6.', '1 zu 6', 'Zwei Würfel: Wie groß ist die Chance auf einen Pasch?')).toBe(true);
+    expect(givesAway('Beim zweiten gibt es 6 Möglichkeiten – wie viele passen?', '1 zu 6', 'Zwei Würfel: Wie groß ist die Chance auf einen Pasch?')).toBe(false);
+    expect(givesAway('Sterne sind nachts da, aber schwach.', 'Von der Sonne', 'Woher kommt das Licht am Tag?')).toBe(false);
+    expect(givesAway('Fast – es kommt von der Sonne.', 'Von der Sonne', 'Woher kommt das Licht am Tag?')).toBe(true);
+    const leaky = JSON.stringify({ say: ['In welcher Potenz wächst die Streuung?'], choices: [{ label: 'hoch 4', correct: true, reply: 'Richtig.' }, { label: 'hoch 2', reply: 'Noch steiler: vierte Potenz.' }], nudges: ['Viel steiler als quadratisch.', 'Mehr als 3.'] });
+    const r = readBeat(leaky, at(0));
+    expect('problems' in r && r.problems.join(' ')).toContain('hoch 2');
+    const lenient = readBeat(leaky, at(0), { lenient: true });
+    expect('beat' in lenient && lenient.beat.choices!.find((c) => !c.correct)!.reply).toBe('Viel steiler als quadratisch.');
+  });
+
+  it('never suggests a reply that is the answer', async () => {
+    const dice = guideBeat(beat({ say: 'Zwei Würfel.\n\nWie groß ist die Chance auf einen Pasch?', choices: [{ label: '1 zu 6', correct: true, reply: 'Genau.' }, { label: '1 zu 36', reply: 'Das wäre ein ganz bestimmter Pasch.' }] }), { locale: 'de', solved: false });
+    expect(chipGives('Nur die 3 passt, also 1 von 6.', dice)).toBe(true);
+    expect(chipGives('Zeig es mir an einem Beispiel', dice)).toBe(false);
+    expect(chipGives('Nur die 3 passt, also 1 von 6.', { ...dice, solved: true })).toBe(false);
+    const open = guideBeat(beat({ ask: { keywords: [['stück', 'teil'], ['gleich']], sample: 'Gleich große Stücke.' }, nudges: ['x'] }), { locale: 'de', solved: false });
+    expect(open.keywords).toEqual([['stück', 'teil'], ['gleich']]);
+    expect(chipGives('Es sind gleich große Teile', open)).toBe(true);
+    expect(chipGives('Was heißt das genau?', open)).toBe(false);
+    expect(parseGuideRequest({ job: 'reply', locale: 'de', message: 'x', beat: open, history: [] })).toMatchObject({ beat: { keywords: [['stück', 'teil'], ['gleich']] } });
+    const ans = await runGuide(req({ job: 'reply', beat: dice, message: 'Hilf mir' }), async () => '{"say":["Wie viele Zahlen kann der zweite Würfel zeigen?"],"chips":["Nur die 3 passt, also 1 von 6.","Muss der erste Würfel etwas Bestimmtes zeigen?"]}');
+    expect('reply' in ans && ans.reply?.chips).toEqual(['Muss der erste Würfel etwas Bestimmtes zeigen?']);
+  });
+
+  it('looks at every picture again and drops one that does not fit', async () => {
+    const asked: string[] = [];
+    const model = (fits: (expr: string) => boolean) => async (m: { role: string; content: string }[]) => {
+      if (m[0].content.includes('Tafelbild')) {
+        asked.push(m[1].content);
+        return fits(m[1].content) ? '{"fits":true}' : '{"fits":false,"why":"Das ist eine Mulde, keine Spitze."}';
+      }
+      return m.length > 2 ? plot('x**2') : plot('x**2');
+    };
+    const wrong = await runGuide(at(0), model(() => false));
+    expect('beat' in wrong && wrong.beat.board).toBeUndefined();
+    expect('beat' in wrong && wrong.beat.choices).toHaveLength(2);
+    expect(asked[0]).toContain('x**2');
+    const right = await runGuide(at(0), async (m) => (m[0].content.includes('Tafelbild') ? '{"fits":true}' : plot('-x**2')));
+    expect('beat' in right && right.beat.board?.params).toMatchObject({ fns: [{ expr: '-x**2' }] });
+    // the picture is repaired when the model can: the reason goes back to it
+    let round = 0;
+    const repaired = await runGuide(at(0), async (m) => {
+      if (m[0].content.includes('Tafelbild')) return m[1].content.includes('-x**2') ? '{"fits":true}' : '{"fits":false,"why":"Das ist eine Mulde, keine Spitze."}';
+      round++;
+      if (round === 2) expect(m[m.length - 1].content).toContain('Mulde');
+      return plot(round === 1 ? 'x**2' : '-x**2');
+    });
+    expect('beat' in repaired && repaired.beat.board?.params).toMatchObject({ fns: [{ expr: '-x**2' }] });
+    // no answer in time, or no picture: nothing to look at
+    expect(await boardMisfit(beat({ choices }), at(0), async () => '{"fits":false}')).toBeNull();
+    expect(await boardMisfit({ ...beat({ choices }), board: { widget: 'figure', interactive: false, params: { scene: 'pie', slices: [{ value: 1, label: 'a' }] } } } as TalkStep, at(0), async () => 'kaputt')).toBeNull();
   });
 });

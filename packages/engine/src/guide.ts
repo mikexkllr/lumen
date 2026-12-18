@@ -19,6 +19,7 @@ import { describeState, resolveProblem } from './runtime.ts';
 import { talkBubbles, talkProblem, talkTurn } from './talk.ts';
 import { buildTutorContext, findLeak, isEcho, type ChatMessage, type TutorGuard } from './tutor.ts';
 import { getWidget } from './widgets/registry.ts';
+import { teachHits, teachNeeded } from './widgets/teach.ts';
 
 export const STUDIO_LEVELS = ['kid', 'school', 'uni', 'pro'] as const;
 export type StudioLevel = (typeof STUDIO_LEVELS)[number];
@@ -39,6 +40,9 @@ export interface GuideBeat {
   /** The learner has got this beat right (or there is nothing to get right): nothing is secret any more. */
   solved: boolean;
   solution?: string;
+  /** Open question: the key ideas an answer needs (as in `teach`), so a suggested reply never carries them. */
+  keywords?: string[][];
+  min?: number;
   help: string[];
   guard: TutorGuard;
 }
@@ -111,6 +115,10 @@ export function guideBeat(step: TalkStep, info: { locale: string; solved: boolea
       // a board that cannot be described is left out
     }
   }
+  if (step.ask) {
+    out.keywords = step.ask.keywords.slice(0, 5).map((g) => g.slice(0, 8).map((k) => clip(k, 40)!));
+    if (step.ask.min) out.min = step.ask.min;
+  }
   const problem = talkProblem(step);
   if (!problem) {
     if (step.choices) out.options = step.choices.map((c) => c.label);
@@ -170,6 +178,83 @@ export const TASKS: { use: [string, string]; task: Record<string, unknown> }[] =
 const TASK_WIDGETS = new Set(TASKS.map((x) => x.task.widget as string));
 const DRAW_WIDGETS = new Set(['figure', 'slider', 'chart', 'numberline', 'balance']);
 
+/**
+ * What the learner does on a beat of the studio. Left to itself a model asks a multiple-choice
+ * question every time, so the turn is set here: a guess to start with, then something to do with
+ * the hands every other beat, once in the learner's own words. An easier beat is a guess again.
+ */
+export type StudioTurn = 'choices' | 'task' | 'ask';
+const TURN_CYCLE: StudioTurn[] = ['task', 'choices', 'task', 'ask', 'task', 'choices'];
+export const studioTurn = (index: number, easier = false): StudioTurn => (easier || index <= 0 ? 'choices' : TURN_CYCLE[(index - 1) % TURN_CYCLE.length]);
+
+// ---------------------------------------------------------------------------
+// Does a text give an answer away? For the replies to wrong choices and for the suggested replies:
+// both are read before the learner has found the answer. Stricter than the tutor's leak guard,
+// because a sentence dropped here costs nothing.
+
+const plain = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}.,\s]/gu, ' ').replace(/(?<!\d)[.,]|[.,](?!\d)/g, ' ').split(/\s+/).filter(Boolean);
+const FILLER = new Set('aber alle alles also auch dann dass denn dein deine dich dies diese dieser dieses doch eine einem einen einer eines etwas habe haben hast immer jede jeder jetzt kann kannst mehr muss noch nur oder schon sehr sein seine sich sind ganz viel viele weil wenn werden wird wieder wohl about also because been both does each even from have here into just like many more most much must only same some such than that their them then there these they this very want were what when where which while will with would your'.split(' '));
+const NUMBER_WORDS: Record<string, number> = {};
+for (const [n, de1, en1, deOrd, enOrd] of [
+  [2, 'zwei', 'two', 'zweit', ''], [3, 'drei', 'three', 'dritt', 'third'], [4, 'vier', 'four', 'viert', 'fourth'], [5, 'fünf', 'five', 'fünft', 'fifth'], [6, 'sechs', 'six', 'sechst', 'sixth'],
+  [7, 'sieben', 'seven', 'siebt', 'seventh'], [8, 'acht', 'eight', 'acht', 'eighth'], [9, 'neun', 'nine', 'neunt', 'ninth'], [10, 'zehn', 'ten', 'zehnt', 'tenth'], [11, 'elf', 'eleven', 'elft', 'eleventh'], [12, 'zwölf', 'twelve', 'zwölft', 'twelfth'],
+  [100, 'hundert', 'hundred', 'hundertst', 'hundredth'], [1000, 'tausend', 'thousand', 'tausendst', 'thousandth'],
+] as [number, string, string, string, string][]) {
+  for (const w of [de1, en1, enOrd, `${en1}fold`]) if (w) NUMBER_WORDS[plain(w)[0]] = n;
+  for (const end of ['', 'fach', 'fache', 'fachen', 'mal']) NUMBER_WORDS[plain(de1 + end)[0]] = n;
+  for (const end of ['e', 'en', 'er', 'es', 'em']) NUMBER_WORDS[plain(deOrd + end)[0]] = n;
+}
+const numberOf = (w: string): number | null => (/^\d+([.,]\d+)?$/.test(w) ? Number(w.replace(',', '.')) : NUMBER_WORDS[w] ?? null);
+const stemOf = (w: string) => w.slice(0, Math.max(4, w.length - 2));
+
+/** The numbers of `answer` appear in `words` in the same order, close together. */
+function hasNumbers(words: string[], answer: number[]): boolean {
+  return words.some((w, i) => {
+    if (numberOf(w) !== answer[0]) return false;
+    let at = i;
+    for (const n of answer.slice(1)) {
+      const next = words.slice(at + 1, at + 4).findIndex((x) => numberOf(x) === n);
+      if (next < 0) return false;
+      at += next + 1;
+    }
+    return true;
+  });
+}
+
+/**
+ * Whether `text` names `answer`. `context` is what the learner can already see (the question,
+ * the other options): what stands there gives nothing away. Numbers count in words, too
+ * (»vierte Potenz« names »hoch 4«); of the words, the telling ones must nearly all be there.
+ */
+export function givesAway(text: string, answer: string, context: string): boolean {
+  const t = plain(text);
+  const a = plain(answer);
+  const c = plain(context);
+  const nums = a.map(numberOf).filter((n): n is number => n !== null);
+  if (nums.length && hasNumbers(t, nums) && !hasNumbers(c, nums)) return true;
+  const own = [...new Set(a.filter((w) => w.length >= 4 && numberOf(w) === null && !FILLER.has(w)).map(stemOf))].filter((s) => !c.some((w) => w.startsWith(s)));
+  if (!own.length) return false;
+  const hits = own.filter((s) => t.some((w) => w.startsWith(s))).length;
+  return own.length <= 2 ? hits === own.length : hits / own.length >= 0.75;
+}
+
+/** Whether a suggested reply would hand the learner the answer to tap – or, on an open question, the key ideas. */
+export function chipGives(chip: string, beat: GuideBeat | undefined): boolean {
+  if (!beat || beat.solved || beat.turn === 'none') return false;
+  if (beat.turn === 'ask') {
+    if (beat.keywords?.length) {
+      const p = { keywords: beat.keywords, min: beat.min, sample: '' };
+      return teachHits(chip, p).filter(Boolean).length >= teachNeeded(p);
+    }
+    return !!beat.solution && givesAway(chip, beat.solution.split(' · ')[0], beat.said);
+  }
+  if (guideLeak({ say: [chip], chips: [] }, beat)) return true;
+  const answers = [...beat.guard.phrases, ...(beat.solution ? [beat.solution.split(' · ')[0]] : [])];
+  // the question as the tutor sees it lists every option, the right one too: it is no context here
+  const asked = beat.turn === 'task' ? beat.question : undefined;
+  return answers.some((a) => givesAway(chip, a, [beat.said, asked, ...(beat.options ?? []).map((o) => o.replace(/^[A-Z]\)\s*/, '')).filter((o) => o !== a)].filter(Boolean).join(' ')));
+}
+
 // ---------------------------------------------------------------------------
 // Prompts
 
@@ -222,7 +307,9 @@ function replySystem(req: GuideRequest): string {
         b.turn === 'ask' && !b.solved ? '- Die Person beantwortet gerade deine offene Frage. "understood" ist true, wenn der Kern des Ziels in ihren eigenen Worten stimmt – auch ohne Fachwörter. Dann bestätige konkret, was stimmt. Sonst false: Sag, was schon stimmt, und frag nach dem fehlenden Teil.' : '- Lass "understood" weg.',
         '- Hilft ein Bild mehr als Worte, gib in "draw" genau ein Bild. Es zeigt die Idee an einem anderen Beispiel und verrät die Lösung nicht. Sonst lass "draw" weg.',
         '- Führt die Frage vom Thema weg, beantworte sie in einem Satz und komm zurück.',
-        '- "chips": 2 kurze Sätze, die die Person als Nächstes sagen könnte, aus ihrer Sicht.',
+        b.solved || b.turn === 'none'
+          ? '- "chips": 2 kurze Sätze, die die Person als Nächstes sagen könnte, aus ihrer Sicht.'
+          : '- "chips": 2 kurze Fragen oder Bitten, die die Person als Nächstes sagen könnte, aus ihrer Sicht (etwa »Zeig es mir an einem Beispiel«). Nie eine Antwort auf deine Frage und kein Ergebnis – die findet sie selbst.',
       ]
     : [
         '- Answer what the learner writes in 1 or 2 speech bubbles of at most 2 short sentences each.',
@@ -234,7 +321,9 @@ function replySystem(req: GuideRequest): string {
         b.turn === 'ask' && !b.solved ? '- The learner is answering your open question. "understood" is true when the core of the goal is right in their own words – technical terms are not needed. Then say specifically what is right. Otherwise false: say what is right so far and ask for the missing part.' : '- Leave out "understood".',
         '- If a picture helps more than words, give exactly one in "draw". It shows the idea with a different example and does not give the solution away. Otherwise leave out "draw".',
         '- If the question leads away from the topic, answer it in one sentence and come back.',
-        '- "chips": 2 short sentences the learner might say next, from their point of view.',
+        b.solved || b.turn === 'none'
+          ? '- "chips": 2 short sentences the learner might say next, from their point of view.'
+          : '- "chips": 2 short questions or requests the learner might say next, from their point of view (such as “Show me an example”). Never an answer to your question and no result – they find that themselves.',
       ];
   return [
     ...VOICE[d ? 0 : 1],
@@ -285,10 +374,43 @@ function planSystem(req: GuideRequest): string {
     .join('\n');
 }
 
+/** The learner's turn on a beat, as a rule for the model. */
+const TURN_RULE: Record<StudioTurn, [string, string]> = {
+  choices: [
+    '- Dann ist die Person mit "choices" dran: 2 bis 4 kurze Antworten, genau eine mit "correct": true, jede mit eigener "reply". Zur richtigen sagt sie, warum sie stimmt. Zu einer falschen nennt sie den Denkfehler und stellt eine Rückfrage – die richtige Antwort nennt sie nicht, auch nicht umschrieben. Ändert sich in der Idee eine Größe, nimm als "board" den Regler, damit die Person ausprobiert, bevor sie wählt.',
+    '- Then the learner answers with "choices": 2 to 4 short answers, exactly one with "correct": true, each with its own "reply". For the right one it says why it is right. For a wrong one it names the slip and asks a question back – it never names the right answer, not even in other words. If a quantity changes in the idea, make the "board" the slider so the learner tries it out before choosing.',
+  ],
+  task: [
+    '- Dann ist die Person mit einer Aufgabe zum Anfassen dran: ein "task" aus der Liste unten, keine "choices". Abläufe und Reihenfolgen: order. Begriffe und Beispiele: match. Aussagen, die stimmen oder nicht: swipe. Etwas zu rechnen: numeric. Eine Größenordnung: estimate. Die Aufgabe übt genau die Idee dieses Schritts, und alles, was man dafür wissen muss, steht in "say" oder auf der Tafel.',
+    '- Then the learner does something with their hands: a "task" from the list below, no "choices". Processes and sequences: order. Terms and examples: match. Statements that are true or not: swipe. Something to calculate: numeric. An order of magnitude: estimate. The task practises exactly the idea of this step, and everything needed for it is in "say" or on the board.',
+  ],
+  ask: [
+    '- Dann erklärt die Person in eigenen Worten: "ask" mit "keywords" (2 bis 3 Gruppen; jede Gruppe ist ein Kerngedanke, als kurze Wortstämme mit Synonymen) und "sample" (eine Musterantwort in einem Satz, die jede Gruppe enthält). Keine "choices".',
+    '- Then the learner explains in their own words: "ask" with "keywords" (2 to 3 groups; each group is one key idea, as short word stems with synonyms) and "sample" (a one-sentence model answer that contains every group). No "choices".',
+  ],
+};
+
+/** One example beat per turn, on fractions. Each one passes `readBeat` (see the test). */
+export const BEAT_EXAMPLES: Record<StudioTurn, [string, string]> = {
+  choices: [
+    '{"say":["Stell dir eine Pizza vor, in 4 gleiche Stücke geteilt.","Du isst ein Stück. Wie viel ist das?"],"board":{"widget":"figure","params":{"scene":"fractions","items":[{"parts":4,"shaded":1}]}},"choices":[{"label":"ein Viertel","correct":true,"reply":"Genau: eins von vier gleichen Stücken."},{"label":"vier","reply":"Vier ist die Zahl aller Stücke. Wie viele davon hast du?"}],"nudges":["Zähl erst alle Stücke.","Eines von wie vielen?"],"done":"Ein Bruch zählt Teile eines Ganzen."}',
+    '{"say":["Picture a pizza cut into 4 equal slices.","You eat one slice. How much is that?"],"board":{"widget":"figure","params":{"scene":"fractions","items":[{"parts":4,"shaded":1}]}},"choices":[{"label":"a quarter","correct":true,"reply":"Exactly: one of four equal slices."},{"label":"four","reply":"Four is the number of all slices. How many of them do you have?"}],"nudges":["Count all the slices first.","One out of how many?"],"done":"A fraction counts parts of a whole."}',
+  ],
+  task: [
+    '{"say":["Stell dir eine Pizza vor, in 4 gleiche Stücke geteilt. Je mehr Stücke, desto kleiner jedes.","Ordne die Stücke: das kleinste nach oben."],"task":{"widget":"order","prompt":"Vom kleinsten zum größten Stück","params":{"items":[{"label":"ein Achtel"},{"label":"ein Viertel"},{"label":"eine Hälfte"}]}},"nudges":["In wie viele Stücke ist die Pizza jeweils geteilt?","Acht Stücke sind kleiner als vier."],"done":"Je mehr Stücke, desto kleiner der Bruch."}',
+    '{"say":["Picture a pizza cut into 4 equal slices. The more slices, the smaller each one.","Put the slices in order: the smallest at the top."],"task":{"widget":"order","prompt":"From the smallest to the largest slice","params":{"items":[{"label":"an eighth"},{"label":"a quarter"},{"label":"a half"}]}},"nudges":["Into how many slices is each pizza cut?","Eight slices are smaller than four."],"done":"The more slices, the smaller the fraction."}',
+  ],
+  ask: [
+    '{"say":["Stell dir eine Pizza vor, in 4 gleiche Stücke geteilt.","Erklär in eigenen Worten: Was sagt die 4 unten im Bruch?"],"board":{"widget":"figure","params":{"scene":"fractions","items":[{"parts":4,"shaded":1}]}},"ask":{"keywords":[["stück","teil"],["gleich","ganz"]],"sample":"Die 4 sagt, in wie viele gleiche Stücke die ganze Pizza geteilt ist."},"nudges":["Zähl die Stücke.","Was wurde in 4 geteilt?"],"done":"Der Nenner sagt, in wie viele gleiche Teile das Ganze geteilt ist."}',
+    '{"say":["Picture a pizza cut into 4 equal slices.","Explain in your own words: what does the 4 at the bottom of the fraction say?"],"board":{"widget":"figure","params":{"scene":"fractions","items":[{"parts":4,"shaded":1}]}},"ask":{"keywords":[["slice","piece","part"],["equal","whole"]],"sample":"The 4 says into how many equal slices the whole pizza is cut."},"nudges":["Count the slices.","What was cut into 4?"],"done":"The denominator says into how many equal parts the whole is cut."}',
+  ],
+};
+
 function beatSystem(req: GuideRequest): string {
   const d = de(req.locale);
   const plan = req.plan!;
   const i = req.index ?? 0;
+  const turn = studioTurn(i, req.easier);
   const goal = plan.goals[i] ?? plan.goals[plan.goals.length - 1];
   const log = (req.log ?? []).slice(-6).map((l) => `- ${l.goal} → ${d ? { right: 'sofort richtig', helped: 'mit Hilfe', stuck: 'hing fest' }[l.result] : { right: 'right at once', helped: 'with help', stuck: 'got stuck' }[l.result]}${l.note ? ` (${l.note})` : ''}`);
   return [
@@ -305,27 +427,27 @@ function beatSystem(req: GuideRequest): string {
     ...(d
       ? [
           '- "say": 1 bis 2 Sprechblasen, zusammen höchstens 40 Wörter. Die letzte endet mit der Frage oder dem Auftrag.',
-          '- "board": ein Bild, das die Idee zeigt. Es verrät die Antwort nicht.',
-          '- Dann ist die Person dran, mit genau einem von drei: "choices" (2 bis 4 kurze Antworten, genau eine mit "correct": true, jede mit eigener "reply": warum sie stimmt oder welcher Denkfehler dahintersteckt), "task" (siehe Liste) oder "ask" (offene Frage; "keywords" sind 2 bis 3 Gruppen von Wortstämmen, "sample" ist eine Musterantwort, die sie enthält).',
-          '- Wechsle die Art der Aufgabe von Schritt zu Schritt ab. Lass die Person erst vermuten, dann erklärst du.',
+          '- "board": ein Bild, das genau zeigt, wovon du sprichst – dieselben Dinge, beschriftet mit deinen Wörtern. Es verrät die Antwort nicht. Passt keines der Bilder unten wirklich, lass "board" weg: lieber kein Bild als ein falsches.',
+          '- Eine Kurve ("plot") nur für einen echten Zusammenhang zwischen Größen. Ihre Formel hat genau die Form, von der du sprichst: Hügel oder Spitze -x**2, Mulde x**2, Wachstum exp(x), Zerfall exp(-x), Welle sin(x), Sättigung 1-exp(-x). Dinge im Raum ohne Zahlen (Satelliten, Planeten, Teilchen) zeigst du mit "nodes" und layout "graph".',
+          TURN_RULE[turn][0],
+          '- Lass die Person erst vermuten oder ausprobieren, dann erklärst du.',
           '- "nudges": 2 Hilfen, die zweite deutlicher als die erste, beide ohne Lösung.',
           '- "done": ein Satz, der die Idee auf den Punkt bringt und zum nächsten Schritt führt.',
           '- Rechne nach: Alles muss stimmen.',
         ]
       : [
           '- "say": 1 or 2 speech bubbles, at most 40 words together. The last one ends with the question or the instruction.',
-          '- "board": a picture that shows the idea. It does not give the answer away.',
-          '- Then it is the learner’s turn, with exactly one of three: "choices" (2 to 4 short answers, exactly one with "correct": true, each with its own "reply": why it is right or which slip is behind it), "task" (see the list) or "ask" (an open question; "keywords" are 2 to 3 groups of word stems, "sample" is a model answer that contains them).',
-          '- Vary the kind of task from step to step. Let the learner guess first, then explain.',
+          '- "board": a picture that shows exactly what you are talking about – the same things, labelled with your words. It does not give the answer away. If none of the pictures below really fits, leave out "board": better no picture than a wrong one.',
+          '- A curve ("plot") only for a real relation between quantities. Its formula has exactly the shape you talk about: hill or peak -x**2, valley x**2, growth exp(x), decay exp(-x), wave sin(x), saturation 1-exp(-x). Things in space without numbers (satellites, planets, particles) are drawn with "nodes" and layout "graph".',
+          TURN_RULE[turn][1],
+          '- Let the learner guess or try first, then explain.',
           '- "nudges": 2 hints, the second clearer than the first, neither with the solution.',
           '- "done": one sentence that sums up the idea and leads to the next step.',
           '- Check your maths: everything must be right.',
         ]),
     '',
     d ? `Antworte nur mit JSON. Ein Beispiel zu einem anderen Thema (Brüche) – übernimm nur die Form und schreib über »${req.topic}«:` : `Answer with JSON only. An example for another topic (fractions) – take only its shape and write about “${req.topic}”:`,
-    d
-      ? '{"say":["Stell dir eine Pizza vor, in 4 gleiche Stücke geteilt.","Du isst ein Stück. Wie viel ist das?"],"board":{"widget":"figure","params":{"scene":"fractions","items":[{"parts":4,"shaded":1}]}},"choices":[{"label":"ein Viertel","correct":true,"reply":"Genau: eins von vier gleichen Stücken."},{"label":"vier","reply":"Vier ist die Zahl aller Stücke. Wie viele davon hast du?"}],"nudges":["Zähl erst alle Stücke.","Eines von wie vielen?"],"done":"Ein Bruch zählt Teile eines Ganzen."}'
-      : '{"say":["Picture a pizza cut into 4 equal slices.","You eat one slice. How much is that?"],"board":{"widget":"figure","params":{"scene":"fractions","items":[{"parts":4,"shaded":1}]}},"choices":[{"label":"a quarter","correct":true,"reply":"Exactly: one of four equal slices."},{"label":"four","reply":"Four is the number of all slices. How many of them do you have?"}],"nudges":["Count all the slices first.","One out of how many?"],"done":"A fraction counts parts of a whole."}',
+    BEAT_EXAMPLES[turn][d ? 0 : 1],
     '',
     d ? 'Bilder für "board" (Form genau übernehmen, Inhalt anpassen):' : 'Pictures for "board" (copy the shape exactly, change the content):',
     drawingMenu(d),
@@ -462,8 +584,12 @@ function readTask(v: unknown): Record<string, unknown> | null {
   return task;
 }
 
-/** A beat as the model wrote it, or the reasons why it cannot be shown. */
-export function readBeat(text: string, req: GuideRequest): { beat: TalkStep } | { problems: string[] } {
+/**
+ * A beat as the model wrote it, or the reasons why it cannot be shown. With `lenient` (the last
+ * resort after a repair) any kind of turn is taken, and a reply to a wrong choice that names the
+ * right one gives way to the first nudge.
+ */
+export function readBeat(text: string, req: GuideRequest, o: { lenient?: boolean } = {}): { beat: TalkStep } | { problems: string[] } {
   const j = extractJson(text) as Record<string, unknown> | null;
   if (!j) return { problems: ['no valid JSON'] };
   const index = req.index ?? 0;
@@ -477,6 +603,9 @@ export function readBeat(text: string, req: GuideRequest): { beat: TalkStep } | 
   const board = readDrawing(j.board, req.locale);
   if (board) raw.board = { ...board, interactive: board.widget === 'slider' };
   else if (j.board) problems.push('"board" does not match any of the listed shapes');
+  const want = studioTurn(index, req.easier);
+  if (!o.lenient && want === 'task' && !j.task) problems.push('this step needs a "task" from the list (order, match, swipe, numeric …), not choices');
+  else if (!o.lenient && want === 'ask' && !j.ask) problems.push('this step needs "ask": the learner explains in their own words');
   if (j.task) {
     raw.task = readTask(j.task) ?? undefined;
     if (!raw.task) problems.push('"task" does not match any of the listed shapes');
@@ -486,7 +615,17 @@ export function readBeat(text: string, req: GuideRequest): { beat: TalkStep } | 
       .filter((c): c is { label: string; reply: string; correct: boolean } => !!c.label && !!c.reply)
       .slice(0, 4);
     if (choices.length < 2 || choices.filter((c) => c.correct).length !== 1) problems.push('"choices" needs 2 to 4 answers with a reply each, exactly one of them correct');
-    else raw.choices = shuffled(choices, index + goal.length).map((c) => (c.correct ? c : { label: c.label, reply: c.reply }));
+    else {
+      // the reply to a wrong choice is read before the learner tries again: it must not name the right one
+      const right = choices.find((c) => c.correct)!.label;
+      const context = [...say, ...choices.filter((c) => !c.correct).map((c) => c.label)].join(' ');
+      for (const c of choices) {
+        if (c.correct || !givesAway(c.reply, right, `${context} ${c.label}`)) continue;
+        if (o.lenient) c.reply = raw.nudges && (raw.nudges as string[])[0] ? (raw.nudges as string[])[0] : de(req.locale) ? 'Nicht ganz. Schau noch einmal hin.' : 'Not quite. Have another look.';
+        else problems.push(`the "reply" to the wrong answer “${c.label}” names the right one – name the slip and ask a question instead`);
+      }
+      raw.choices = shuffled(choices, index + goal.length).map((c) => (c.correct ? c : { label: c.label, reply: c.reply }));
+    }
   } else if (j.ask && typeof j.ask === 'object') {
     const a = j.ask as Record<string, unknown>;
     const keywords = (Array.isArray(a.keywords) ? a.keywords : []).map((g) => (Array.isArray(g) ? g : [g]).filter((k): k is string => typeof k === 'string' && k.trim().length >= 2)).filter((g) => g.length).slice(0, 4);
@@ -497,7 +636,7 @@ export function readBeat(text: string, req: GuideRequest): { beat: TalkStep } | 
   const parsed = TalkStepSchema.safeParse(raw);
   if (!parsed.success) return { problems: [...problems, ...parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`)] };
   const beat = { ...parsed.data, id: `studio/b${index + 1}` } as TalkStep;
-  if (!problems.some((p) => p.startsWith('"task"') || p.startsWith('"ask"') || p.startsWith('"choices"') || p.startsWith('the learner'))) {
+  if (!problems.some((p) => p.startsWith('"task"') || p.startsWith('"ask"') || p.startsWith('"choices"') || p.startsWith('the learner') || p.startsWith('this step'))) {
     try {
       const found = evalTalk(beat, { locale: req.locale }, undefined, { variantSamples: 0, fuzzRuns: 4 });
       problems.push(...found.filter((i) => i.level === 'error').slice(0, 3).map((i) => i.message));
@@ -522,12 +661,48 @@ function shuffled<T>(list: T[], seed: number): T[] {
 }
 
 /** What is left of a beat that did not pass: without a broken picture it may still be a good one. */
-function salvage(text: string, req: GuideRequest): TalkStep | null {
+function salvage(text: string, req: GuideRequest, keepBoard = true): TalkStep | null {
   const j = extractJson(text) as Record<string, unknown> | null;
   if (!j) return null;
+  if (keepBoard) {
+    const r = readBeat(text, req, { lenient: true });
+    if ('beat' in r) return r.beat;
+  }
   const { board: _drop, ...rest } = j;
-  const r = readBeat(JSON.stringify(rest), req);
+  const r = readBeat(JSON.stringify(rest), req, { lenient: true });
   return 'beat' in r ? r.beat : null;
+}
+
+const JUDGE_MS = 6000;
+
+/**
+ * A second look at the picture of a beat, by the model, before anyone sees it: a model that
+ * writes the picture together with the text gets the shape wrong now and then (a valley where it
+ * speaks of a peak). Returns what does not fit, or null – also when the look takes too long.
+ */
+export async function boardMisfit(beat: TalkStep, req: GuideRequest, complete: Complete): Promise<string | null> {
+  if (!beat.board) return null;
+  const d = de(req.locale);
+  let described = '';
+  try {
+    const w = getWidget(beat.board.widget)!;
+    const params = w.params.parse(beat.board.params);
+    described = w.describe(w.init(params, { locale: req.locale, seed: 1 }), params, req.locale);
+  } catch {
+    // the data below is enough
+  }
+  const system = d
+    ? 'Du prüfst ein Tafelbild aus einer Lektion, bevor jemand es sieht. Passt es zu dem, was Lux sagt und fragt? Es passt NICHT, wenn es dem Text widerspricht (eine Mulde, wo von einer Spitze die Rede ist; falsche Reihenfolge, Richtung oder Größenverhältnisse; falsche Fakten), wenn es etwas anderes zeigt als das, wovon die Rede ist, oder wenn es die Antwort auf die Frage verrät. Schlicht und schematisch ist in Ordnung, ebenso ein Bild, das nur einen Teil zeigt. Antworte nur mit JSON: {"fits":true} oder {"fits":false,"why":"ein kurzer Satz: was am Bild nicht stimmt und was es stattdessen zeigen sollte"}'
+    : 'You check a board picture from a lesson before anyone sees it. Does it fit what Lux says and asks? It does NOT fit if it contradicts the text (a valley where the text speaks of a peak; wrong order, direction or proportions; wrong facts), if it shows something other than what is being talked about, or if it gives away the answer to the question. Plain and schematic is fine, and so is a picture that shows only a part. Answer with JSON only: {"fits":true} or {"fits":false,"why":"one short sentence: what is wrong with the picture and what it should show instead"}';
+  const turn = beat.task ? `${d ? 'AUFGABE' : 'TASK'}: ${beat.task.prompt}` : beat.choices ? `${d ? 'ANTWORTEN' : 'ANSWERS'}: ${beat.choices.map((c) => c.label).join(' | ')}` : '';
+  const user = [`${d ? 'THEMA' : 'TOPIC'}: ${req.topic ?? ''}`, `${d ? 'LUX SAGT' : 'LUX SAYS'}: ${talkBubbles(beat.say).join(' ')}`, turn, described && `${d ? 'BILD' : 'PICTURE'}: ${clip(described, 900)}`, `${d ? 'BILD ALS DATEN' : 'PICTURE AS DATA'}: ${JSON.stringify({ widget: beat.board.widget, ...beat.board.params }).slice(0, 900)}`].filter(Boolean).join('\n');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<string>((r) => { timer = setTimeout(() => r(''), JUDGE_MS); });
+  const verdict = await Promise.race([complete([{ role: 'system', content: system }, { role: 'user', content: user }], { maxTokens: 160, temperature: 0 }).catch(() => ''), late]);
+  clearTimeout(timer);
+  const j = extractJson(verdict) as { fits?: unknown; why?: unknown } | null;
+  if (!j || j.fits !== false) return null;
+  return asText(j.why, 240) ?? (d ? 'Es zeigt nicht, wovon du sprichst.' : 'It does not show what you are talking about.');
 }
 
 /** Whether a reply gives the answer of an open beat away. */
@@ -559,6 +734,10 @@ export async function runGuide(req: GuideRequest, complete: Complete, model?: st
   let fallback: 'invalid' | 'leak' = 'invalid';
   let last = '';
   let repair = '';
+  const started = Date.now();
+  /** A beat that passed everything but the look at its picture. */
+  let unfit: TalkStep | null = null;
+  const judged = async (beat: TalkStep) => (Date.now() - started < 50_000 ? boardMisfit(beat, req, complete) : null);
   try {
     for (let round = 0; round < 2; round++) {
       const why: string[] = [];
@@ -571,12 +750,18 @@ export async function runGuide(req: GuideRequest, complete: Complete, model?: st
         why.push('title and goals are needed');
       } else if (req.job === 'beat') {
         const r = readBeat(text, req);
-        if ('beat' in r) return { source: 'llm', model, beat: r.beat };
-        why.push(...r.problems);
+        unfit = null;
+        if ('beat' in r) {
+          const misfit = await judged(r.beat);
+          if (!misfit) return { source: 'llm', model, beat: r.beat };
+          unfit = r.beat;
+          why.push(d ? `das Bild passt nicht: ${misfit}` : `the picture does not fit: ${misfit}`);
+        } else why.push(...r.problems);
       } else {
         const reply = readReply(text, req);
         const leak = reply && guideLeak(reply, req.beat);
-        if (reply && !leak && !isEcho(reply.say.join(' '), req.history)) return { source: 'llm', model, reply };
+        // a suggested reply that is the answer would let the learner tap their way through
+        if (reply && !leak && !isEcho(reply.say.join(' '), req.history)) return { source: 'llm', model, reply: { ...reply, chips: reply.chips.filter((c) => !chipGives(c, req.beat)) } };
         if (leak) {
           fallback = 'leak';
           why.push(d ? 'Du hast die Lösung verraten. Gib nur einen Denkanstoß.' : 'You gave the solution away. Only give a nudge.');
@@ -585,7 +770,10 @@ export async function runGuide(req: GuideRequest, complete: Complete, model?: st
       repair = `${d ? 'So geht es noch nicht' : 'This does not work yet'}: ${why.join('; ').replace(/\.$/, '')}. ${d ? 'Schick das ganze JSON noch einmal, verbessert.' : 'Send the whole JSON again, corrected.'}`;
     }
     if (req.job === 'beat') {
+      // better no picture than a wrong one
+      if (unfit) return { source: 'llm', model, beat: { ...unfit, board: undefined } };
       const beat = salvage(last, req);
+      if (beat?.board && (await judged(beat))) return { source: 'llm', model, beat: { ...beat, board: undefined } };
       if (beat) return { source: 'llm', model, beat };
     }
   } catch {
@@ -617,11 +805,13 @@ export function parseGuideRequest(body: unknown): GuideRequest | string {
     for (const k of ['board', 'question', 'learner', 'solution']) if (x[k] !== undefined && !str(x[k], 900)) return `invalid beat.${k}`;
     if (!Array.isArray(x.help) || x.help.length > 6 || !x.help.every((h: unknown) => str(h, 400))) return 'invalid beat.help';
     if (x.options !== undefined && (!Array.isArray(x.options) || x.options.length > 8 || !x.options.every((o: unknown) => str(o, 200)))) return 'invalid beat.options';
+    if (x.keywords !== undefined && (!Array.isArray(x.keywords) || x.keywords.length > 5 || !x.keywords.every((g: unknown) => Array.isArray(g) && g.length >= 1 && g.length <= 8 && g.every((k: unknown) => str(k, 40))))) return 'invalid beat.keywords';
+    if (x.min !== undefined && (!Number.isInteger(x.min) || x.min < 1 || x.min > 5)) return 'invalid beat.min';
     const g = x.guard;
     if (!g || !Array.isArray(g.numbers) || !Array.isArray(g.phrases) || !Array.isArray(g.letters) || g.numbers.length + g.phrases.length + g.letters.length > 24) return 'invalid beat.guard';
     if (!g.numbers.every((n: unknown) => typeof n === 'number') || !g.phrases.every((p: unknown) => str(p, 200)) || !g.letters.every((l: unknown) => str(l, 1))) return 'invalid beat.guard';
     req.message = b.message;
-    req.beat = { goal: x.goal, said: x.said, board: x.board, turn: x.turn, question: x.question, options: x.options, learner: x.learner, solved: x.solved === true, solution: x.solution, help: x.help, guard: { numbers: g.numbers, phrases: g.phrases, letters: g.letters } };
+    req.beat = { goal: x.goal, said: x.said, board: x.board, turn: x.turn, question: x.question, options: x.options, learner: x.learner, solved: x.solved === true, solution: x.solution, keywords: x.keywords, min: x.min, help: x.help, guard: { numbers: g.numbers, phrases: g.phrases, letters: g.letters } };
     return req;
   }
   if (!str(b.topic, MAX_TOPIC) || b.topic.trim().length < 2) return 'missing topic';
