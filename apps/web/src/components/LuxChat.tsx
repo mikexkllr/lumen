@@ -207,7 +207,8 @@ export function LuxChat({
 
   useEffect(() => {
     if (!open) return;
-    tutorStatus().then(setInfo);
+    if (settings.tutor !== false && !isKid(settings)) void tutorStatus().then(setInfo);
+    else setInfo(null);
     if (autoIntent && autoKey && sentAuto.current !== autoKey && !lux.busy) {
       sentAuto.current = autoKey;
       void (autoIntent === 'ask-reasoning' ? lux.askReasoning() : lux.send(autoIntent));

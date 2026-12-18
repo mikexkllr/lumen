@@ -41,7 +41,7 @@ function PanItems({ pan, cx, baseY, reveal }: { pan: Pan; cx: number; baseY: num
         return kind === 'x' ? (
           <g key={i}>
             <rect x={x - 10} y={y - 10} width="20" height="20" rx="5" fill="var(--accent)" />
-            <text x={x} y={y + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="700" fontStyle="italic" fill="#fff">{reveal ?? 'x'}</text>
+            <text x={x} y={y + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="700" fontStyle="italic" fill="var(--accent-ink)">{reveal ?? 'x'}</text>
           </g>
         ) : (
           <g key={i}>

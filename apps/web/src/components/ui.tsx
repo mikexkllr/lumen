@@ -22,34 +22,9 @@ export function Icon({ name, size = 20, label, strokeWidth = 1.9, className }: {
   return <C size={size} strokeWidth={strokeWidth} className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} focusable="false" />;
 }
 
-/** App mark: Lux's head on the brand colour (same drawing as the app icon, scripts/build-icons.ts). */
+/** Use the generated launcher artwork here too, including in sub-path deployments. */
 export function Logo({ size = 32 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="lumen-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7b6dff" />
-          <stop offset="1" stopColor="#3b2fd0" />
-        </linearGradient>
-        <linearGradient id="lumen-logo-shell" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#e3defa" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#lumen-logo)" />
-      <g transform="translate(32 34) scale(1.08) translate(-32 -22.6)">
-        <line x1="32" y1="13" x2="32" y2="7.6" stroke="#cfc8ff" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="32" cy="6" r="3.4" fill="#ffc93d" />
-        <rect x="9.4" y="23" width="5" height="11" rx="2.5" fill="#d4ccff" />
-        <rect x="49.6" y="23" width="5" height="11" rx="2.5" fill="#d4ccff" />
-        <rect x="12" y="12.5" width="40" height="32" rx="14" fill="url(#lumen-logo-shell)" />
-        <rect x="17" y="18" width="30" height="21" rx="9" fill="#1f1b4d" />
-        <rect x="22.4" y="23.6" width="5.2" height="7.4" rx="2.6" fill="#ffe27a" />
-        <rect x="36.4" y="23.6" width="5.2" height="7.4" rx="2.6" fill="#ffe27a" />
-        <path d="M29.4 34 Q32 36 34.6 34" fill="none" stroke="#ffe27a" strokeWidth="1.8" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
+  return <img src={`${import.meta.env.BASE_URL}icon.svg`} width={size} height={size} alt="" />;
 }
 
 export function Ring({ value, size = 44, stroke = 5, children, label, color }: { value: number; size?: number; stroke?: number; children?: ReactNode; label?: string; color?: string }) {

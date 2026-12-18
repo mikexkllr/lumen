@@ -38,12 +38,13 @@ import {
   starsFor,
   talkProblem,
 } from '@lumen/engine';
-import { Confetti, CountUp, Cover, topicVars } from '../components/art.tsx';
+import { Confetti, CountUp, topicVars } from '../components/art.tsx';
 import { Burst, Glow } from '../components/celebrate.tsx';
 import { Icon, Note, useConfirm } from '../components/ui.tsx';
 import { Lux, type LuxMood } from '../components/Lux.tsx';
 import { LuxPeek, LuxPop, LuxSay, type LuxPopData } from '../components/LuxMoments.tsx';
-import { GameStart, Hearts, HEARTS, HeartsEmpty, Stars } from '../components/game.tsx';
+import { GameStart, Hearts, HEARTS, HeartsEmpty } from '../components/game.tsx';
+import { Stars } from '../components/Stars.tsx';
 import { LuxStage } from './LuxStage.tsx';
 import { EASE, Footer, SayButton, Stage, useGuide } from '../components/stage.tsx';
 import { StreakParty } from '../components/Streaks.tsx';
@@ -60,9 +61,11 @@ import { play, vibrate } from '../lib/sound.ts';
 import { beats, speak, stopSpeaking, useSpeaking } from '../lib/voice.ts';
 import { useApp, type NewEvent } from '../lib/store.tsx';
 import { VIEWS, Visual } from '../widgets/index.tsx';
+import { AppContext } from '../lib/context.ts';
+import { SubjectArt, type Subject } from '../components/SubjectArt.tsx';
 import { TIER_COLORS } from '../lib/gamify.ts';
 
-export type PlayerMode = { kind: 'lesson'; conceptId: string } | { kind: 'review'; itemIds: string[]; unitId?: string } | { kind: 'placement' } | { kind: 'daily' } | { kind: 'mistakes'; topicId: string };
+export type PlayerMode = { kind: 'lesson'; conceptId: string; sample?: boolean } | { kind: 'review'; itemIds: string[]; unitId?: string } | { kind: 'placement' } | { kind: 'daily' } | { kind: 'mistakes'; topicId: string };
 
 interface PlayItem {
   key: string;
@@ -100,7 +103,51 @@ interface Outcome {
 /** At most this many mistakes are revisited in one go. */
 const MAX_REVISITS = 12;
 
-export function Player({ mode }: { mode: PlayerMode }) {
+/** A public sample is the real player with an isolated, in-memory session. No account
+ * progress or tip flags are written and only the authored, local tutor is available. */
+export function SampleLesson({ id, area }: { id: string; area: Subject }) {
+  const app = useApp();
+  const { t, settings, updateSettings } = app;
+  const [voice, setVoice] = useState(false);
+  const [result, setResult] = useState<Outcome[] | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!result) return;
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [result]);
+  const sample: typeof app = {
+    ...app,
+    settings: { ...settings, voice, tutor: false, tutorByok: null, seenTips: ['hello', 'help'] },
+    updateSettings: (patch) => { if (patch.voice !== undefined) setVoice(patch.voice); },
+    addEvents: () => [],
+  };
+  if (!result) return (
+    <AppContext.Provider value={sample}>
+      <Player mode={{ kind: 'lesson', conceptId: id, sample: true }} onSampleDone={setResult} />
+    </AppContext.Provider>
+  );
+  const problems = result.filter((o) => o.problem);
+  return (
+    <main id="main" className="complete">
+      {!prefersReducedMotion(settings) && <Confetti />}
+      <div className="complete-inner fade-in">
+        <Lux mood="cheer" size={120} still={prefersReducedMotion(settings)} />
+        <h1 ref={heading} tabIndex={-1}>{t('welcome.finished')}</h1>
+        <p className="lead">{t('welcome.sampleScore', { done: problems.filter((o) => o.correct).length, n: problems.length })}</p>
+        <div className="complete-actions">
+          <button type="button" className="btn primary lg" onClick={() => {
+            updateSettings({ interests: [area, ...settings.interests.filter((i) => i !== area)] });
+            navigate('onboarding', true);
+          }}>{t('welcome.plan')} <Icon name="arrow" /></button>
+          <button type="button" className="btn quiet" onClick={() => navigate('welcome', true)}>{t('welcome.another')}</button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export function Player({ mode, onSampleDone }: { mode: PlayerMode; onSampleDone?(outcomes: Outcome[]): void }) {
   const app = useApp();
   const { lib, t } = app;
   const [items, setItems] = useState<PlayItem[] | null>(null);
@@ -179,6 +226,8 @@ export function Player({ mode }: { mode: PlayerMode }) {
   }, [lib, JSON.stringify(mode)]);
 
   const item = items?.[index];
+  // Long boards and feedback panels can end below the fold. Each new step starts at the top.
+  useEffect(() => { window.scrollTo(0, 0); }, [item?.key, done, run]);
   const topic = lib?.catalog.topics.find((tp) => tp.id === (item?.topicId ?? (mode.kind === 'lesson' ? lib.catalog.concepts[mode.conceptId]?.topicId : undefined)));
 
   const finish = (finalOutcomes: Outcome[]) => {
@@ -201,7 +250,8 @@ export function Player({ mode }: { mode: PlayerMode }) {
     app.addEvents(evts);
     play(app.settings.sound, 'complete');
     vibrate(app.settings.haptics, [20, 60, 40]);
-    setDone(true);
+    if (onSampleDone) onSampleDone(finalOutcomes);
+    else setDone(true);
   };
 
   const advance = (o: Outcome & { rating?: 1 | 2 | 3 | 4 }) => {
@@ -287,10 +337,11 @@ export function Player({ mode }: { mode: PlayerMode }) {
 
   const exit = async () => {
     if (!done && index > 0 && !(await confirm({ title: t('player.leaveTitle'), body: t('player.leaveBody'), confirm: t('player.leaveYes'), cancel: t('player.leaveNo'), danger: true }))) return;
-    navigate(mode.kind === 'placement' ? 'onboarding/placement' : '');
+    if (onSampleDone) navigate('welcome', true);
+    else navigate(mode.kind === 'placement' ? 'onboarding/placement' : '');
   };
 
-  if (error) return <div className="complete"><div className="complete-inner stack" style={{ gap: 16 }}><Note tone="bad" role="alert">{error}</Note><button className="btn primary lg" onClick={() => navigate('')}>{t('complete.home')}</button></div></div>;
+  if (error) return <div className="complete"><div className="complete-inner stack" style={{ gap: 16 }}><Note tone="bad" role="alert">{error}</Note><button className="btn primary lg" onClick={() => navigate(onSampleDone ? 'welcome' : '')}>{t('complete.home')}</button></div></div>;
   if (!items) return <div className="loading-screen"><span className="spinner" aria-hidden="true" /><span className="sr-only" aria-busy="true">{t('loading')}</span></div>;
   if (done && (reviewing || mode.kind === 'mistakes')) return <MistakesDone outcomes={outcomes} topicId={topic?.id} afterLesson={reviewing ? lessonMistakes : 0} nextConcept={mode.kind === 'lesson' ? mode.conceptId : undefined} />;
   if (done) return <Complete mode={mode} outcomes={outcomes} xpGained={app.progress.xpTotal - xpBefore.current} placementResult={placementResult} durationMs={Date.now() - startedAt.current} topicId={topic?.id} before={before.current!} onReviewMistakes={startReview} onReplay={() => { before.current = snapshot(app); xpBefore.current = app.progress.xpTotal; restart(); setDone(false); }} />;
@@ -305,6 +356,7 @@ export function Player({ mode }: { mode: PlayerMode }) {
           <div className="seg-progress" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index + 1} aria-label={t('player.progress', { n: index + 1, total: items.length })}>
             {items.map((it, i) => <span key={it.key} className={`seg ${i < index || (i === index && stepDone) ? 'done' : i === index ? 'current' : ''} ${i === index && stepDone ? 'just' : ''}`}><i /></span>)}
           </div>
+          <span className="step-count tnum" aria-hidden="true">{index + 1} / {items.length}</span>
           {game && index > 0 && <Hearts left={hearts} />}
           <AnimatePresence initial={false}>
             {combo >= 2 && !game && (
@@ -318,6 +370,14 @@ export function Player({ mode }: { mode: PlayerMode }) {
           </button>
         </div>
       </div>
+      {item && lessonMeta && !game && !led && (
+        <div className="lesson-crumb" data-area={topic?.area}>
+          <SubjectArt area={topic?.area} />
+          <span>{onSampleDone ? t('welcome.sample') : topic?.title}</span>
+          <Icon name="chevron" size={14} />
+          <strong>{lessonMeta.title}</strong>
+        </div>
+      )}
       <LuxPop pop={stepDone ? null : pop} reduce={reduce} />
       {item && <StepView key={`${item.key}-${run}`} item={item} mode={mode} combo={combo} game={game ? { round: index, rounds: items.length - 1, peek: items[1]?.step as ProblemStep | undefined, onMiss: () => setHearts((h) => Math.max(0, h - 1)) } : undefined} meta={mode.kind === 'lesson' ? { problems: items.filter((it) => isTurn(it.step)).length, part: lessonTag(lessonMeta, t), minutes: lessonMeta?.estimated_minutes } : undefined} onConcluded={() => setStepDone(true)} onDone={advance} />}
       <HeartsEmpty open={game && hearts === 0} onContinue={() => setHearts(HEARTS)} onRestart={restart} />
@@ -550,8 +610,7 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
     <>
       <Stage reduce={reduce}>
         <header className="intro-hero" style={topicVars(topic?.color)}>
-          <div className="intro-art" aria-hidden="true"><Cover motif={topic?.icon} color={topic?.color} /></div>
-          <motion.p className="intro-chip" {...rise(0.05)}>{[titles.course, meta?.part].filter(Boolean).join(' · ') || t('intro.chip')}</motion.p>
+          {meta?.part && <motion.p className="intro-chip" {...rise(0.05)}>{meta.part}</motion.p>}
           <motion.h1 ref={headingRef} tabIndex={-1} className={`intro-title ${guide.lit >= head ? 'lit' : ''}`} {...(reduce ? {} : { initial: { opacity: 0, y: 18, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { type: 'spring', stiffness: 260, damping: 20, delay: 0.1 } })}>
             {title}
           </motion.h1>
@@ -583,27 +642,21 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
           </div>
         </motion.section>
         {s.visual && (
-          <motion.div className={`intro-play ${played} ${guide.done || guide.at >= tryAt ? 'ready' : ''}`} {...rise(0.4)}>
-            <AnimatePresence>
-              {played === 'none' && interactive && (guide.done || guide.at >= tryAt) && (
-                <motion.span key="nudge" className="intro-nudge" initial={reduce ? false : { opacity: 0, y: 6, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}><span aria-hidden="true">👆</span> {t('intro.try')}</motion.span>
-              )}
-            </AnimatePresence>
+          <motion.div className="intro-play" {...rise(0.4)}>
+            {interactive && (
+              <div className={`intro-nudge ${played}`} role="status">
+                {played === 'none' ? <><Icon name="nudge" size={15} /> {t('intro.try')}</>
+                  : played === 'done' ? t('intro.done') : t('intro.played')}
+              </div>
+            )}
             <Visual widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} onChange={onPlay} />
             {spark > 0 && !reduce && <Burst key={spark} color={topic?.color} power={played === 'done' ? 3 : 1} seed={spark} x="50%" y="40%" />}
-            <AnimatePresence mode="wait">
-              {played !== 'none' && (
-                <motion.p key={played} className={`intro-praise ${played}`} role="status" initial={reduce ? false : { opacity: 0, y: 6, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}>
-                  {played === 'done' ? t('intro.done') : t('intro.played')}
-                </motion.p>
-              )}
-            </AnimatePresence>
           </motion.div>
         )}
       </Stage>
       <Footer state="idle" onEnter={luxOpen ? undefined : onFinish}>
         <div className="foot-actions">
-          <button className={`btn grow primary intro-go ${(played !== 'none' || guide.done) && !reduce ? 'ready' : ''}`} onClick={onFinish} autoFocus>
+          <button className="btn grow primary intro-go" onClick={onFinish} autoFocus>
             {t('intro.go')} <Icon name="arrow" size={18} className="arrow" />
           </button>
         </div>
@@ -750,7 +803,7 @@ function ProblemView({
   const answered = isAnswered(rp, state);
   const editable = phase === 'answering';
   const difficulty = (item.step as ProblemStep).difficulty ?? 1;
-  const earnsXp = (mode.kind === 'lesson' && !!item.conceptId && progress.lastCompleted[item.conceptId] !== today) || mode.kind === 'daily';
+  const earnsXp = (mode.kind === 'lesson' && !mode.sample && !!item.conceptId && progress.lastCompleted[item.conceptId] !== today) || mode.kind === 'daily';
   // With Lux at your side you get a few more tries before the solution is shown; a game goes on while there are hearts.
   const maxAttempts = game ? Infinity : helped.current ? 4 : auto ? 3 : 2;
   const assisted = hints + (helped.current ? 1 : 0);

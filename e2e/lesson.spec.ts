@@ -21,7 +21,7 @@ test.describe('lessons', () => {
     await page.getByRole('button', { name: 'Zur Übersicht' }).click();
     // streak and XP on the home screen, the next lesson is up
     await expect(page.locator('.home-bar .pill.streak')).toHaveAttribute('title', 'Heute geschafft');
-    await expect(page.locator('.cc-meta')).toContainText(/Lektion 2 von \d+/);
+    await expect(page.locator('.next-progress')).toContainText(/Lektion 2 von \d+/);
     await page.goto('/#/profile');
     await expect(page.locator('.stat-tile').filter({ hasText: 'Lektionen' }).locator('strong')).toHaveText('1');
     await expect(page.locator('.stat-tile').filter({ hasText: 'Tage in Folge' }).locator('strong')).toHaveText('1');

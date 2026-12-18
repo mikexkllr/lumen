@@ -307,8 +307,9 @@ Modellanbieter vertraglich nichts speichert.
   aus dem VLC-Fall 2011). Solange der App-Code nur von dir stammt, ist das unkritisch; bei
   Fremdbeiträgen (DCO, keine CLA) vor der iOS-Veröffentlichung klären, z. B. mit einer
   zusätzlichen Erlaubnis aller Rechteinhaber.
-- Schriften (Inter, Atkinson Hyperlegible: OFL), KaTeX und React (MIT): Lizenzhinweise in der
-  App bzw. im Quellcode-Link nennen.
+- Die OFL-Lizenzen für Nunito, Inter und Atkinson Hyperlegible liegen unter `apps/web/public/fonts/`
+  und werden mit der App ausgeliefert. Die Lizenzhinweise für KaTeX und React (MIT) in der
+  App oder über den Quellcode-Link nennen.
 
 ## 7. Veröffentlichung
 

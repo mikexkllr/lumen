@@ -53,6 +53,8 @@ export class ContentLibrary {
     return new ContentLibrary(manifest, locale, catalog);
   }
 
+  // Workbox precaches the raw files for offline use, and native apps ship them.
+  // Only verify, parse and retain topics this learner actually opens.
   topic(topicId: string): Promise<TopicBundle> {
     let p = this.topics.get(topicId);
     if (!p) {
@@ -98,10 +100,5 @@ export class ContentLibrary {
     const cards = lessons.flatMap((l) => l.srs?.cards_from ?? []);
     const { group: _g, depth: _d, part: _p, parts: _n, focus: _f, ...first } = lessons[0];
     return { ...first, id: group, estimated_minutes: lessons.reduce((s, l) => s + l.estimated_minutes, 0), steps: lessons.flatMap((l) => l.steps), srs: cards.length ? { cards_from: cards } : undefined };
-  }
-
-  /** Loads all topic bundles so the service worker has everything for offline use. */
-  prefetchAll(): void {
-    for (const id of Object.keys(this.manifest.locales[this.locale].topics)) this.topic(id).catch(() => {});
   }
 }

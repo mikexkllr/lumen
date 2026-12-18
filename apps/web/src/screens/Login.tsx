@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { SignInOptions } from '../components/SignIn.tsx';
 import { ServerPicker } from '../components/ServerPicker.tsx';
-import { Icon, Logo } from '../components/ui.tsx';
+import { Icon } from '../components/ui.tsx';
+import { Lux } from '../components/Lux.tsx';
+import { ThemeToggle } from '../components/Appearance.tsx';
+import { prefersReducedMotion } from '../lib/settings.ts';
 import { apiBase } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
@@ -18,14 +21,17 @@ export function Login() {
   const [consent, setConsent] = useState(false);
   const kid = settings.age === 'u13' || settings.age === '13-15';
   return (
-    <main className="onb" id="main">
+    <main className="onb login-page" id="main">
       <div className="onb-top">
-        {!returning ? <button className="icon-btn" onClick={() => navigate('welcome', true)} aria-label={t('onb.back')}><Icon name="back" /></button> : <span style={{ width: 44 }} />}
+        <button className="icon-btn" onClick={() => navigate('welcome', true)} aria-label={t('onb.back')}><Icon name="back" /></button>
+        <ThemeToggle />
       </div>
-      <div className="onb-body">
-        <div className="brand" style={{ padding: 0, marginBottom: 20 }}><Logo size={34} /> Lumen</div>
-        <h1>{t('signin.title')}</h1>
-        <p className="sub">{t(returning ? 'signin.introLocal' : 'signin.intro')}</p>
+      <div className="onb-body fade-in">
+        <header>
+          <Lux size={94} mood="wave" still={prefersReducedMotion(settings)} />
+          <h1>{t('signin.heading')}</h1>
+          <p className="sub">{t(returning ? 'signin.introLocal' : 'signin.intro')}</p>
+        </header>
         {kid && (
           <label className="check-row top small consent-row">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {t('signin.parentConsent')}
@@ -46,7 +52,7 @@ export function Login() {
           }}
         />
         <TermsNote />
-        <div style={{ marginTop: 18 }}><ServerPicker /></div>
+        <div className="login-server"><ServerPicker /></div>
       </div>
     </main>
   );

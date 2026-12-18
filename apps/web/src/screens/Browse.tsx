@@ -3,11 +3,14 @@ import { useMemo, useState } from 'react';
 import { buildReviewSession, dueItems, LEVELS, levelIndex, nextDue, openMistakes, retrievability, sessionSize, type Topic } from '@lumen/engine';
 import { Cover, topicVars } from '../components/art.tsx';
 import { BackButton, Empty, Icon, PageHeader, relativeDay, Ring } from '../components/ui.tsx';
+import { SubjectArt, SUBJECTS } from '../components/SubjectArt.tsx';
 import { Lux } from '../components/Lux.tsx';
 import { useGuideMode } from '../lib/guide.ts';
 import { href, navigate } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
-import { buildPath, CourseCard, UnitList } from './Home.tsx';
+import { buildPath, CourseCard, defaultPathId, UnitList } from './Home.tsx';
+
+export { SUBJECTS as SUBJECT_ORDER } from '../components/SubjectArt.tsx';
 
 const conceptsOf = (tp: Topic) => tp.units.flatMap((u) => u.concepts);
 
@@ -31,13 +34,14 @@ export function TopicScreen({ topicId }: { topicId: string }) {
   const afterId = path?.topics[path.topics.indexOf(topic.id) + 1];
   const after = afterId ? lib.catalog.topics.find((tp) => tp.id === afterId) : undefined;
   return (
-    <main id="main" style={topicVars(topic.color)} className="fade-in">
-      <div className="topic-hero cover-frame">
-        <Cover motif={topic.icon} color={topic.color} title={topic.title} />
-        <button className="icon-btn glass back" onClick={() => (history.length > 1 ? history.back() : navigate('discover'))} aria-label={t('onb.back')}><Icon name="back" /></button>
+    <main id="main" style={topicVars(topic.color)} data-area={topic.area} className="fade-in topic-screen">
+      <div className="topic-nav">
+        <BackButton to={`discover/${topic.area}`} />
+        <a href={href(`discover/${topic.area}`)}>{t(`areaLong.${topic.area}` as 'areaLong.math')}</a>
       </div>
       <div className="topic-head">
-        <p className="eyebrow"><a href={href(`discover/${topic.area}`)}>{t(`areaLong.${topic.area}` as 'areaLong.math')}</a> · {t('stage.n', { n: levelIndex(topic.level) + 1 })} · {t(`stage.${topic.level}` as 'stage.Einstieg')}</p>
+        <SubjectArt area={topic.area} />
+        <p className="eyebrow">{t('stage.n', { n: levelIndex(topic.level) + 1 })} · {t(`stage.${topic.level}` as 'stage.Einstieg')}</p>
         <h1 className="display" style={{ marginTop: 8 }}>{topic.title}</h1>
         <p className="lead">{topic.description}</p>
         <p className="meta-line">{t('discover.concepts', { n: all.length })} · ≈ {minutes} {t('home.minShort')}</p>
@@ -53,7 +57,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
           </p>
         )}
         {next && (
-          <button className="btn primary lg block" style={{ marginTop: 6 }} onClick={() => navigate(`learn/${next}`)}>
+          <button className="btn primary lg block" onClick={() => navigate(`learn/${next}`)}>
             {done ? t('home.continue') : t('topic.start')} <Icon name="arrow" size={18} className="arrow" />
           </button>
         )}
@@ -68,7 +72,6 @@ export function TopicScreen({ topicId }: { topicId: string }) {
           </div>
         </section>
       )}
-      <UnitList topic={topic} units={units} />
       {(guide === 'on' || guide === 'ask') && (
         <a className="course-row with-lux" href={href(`lux/${topic.id}`)}>
           <span className="mode-tile lux"><Lux size={36} still label="" /></span>
@@ -76,6 +79,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
           <Icon name="chevron" size={16} />
         </a>
       )}
+      <UnitList topic={topic} units={units} />
       {after && (
         <section className="after-course">
           <div className="section-head"><h2>{t('path.after')}</h2></div>
@@ -94,13 +98,12 @@ export function TopicScreen({ topicId }: { topicId: string }) {
   );
 }
 
-export const SUBJECT_ORDER = ['math', 'physics', 'chemistry', 'biology', 'ee', 'cs', 'data', 'ai', 'logic'] as const;
 
 /** Course catalogue: subjects overview, one zero-to-hero roadmap per subject, and search. */
 export function Discover({ subject }: { subject?: string }) {
-  const { t, lib, progress, settings } = useApp();
+  const { t, lib, progress, settings, events } = useApp();
   const [q, setQ] = useState('');
-  const area = subject && (SUBJECT_ORDER as readonly string[]).includes(subject) ? subject : 'all';
+  const area = subject && (SUBJECTS as readonly string[]).includes(subject) ? subject : 'all';
   const results = useMemo(() => {
     if (!lib) return [];
     const needle = q.trim().toLowerCase();
@@ -116,10 +119,11 @@ export function Discover({ subject }: { subject?: string }) {
   }, [lib, q, area]);
   if (!lib) return null;
   const catalog = lib.catalog;
+  const active = settings.pathId ?? defaultPathId(catalog, events);
   const doneIn = (tp: Topic) => conceptsOf(tp).filter((c) => progress.completedConcepts.has(c)).length;
   const started = catalog.topics.filter((tp) => doneIn(tp) > 0 && doneIn(tp) < conceptsOf(tp).length);
   const searching = q.trim().length > 0;
-  const subjects = SUBJECT_ORDER.filter((a) => catalog.topics.some((tp) => tp.area === a));
+  const subjects = SUBJECTS.filter((a) => catalog.topics.some((tp) => tp.area === a));
   const pathOf = (a: string) => catalog.paths.find((p) => p.area === a);
   // Courses of a subject in learning order: its path first, then anything not yet placed.
   const ordered = (a: string): Topic[] => {
@@ -138,14 +142,14 @@ export function Discover({ subject }: { subject?: string }) {
   return (
     <main id="main" className="fade-in">
       {area === 'all' ? (
-        <>
+        <div className="discover-top">
           <PageHeader title={t('discover.title')} />
           <div className="search-field">
             <span className="ico"><Icon name="search" size={18} /></span>
             <label htmlFor="search" className="sr-only">{t('discover.search')}</label>
             <input id="search" type="search" placeholder={t('discover.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-        </>
+        </div>
       ) : (
         <BackButton className="solo" to={() => go('all')} />
       )}
@@ -173,7 +177,7 @@ export function Discover({ subject }: { subject?: string }) {
       ) : area === 'all' ? (
         <>
           <a className="games-banner" href={href('games')}>
-            <span className="gb-faces" aria-hidden="true"><span>🚀</span><span>🔐</span><span>🧬</span></span>
+            <span className="gb-faces"><Icon name="game" size={29} /></span>
             <span className="gb-body"><strong>{t('game.all')}</strong><span>{t('game.banner', { n: Object.values(lib?.catalog.concepts ?? {}).filter((c) => c.mode === 'game').length })}</span></span>
             <Icon name="chevron" size={18} />
           </a>
@@ -186,17 +190,12 @@ export function Discover({ subject }: { subject?: string }) {
                 const concepts = list.flatMap(conceptsOf);
                 const done = concepts.filter((c) => progress.completedConcepts.has(c)).length;
                 return (
-                  <button key={a} className="subject-card" aria-current={!!p && settings.pathId === p.id} onClick={() => go(a)}>
-                    <span className="cover-bg"><Cover motif={p?.icon} color={p?.color} /></span>
+                  <button key={a} className="subject-card" data-area={a} aria-current={!!p && active === p.id} onClick={() => go(a)}>
+                    <SubjectArt area={a} />
+                    {!!p && active === p.id && <span className="sc-mine"><Icon name="check" size={16} strokeWidth={2.8} label={t('discover.isPath')} /></span>}
                     <strong>{t(`areaLong.${a}` as 'areaLong.math')}</strong>
                     <span className="sc-meta">{done > 0 ? t('discover.subjectDone', { done, total: concepts.length }) : t('discover.coursesN', { n: list.length })}</span>
-                    <span className="stage-dots" aria-hidden="true">
-                      {LEVELS.map((l) => {
-                        const inStage = list.filter((tp) => tp.level === l);
-                        const finished = inStage.length > 0 && inStage.every((tp) => doneIn(tp) >= conceptsOf(tp).length);
-                        return <i key={l} data-has={inStage.length > 0} data-done={finished} />;
-                      })}
-                    </span>
+                    {done > 0 && <span className="progress-bar" aria-hidden="true"><span style={{ width: `${100 * done / concepts.length}%` }} /></span>}
                   </button>
                 );
               })}
@@ -220,17 +219,17 @@ export function Discover({ subject }: { subject?: string }) {
 
 /** One subject from zero to hero: stages in order, courses in order, the next course highlighted. */
 function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]; doneIn(tp: Topic): number }) {
-  const { t, lib, settings, updateSettings } = useApp();
+  const { t, lib, settings, events, updateSettings } = useApp();
   const path = lib?.catalog.paths.find((p) => p.area === subject);
   const firstOpen = topics.find((tp) => doneIn(tp) < conceptsOf(tp).length);
-  const isMine = !!path && settings.pathId === path.id;
+  const isMine = !!path && (settings.pathId ?? (lib && defaultPathId(lib.catalog, events))) === path.id;
   return (
-    <section className="roadmap" style={topicVars(path?.color)}>
+    <section className="roadmap" data-area={subject} style={topicVars(path?.color)}>
       <div className="roadmap-head">
-        <div className="rh-art cover-frame"><Cover motif={path?.icon} color={path?.color} /></div>
+        <SubjectArt area={subject} />
         <div className="rh-body">
           <p className="eyebrow">{t('discover.roadmap')}</p>
-          <h2>{t(`areaLong.${subject}` as 'areaLong.math')}</h2>
+          <h1>{t(`areaLong.${subject}` as 'areaLong.math')}</h1>
           {path?.description && <p className="muted">{path.description}</p>}
           {path && (
             <button className={`btn ${isMine ? '' : 'primary'}`} disabled={isMine} onClick={() => { updateSettings({ pathId: path.id, startAt: null }); navigate(''); }}>
@@ -239,16 +238,27 @@ function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]
           )}
         </div>
       </div>
+      <nav className="stage-jump" aria-label={t('discover.jump')}>
+        {LEVELS.map((lvl, i) => topics.some((tp) => tp.level === lvl) && (
+          <button type="button" key={lvl} onClick={() => {
+            const heading = document.getElementById(`stage-${i}`);
+            heading?.focus({ preventScroll: true });
+            heading?.scrollIntoView({ block: 'start' });
+          }}>
+            <span>{i + 1}</span> {t(`stage.${lvl}` as 'stage.Einstieg')}
+          </button>
+        ))}
+      </nav>
       <ol className="stages">
         {LEVELS.map((lvl, i) => {
           const list = topics.filter((tp) => tp.level === lvl);
           if (!list.length) return null;
           return (
             <li key={lvl} className="stage">
-              <span className="stage-no" aria-hidden="true">{i + 1}</span>
+              <span className="stage-no"><span className="sr-only">{t('stage.n', { n: i + 1 })}</span><span aria-hidden="true">{i + 1}</span></span>
               <div className="stage-head">
                 <div>
-                  <h3>{t('stage.n', { n: i + 1 })} · {t(`stage.${lvl}` as 'stage.Einstieg')}</h3>
+                  <h2 id={`stage-${i}`} tabIndex={-1}>{t(`stage.${lvl}` as 'stage.Einstieg')}</h2>
                   <p>{t(`stage.desc.${lvl}` as 'stage.desc.Einstieg')}</p>
                 </div>
               </div>

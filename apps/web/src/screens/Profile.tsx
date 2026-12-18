@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { addDays, dayKey, isActiveDay, LEVELS, levelIndex, type Topic } from '@lumen/engine';
-import { SUBJECT_ORDER } from './Browse.tsx';
-import { Cover, topicVars } from '../components/art.tsx';
+import { SubjectArt, SUBJECTS } from '../components/SubjectArt.tsx';
+import { topicVars } from '../components/art.tsx';
 import { Icon } from '../components/ui.tsx';
 import { href } from '../lib/router.ts';
 import { isKid } from '../lib/settings.ts';
@@ -202,7 +202,7 @@ function Subjects() {
   const { t, lib, progress } = useApp();
   if (!lib) return null;
   const conceptsOf = (tp: Topic) => tp.units.flatMap((u) => u.concepts);
-  const rows = SUBJECT_ORDER.map((a) => {
+  const rows = SUBJECTS.map((a) => {
     const topics = lib.catalog.topics.filter((tp) => tp.area === a);
     const concepts = topics.flatMap(conceptsOf);
     const done = concepts.filter((c) => progress.completedConcepts.has(c)).length;
@@ -217,7 +217,7 @@ function Subjects() {
       <div className="subject-rows">
         {rows.map((r) => (
           <a key={r.a} className="course-row subject-row" href={href(`discover/${r.a}`)} style={topicVars(r.path?.color)}>
-            <span className="thumb md"><Cover motif={r.path?.icon} color={r.path?.color} /></span>
+            <span className="mode-tile" data-area={r.a}><SubjectArt area={r.a} /></span>
             <span className="cr-body">
               <strong>{t(`areaLong.${r.a}` as 'areaLong.math')}</strong>
               <span>{t('stage.n', { n: r.reached + 1 })} · {t(`stage.${LEVELS[Math.max(0, r.reached)]}` as 'stage.Einstieg')}</span>

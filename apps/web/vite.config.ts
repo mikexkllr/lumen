@@ -30,8 +30,8 @@ export default defineConfig({
         lang: 'en',
         start_url: '.',
         display: 'standalone',
-        background_color: '#fbf8f2',
-        theme_color: '#1c1a3a',
+        background_color: '#fafafe',
+        theme_color: '#101022',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -40,7 +40,11 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,ttf,json}'],
+        // The first install must also serve lazy lessons to the open tab when
+        // it loses connectivity. Let updates wait until the current session ends.
+        clientsClaim: true,
+        skipWaiting: false,
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff,woff2,ttf,json}', 'fonts/*-LICENSE.txt'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
@@ -66,5 +70,20 @@ export default defineConfig({
     // `vite preview` uses the same proxy; the end-to-end tests point it at their own server.
     proxy: { '/api': { target: process.env.LUMEN_API_PROXY ?? 'http://localhost:8787', rewrite: (p) => p.replace(/^\/api/, '') } },
   },
-  build: { target: 'es2022', sourcemap: true },
+  build: {
+    target: 'es2022',
+    sourcemap: sentryToken ? 'hidden' : false,
+    rolldownOptions: {
+      output: {
+        // Keep stable vendor code separate so app updates can reuse it offline.
+        codeSplitting: {
+          groups: [
+            { name: 'monitoring', test: /node_modules\/@sentry\// },
+            { name: 'react', test: /node_modules\/(react|react-dom|scheduler)\//, priority: 10 },
+            { name: 'validation', test: /node_modules\/(zod|yaml)\// },
+          ],
+        },
+      },
+    },
+  },
 });

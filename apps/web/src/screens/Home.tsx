@@ -1,4 +1,6 @@
 import { bestStars, buildReviewSession, dueItems, isLastCorePart, lessonExtras, sessionSize, type Catalog, type LumenEvent, type ProgressSummary, type Topic } from '@lumen/engine';
+import { SubjectArt, SUBJECTS } from '../components/SubjectArt.tsx';
+import { ThemeToggle } from '../components/Appearance.tsx';
 import { Cover, topicVars } from '../components/art.tsx';
 import { Icon, Note, Ring, Sheet } from '../components/ui.tsx';
 import { href, navigate } from '../lib/router.ts';
@@ -6,16 +8,17 @@ import type { Settings } from '../lib/settings.ts';
 import { useApp } from '../lib/store.tsx';
 import { useGamification } from '../lib/gamify.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { Stars } from '../components/game.tsx';
+import { Stars } from '../components/Stars.tsx';
 import { Lux, type LuxMood } from '../components/Lux.tsx';
 import { gameFace } from '../lib/gameFace.ts';
 import { LuxSay } from '../components/LuxMoments.tsx';
 import { StreakHero } from '../components/Streaks.tsx';
 import { FigureThumb, useLessonPictures } from '../components/LessonArt.tsx';
-import { depthOfLesson, lessonBlurb, type DepthGoal } from '../lib/lessons.ts';
+import { depthOfLesson, lessonBlurb, lessonTag, type DepthGoal } from '../lib/lessons.ts';
 import { AnimatePresence, motion } from 'motion/react';
 import { prefersReducedMotion } from '../lib/settings.ts';
 import { play } from '../lib/sound.ts';
+import './home.css';
 
 export type NodeState = 'done' | 'next' | 'later' | 'locked';
 
@@ -285,7 +288,8 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                   // where the learner is: the next lesson as a card with its picture
                   const part = c.parts.find((p) => p.conceptId === c.target)?.part;
                   const extra = c.extras.find((x) => x.conceptId === c.target);
-                  const problems = c.parts.reduce((sum, p) => sum + p.problems, 0);
+                  const selected = extra ?? c.parts.find((p) => p.conceptId === c.target);
+                  const problems = selected?.problems ?? 0;
                   return (
                     <li key={c.key}>
                       <a className="lesson-row next-card" data-state="next" data-mode={c.mode} href={href(`learn/${c.target}`)} aria-label={label}>
@@ -297,7 +301,7 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
                             <span className="t">{c.title}</span>
                             {c.summary && <span className="s">{c.summary}</span>}
                             <span className="nc-foot">
-                              <span className="nc-meta">{c.mode === 'game' ? t('game.rounds', { n: problems }) : t('intro.problems', { n: problems })} · {t('home.minutes', { n: c.minutes })}</span>
+                              <span className="nc-meta">{c.mode === 'game' ? t('game.rounds', { n: problems }) : t('intro.problems', { n: problems })} · {t('home.minutes', { n: selected?.minutes ?? c.minutes })}</span>
                               <span className="lr-cta">{c.mode === 'game' ? t('game.play') : c.parts.some((p) => p.state === 'done') ? t('home.continue') : t('home.start')} <Icon name="arrow" size={16} /></span>
                             </span>
                           </span>
@@ -369,12 +373,6 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
   );
 }
 
-/**
- * The home screen answers one question: what do I do now? The next lesson is the one big
- * thing on it; below it, what else today has to offer, in at most three quiet lines.
- * Everything else has its own place – the course with its chapters behind its name, all
- * courses under Courses, the streak behind its number, levels and badges on the profile.
- */
 export function Home() {
   const app = useApp();
   const { t, lib, progress, settings, events } = app;
@@ -383,8 +381,9 @@ export function Home() {
   const catalog = lib.catalog;
   const pathId = settings.pathId ?? defaultPathId(catalog, events);
   const path = catalog.paths.find((p) => p.id === pathId) ?? catalog.paths[0];
+  const subject = SUBJECTS.find((area) => area === path?.area);
   const reviewedUnits = new Set(events.flatMap((e) => (e.type === 'review_session_completed' && e.unitId ? [e.unitId] : [])));
-  const { next } = buildPath(catalog, pathId, progress, settings.startAt, reviewedUnits, settings.depth);
+  const { units, next } = buildPath(catalog, pathId, progress, settings.startAt, reviewedUnits, settings.depth);
   const nextMeta = next ? catalog.concepts[next] : null;
   const currentTopic = catalog.topics.find((tp) => tp.id === (nextMeta?.topicId ?? path?.topics[0]));
   const topicConcepts = currentTopic ? conceptsOf(currentTopic) : [];
@@ -396,45 +395,107 @@ export function Home() {
   return (
     <main id="main" className="home fade-in">
       <header className="home-bar">
-        <button type="button" className="path-switch" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={`${t('home.pickPath')}: ${path?.title ?? ''}`}>
-          <span className="ps-thumb"><Cover motif={path?.icon} color={path?.color} /></span>
-          <span className="ps-name">{path?.title}</span>
-          <Icon name="down" size={16} />
-        </button>
-        <StreakPill />
+        <LuxHello greeting={greeting(settings.locale)} />
+        <div className="row home-tools">
+          <button type="button" className="path-switch" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={`${t('home.pickPath')}: ${path?.title ?? ''}`} data-area={path?.area}>
+            <SubjectArt area={path?.area} />
+            <span className="ps-name">{path?.title}</span>
+            <span className="ps-name compact">{subject ? t(`area.${subject}`) : path?.title}</span>
+            <Icon name="down" size={16} />
+          </button>
+          <ThemeToggle />
+          <a className="mobile-goal" href={href('settings/learning')} aria-label={`${t('home.goal')}: ${Math.floor(progress.minutesToday)} / ${settings.dailyGoal} min`}>
+            <Ring value={progress.minutesToday / settings.dailyGoal} size={34} stroke={4}><Icon name="target" size={16} /></Ring>
+          </a>
+          <StreakPill />
+        </div>
       </header>
-      <LuxHello greeting={greeting(settings.locale)} />
 
       <div className="home-layout">
-        <div className="home-main">
-          {nextMeta && currentTopic ? (
-            <section className="continue-card" style={topicVars(currentTopic.color)} aria-labelledby="cc-title">
-              <ContinueArt topic={currentTopic} lessonId={nextMeta.id} mode={nextMeta.mode} game={nextMeta.game} />
-              <div className="cc-body">
-                <a className="eyebrow cc-course" href={href(`topic/${currentTopic.id}`)}>{currentTopic.title} <Icon name="chevron" size={13} strokeWidth={2.4} /></a>
-                <h2 id="cc-title">{nextMeta.title}</h2>
-                <p className="cc-meta">{t('home.lessonOf', { n: lessonNo, total: topicConcepts.length })} · {t('home.minutes', { n: nextMeta.estimated_minutes })}</p>
-                <div className="progress-bar" aria-hidden="true"><div style={{ width: `${(100 * topicDone) / Math.max(1, topicConcepts.length)}%` }} /></div>
-                <button className="btn primary lg" onClick={() => navigate(`learn/${nextMeta.id}`)}>
-                  {progress.completedConcepts.size ? t('home.continue') : t('home.start')} <Icon name="arrow" size={18} className="arrow" />
-                </button>
+        {nextMeta && currentTopic ? (
+          <section className="next-lesson" data-area={currentTopic.area} aria-labelledby="cc-title">
+            <div className="next-text">
+              <a className="cc-course" href={href(`topic/${currentTopic.id}`)}>{currentTopic.title} <Icon name="chevron" size={15} strokeWidth={2.5} /></a>
+              <h2 id="cc-title">{nextMeta.title}</h2>
+              {lessonBlurb(nextMeta) && <p>{lessonBlurb(nextMeta)}</p>}
+            </div>
+            <div className="next-art" aria-hidden="true">
+              {nextMeta.mode === 'lux' ? <Lux size={125} mood="wave" still={prefersReducedMotion(settings)} /> : nextMeta.mode === 'game' ? <span>{gameFace(nextMeta.game)}</span> : <SubjectArt area={currentTopic.area} />}
+              <Icon name="sparkles" size={25} /><Icon name="star" size={18} />
+            </div>
+            <div className="next-actions">
+              <button className="btn primary lg" onClick={() => navigate(`learn/${nextMeta.id}`)}>
+                <Icon name={nextMeta.mode === 'game' ? 'game' : 'play'} size={18} />
+                {nextMeta.mode === 'game' ? t('game.play') : progress.completedConcepts.size ? t('home.continue') : t('home.start')}
+              </button>
+              <span><Icon name="clock" size={16} />{t('home.minutes', { n: nextMeta.estimated_minutes })}</span>
+            </div>
+            <div className="next-progress">
+              <span>{depthOfLesson(nextMeta) > 1 ? lessonTag(nextMeta, t) : t('home.lessonOf', { n: lessonNo, total: topicConcepts.length })}</span>
+              <div className="progress-bar" role="progressbar" aria-label={currentTopic.title} aria-valuemin={0} aria-valuemax={topicConcepts.length} aria-valuenow={topicDone}>
+                <div style={{ width: `${100 * topicDone / topicConcepts.length}%` }} />
               </div>
-            </section>
-          ) : (
-            <Note tone="info" icon="trophy">{t('home.allDone')}</Note>
-          )}
+            </div>
+          </section>
+        ) : <Note tone="info" icon="trophy">{t('home.allDone')}</Note>}
 
-          <Today />
-        </div>
-
-        {/* wide screens have room for the streak beside the path */}
-        <aside className="home-rail" aria-label={t('home.streak')}>
+        <aside className="home-rail" aria-label={t('home.today')}>
           <StreakHero />
+          <Today />
+          <a className="ask-lux" href={href('lux')}>
+            <Lux size={58} still label="" />
+            <span><strong>{t('studio.titleLed')}</strong><span>{t('studio.title')}</span></span>
+            <Icon name="arrow" size={18} />
+          </a>
         </aside>
-      </div>
 
+        {currentTopic && <NextSteps topic={currentTopic} units={units.filter((u) => u.topicId === currentTopic.id)} />}
+      </div>
       {picker && <PathPicker onClose={() => setPicker(false)} />}
     </main>
+  );
+}
+
+/** A window into the actual course, including previews and optional deeper lessons. */
+function NextSteps({ topic, units }: { topic: Topic; units: PathUnit[] }) {
+  const { t, lib, settings } = useApp();
+  const [open, setOpen] = useState<PathConcept | null>(null);
+  const pictures = useLessonPictures(topic.id);
+  if (!lib) return null;
+  const concepts = units.flatMap((u) => groupConcepts(lib.catalog, u.nodes));
+  const current = concepts.findIndex((c) => c.state === 'next');
+  const start = Math.max(0, Math.min(current, concepts.length - 4));
+  return (
+    <section className="upcoming" style={topicVars(topic.color)} aria-labelledby="steps-title">
+      <div className="section-head">
+        <h2 id="steps-title">{t('home.path')}</h2>
+        <a href={href(`topic/${topic.id}`)}>{t('home.course')} <Icon name="chevron" size={16} /></a>
+      </div>
+      <ol className="lesson-list">
+        {concepts.slice(start, start + 4).map((c, i) => {
+          const pic = pictures?.get(c.target);
+          const many = c.parts.length + c.extras.length > 1;
+          const content = <>
+            <span className="node">{c.state === 'later' ? start + i + 1 : <Icon name={NODE_ICON[c.state] ?? 'book'} size={16} />}</span>
+            <span className="lr-body"><span className="t">{c.title}</span><span className="s">{c.state === 'done' ? t('node.done') : [t('discover.concepts', { n: c.parts.length }), c.mode === 'game' ? t('game.chip') : c.mode === 'lux' ? t('stage.withLux') : c.summary].filter(Boolean).join(' · ')}</span></span>
+            {pic && !c.mode && <span className="lr-thumb"><FigureThumb params={pic} locale={lib.locale} /></span>}
+            <Icon name={many ? 'layers' : 'chevron'} className="faint" size={17} />
+          </>;
+          return (
+            <li key={c.key}>{many ? (
+              <button type="button" className="lesson-row" data-state={c.state} aria-haspopup="dialog" onClick={() => setOpen(c)}>{content}</button>
+            ) : (
+              <a className="lesson-row" data-state={c.state} href={href(`learn/${c.target}`)}>{content}</a>
+            )}</li>
+          );
+        })}
+      </ol>
+      <div className="path-links">
+        <a href={href(`discover/${topic.area}`)}><Icon name="layers" size={17} />{t('home.pathMap')}</a>
+        <a href={href('settings/learning')}><Icon name="settings" size={17} />{t('settings.depth')} · {t(`depth.name${settings.depth}`)}</a>
+      </div>
+      {open && <ConceptSheet concept={open} onClose={() => setOpen(null)} />}
+    </section>
   );
 }
 
@@ -471,23 +532,10 @@ function LuxHello({ greeting }: { greeting: string }) {
   };
   const now = poke ?? line;
   return (
-    <LuxSay className="hh-lux" mood={now.mood} size={60} still={reduce} bubbleKey={poke ? `poke-${poke.n}` : stateKey} onTap={onTap} tapLabel={t('lux.role')}>
+    <LuxSay className="hh-lux" mood={now.mood} size={78} still={reduce} bubbleKey={poke ? `poke-${poke.n}` : stateKey} onTap={onTap} tapLabel={t('lux.role')}>
       <h1>{greeting}</h1>
       <p>{now.text}</p>
     </LuxSay>
-  );
-}
-
-/** The course's art on the continue card, with the next lesson's own picture peeking out of it. */
-function ContinueArt({ topic, lessonId, mode, game }: { topic: Topic; lessonId: string; mode?: 'game' | 'lux'; game?: string }) {
-  const { lib } = useApp();
-  const picture = useLessonPictures(topic.id)?.get(lessonId);
-  return (
-    <div className={`cc-art cover-frame ${picture && !mode ? 'has-peek' : ''}`} aria-hidden="true">
-      <Cover motif={topic.icon} color={topic.color} />
-      {mode && <div className="cc-mode">{mode === 'lux' ? <Lux mood="wave" size={104} label="" /> : <span>{gameFace(game)}</span>}</div>}
-      {!mode && picture && lib && <div className="cc-peek"><FigureThumb params={picture} locale={lib.locale} base={300} /></div>}
-    </div>
   );
 }
 
@@ -508,8 +556,9 @@ export function CourseCard({ topic, done }: { topic: Topic; done: number }) {
 }
 
 export function PathPicker({ onClose }: { onClose(): void }) {
-  const { t, lib, settings, updateSettings, progress } = useApp();
+  const { t, lib, settings, updateSettings, progress, events } = useApp();
   if (!lib) return null;
+  const active = settings.pathId ?? defaultPathId(lib.catalog, events);
   return (
     <Sheet label={t('home.pickPath')} onClose={onClose}>
       <div className="stack" style={{ gap: 10 }}>
@@ -517,13 +566,13 @@ export function PathPicker({ onClose }: { onClose(): void }) {
           const concepts = p.topics.flatMap((tid) => lib.catalog.topics.find((tp) => tp.id === tid)?.units.flatMap((u) => u.concepts) ?? []);
           const done = concepts.filter((c) => progress.completedConcepts.has(c)).length;
           return (
-            <button key={p.id} className="path-option" aria-current={settings.pathId === p.id} onClick={() => { updateSettings({ pathId: p.id, startAt: null }); onClose(); }}>
-              <span className="thumb"><Cover motif={p.icon} color={p.color} /></span>
+            <button key={p.id} className="path-option" aria-current={active === p.id} onClick={() => { updateSettings({ pathId: p.id, startAt: null }); onClose(); }}>
+              <span className="thumb" data-area={p.area}><SubjectArt area={p.area} /></span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <strong>{p.title}</strong>
                 <span>{t('discover.pathMeta', { n: p.topics.length, done, total: concepts.length })}</span>
               </span>
-              {settings.pathId === p.id && <Icon name="check" size={18} />}
+              {active === p.id && <Icon name="check" size={18} />}
             </button>
           );
         })}
@@ -542,7 +591,7 @@ const QUEST_ICONS: Record<string, string> = { solve: 'target', combo: 'flame', l
 export function Today() {
   const { t, lib, settings, reviewItems } = useApp();
   const { quests, daily, dailyState } = useGamification();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1180px)').matches);
   if (!lib) return null;
   const reduce = prefersReducedMotion(settings);
   const due = dueItems(reviewItems, new Date()).length;

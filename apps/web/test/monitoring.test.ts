@@ -40,9 +40,11 @@ describe('crash reports (app)', () => {
   });
 
   it('name the screen without learner ids', () => {
+    expect(cleanBreadcrumb({ category: 'navigation', data: { from: '/#/lux', to: '/#/studio/pro/private' } })).toBeNull();
     expect(screenOf([])).toBe('home');
     expect(screenOf(['learn', 'math.placevalue.digits'])).toBe('learn/math.placevalue.digits');
     expect(screenOf(['u', '3f2a9c'])).toBe('u/:user');
+    expect(screenOf(['studio', 'pro', 'My private learning topic'])).toBe('studio/:level/:topic');
     expect(screenOf(['practice', 'r', 'a,b,c'])).toBe('practice/items');
     expect(screenOf(['practice', 'unit', 'math.u1'])).toBe('practice/unit/math.u1');
     expect(screenOf(['community', 'friends'])).toBe('community/friends');

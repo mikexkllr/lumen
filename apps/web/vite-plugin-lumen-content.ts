@@ -10,9 +10,7 @@ import { loadSourceFiles, sha256 } from '@lumen/cli';
 
 export function lumenContent(): Plugin {
   const dir = resolve(process.env.LUMEN_CONTENT_DIR ?? resolve(import.meta.dirname, '../../content'));
-  // One compile serves every request until a content file changes. The app asks for
-  // all topic bundles at once at start-up; without sharing the running compile, each of
-  // those ~160 requests started its own and the first screen took many seconds.
+  // Share one compile between the manifest, catalogue and on-demand topic requests.
   let cache: Promise<Map<string, string>> | null = null;
 
   function compileAll(): Promise<Map<string, string>> {

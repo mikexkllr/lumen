@@ -108,10 +108,12 @@ test.describe('first start: onboarding and sign-in', () => {
     await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
   });
 
-  test('the app cannot be used without signing in', async ({ page }) => {
+  test('account areas and course progress require signing in', async ({ page }) => {
     for (const route of ['/#/', '/#/profile', '/#/community', '/#/learn/math.placevalue.digits']) {
       await page.goto(route);
-      await expect(page.getByRole('button', { name: /Los geht/ })).toBeVisible();
+      await expect(page).toHaveURL(/#\/welcome$/);
+      await expect(page.getByRole('button', { name: 'Kostenlos starten', exact: true })).toBeVisible();
+      await expect(page.locator('.shell, .lesson')).toHaveCount(0);
     }
     await page.goto('/#/legal/imprint');
     await expect(page.getByRole('heading', { name: 'Impressum' })).toBeVisible();

@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       // Hidden by the web app once the content is loaded (apps/web/src/lib/splash.ts).
       launchAutoHide: false,
-      backgroundColor: '#fbf8f2',
+      backgroundColor: '#fafafe',
       showSpinner: false,
     },
     LocalNotifications: {

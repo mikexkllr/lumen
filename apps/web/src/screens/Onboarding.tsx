@@ -1,60 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Cover, topicVars } from '../components/art.tsx';
-import { Icon, Logo } from '../components/ui.tsx';
+import { SUBJECTS, SubjectArt } from '../components/SubjectArt.tsx';
+import { Icon } from '../components/ui.tsx';
 import { href, navigate } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
 import { Lux } from '../components/Lux.tsx';
+import { prefersReducedMotion } from '../lib/settings.ts';
 import { apiBase } from '../lib/api.ts';
 import { normalizeCode } from '../lib/sync.ts';
 import { SignInOptions } from '../components/SignIn.tsx';
 import { ServerPicker } from '../components/ServerPicker.tsx';
-
-export function Welcome() {
-  const { t } = useApp();
-  const art = [
-    { motif: 'function', color: '#0f766e' },
-    { motif: 'cube', color: '#1d4ed8' },
-  ];
-  return (
-    <main className="welcome" id="main">
-      <div className="welcome-art" aria-hidden="true">
-        {art.map((a) => <div className="float" key={a.motif}><Cover motif={a.motif} color={a.color} /></div>)}
-        <div className="welcome-hero"><Lux mood="cheer" size={132} /></div>
-      </div>
-      <div className="welcome-copy">
-        <div className="brand" style={{ padding: 0, marginBottom: 22 }}><Logo size={34} /> Lumen</div>
-        <div className="welcome-lux">
-          <Lux mood="happy" size={60} />
-          <p className="bubble">{t('welcome.lux')}</p>
-        </div>
-        <h1 className="display-xl">{t('welcome.headline')}</h1>
-        <p className="lead">{t('app.tagline')}</p>
-        <ul className="feature-list">
-          <li><Icon name="sparkles" size={18} /> {t('welcome.f1')}</li>
-          <li><Icon name="target" size={18} /> {t('welcome.f2')}</li>
-          <li><Icon name="lock" size={18} /> {t('welcome.f3')}</li>
-        </ul>
-        <button className="btn primary lg block" onClick={() => navigate('onboarding')}>
-          {t('welcome.start')} <Icon name="arrow" size={18} className="arrow" />
-        </button>
-        <button className="btn quiet block" style={{ marginTop: 10 }} onClick={() => navigate('login')}>{t('signin.welcome')}</button>
-        <p className="fine">{t('welcome.privacy')}</p>
-      </div>
-    </main>
-  );
-}
-
-const AREAS = [
-  { id: 'math', motif: 'function', color: '#4f46e5' },
-  { id: 'physics', motif: 'space', color: '#c2410c' },
-  { id: 'chemistry', motif: 'atom', color: '#15803d' },
-  { id: 'biology', motif: 'cell', color: '#65a30d' },
-  { id: 'ee', motif: 'chip', color: '#b45309' },
-  { id: 'cs', motif: 'code', color: '#0e7490' },
-  { id: 'data', motif: 'bell', color: '#be185d' },
-  { id: 'ai', motif: 'neural', color: '#7c3aed' },
-  { id: 'logic', motif: 'puzzle', color: '#334155' },
-] as const;
 
 type Step = 'interests' | 'goal' | 'daily' | 'age' | 'account' | 'name' | 'placement';
 
@@ -106,7 +60,7 @@ export function Onboarding({ step: routeStep }: { step?: string }) {
   };
 
   return (
-    <main className="onb" id="main">
+    <main className="onb" data-step={step} id="main">
       <div className="onb-top">
         {index > 0 && step !== 'name' ? (
           <button className="icon-btn" onClick={() => go(steps[index - 1], true)} aria-label={t('onb.back')}><Icon name="back" /></button>
@@ -118,22 +72,23 @@ export function Onboarding({ step: routeStep }: { step?: string }) {
         <div className="seg-progress compact" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={index + 1} aria-label={t('onb.step', { n: index + 1, total: steps.length })}>
           {steps.map((s, i) => <span key={s} className={`seg ${i <= index ? 'done' : ''}`}><i /></span>)}
         </div>
-        <span style={{ width: 44 }} />
+        <span className="step-count tnum">{index + 1} / {steps.length}</span>
       </div>
       <div className="onb-body fade-in" key={step}>
+        <div className="onb-lux"><Lux size={64} mood={step === 'placement' ? 'cheer' : 'wave'} still={prefersReducedMotion(settings)} /></div>
         {step === 'interests' && (
           <>
             <h1>{t('onb.interests')}</h1>
             <p className="sub">{t('onb.interests.hint')}</p>
             <div className="choice-grid" role="group" aria-label={t('onb.interests')}>
-              {AREAS.map((a) => {
-                const ok = available.has(a.id);
+              {SUBJECTS.map((area) => {
+                const ok = available.has(area);
                 return (
-                  <button key={a.id} type="button" className="choice-card" style={topicVars(a.color)} aria-pressed={settings.interests.includes(a.id)} disabled={!ok} onClick={() => toggleInterest(a.id)}>
-                    <span className="thumb"><Cover motif={a.motif} color={a.color} /></span>
+                  <button key={area} type="button" className="choice-card" data-area={area} aria-pressed={settings.interests.includes(area)} disabled={!ok} onClick={() => toggleInterest(area)}>
+                    <SubjectArt area={area} />
                     <span>
-                      {t(`areaLong.${a.id}` as 'areaLong.math')}
-                      <span className="sub2" style={{ display: 'block' }}>{ok ? t('discover.coursesN', { n: countIn(a.id) }) : t('area.soon')}</span>
+                      {t(`areaLong.${area}`)}
+                      <span className="sub2" style={{ display: 'block' }}>{ok ? t('discover.coursesN', { n: countIn(area) }) : t('area.soon')}</span>
                     </span>
                     <span className="check"><Icon name="check" size={14} strokeWidth={3} /></span>
                   </button>
@@ -251,7 +206,7 @@ export function Onboarding({ step: routeStep }: { step?: string }) {
         <div className="onb-foot">
           <div className="inner">
             <button className="btn primary lg grow" onClick={next} disabled={!canNext}>
-              {t('onb.next')}
+              {t('onb.next')} <Icon name="arrow" className="arrow" size={19} />
             </button>
           </div>
         </div>

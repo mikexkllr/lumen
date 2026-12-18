@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LumenEvent } from '@lumen/engine';
 
 vi.mock('../src/lib/content.ts', () => ({
-  ContentLibrary: { load: async () => ({ catalog: { topics: [], paths: [], concepts: {} }, prefetchAll() {} }) },
+  ContentLibrary: { load: async () => ({ catalog: { topics: [], paths: [], concepts: {} } }) },
 }));
 const { AppProvider, useApp } = await import('../src/lib/store.tsx');
 const { clearEvents, loadEvents, putEvents } = await import('../src/lib/db.ts');

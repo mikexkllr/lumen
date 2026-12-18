@@ -16,9 +16,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test(`signed out (${scheme})`, async ({ page }) => {
       await page.goto('/');
-      await expect(page.getByRole('button', { name: /Los geht/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Kostenlos starten', exact: true })).toBeVisible();
       await shot(page, '01-welcome', false);
-      await page.getByRole('button', { name: /Los geht/ }).click();
+      await page.getByRole('button', { name: 'Kostenlos starten', exact: true }).click();
       await shot(page, '02-interests');
       await onboardToAccount(page);
       await shot(page, '03-account');

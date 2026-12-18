@@ -22,10 +22,12 @@ export const shade = (hex: string, f = 0.6) => mix(hex, '#000000', 1 - f);
 
 export function topicVars(color?: string): CSSProperties {
   const c = color ?? '#5145f0';
+  // Course colours also carry text, graph lines and selected tiles. Lift the
+  // authored pigment on dark surfaces without altering the cover illustration.
   return {
-    ['--topic' as string]: c,
-    ['--topic-deep' as string]: `color-mix(in srgb, ${c} 78%, #000)`,
-    ['--topic-soft' as string]: `color-mix(in srgb, ${c} 12%, var(--surface))`,
+    ['--topic' as string]: `color-mix(in srgb, ${c} var(--topic-strength), #fff)`,
+    ['--topic-deep' as string]: 'color-mix(in srgb, var(--topic) 78%, var(--topic-contrast))',
+    ['--topic-soft' as string]: 'color-mix(in srgb, var(--topic) 12%, var(--surface))',
   } as CSSProperties;
 }
 

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LumenEvent } from '@lumen/engine';
 import { Icon, Note, PageHeader, Segmented, Switch, useConfirm } from '../components/ui.tsx';
+import { ThemePicker } from '../components/Appearance.tsx';
 import { href, navigate } from '../lib/router.ts';
 import { isKid, type Account } from '../lib/settings.ts';
 import { useApp } from '../lib/store.tsx';
@@ -74,8 +75,8 @@ function Look() {
   const { t, settings, updateSettings } = useApp();
   return (
     <>
+      <ThemePicker />
       <div className="list">
-        <div className="list-row"><span className="lbl">{t('settings.theme')}</span><Segmented label={t('settings.theme')} value={settings.theme} options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`settings.theme.${v}`) }))} onChange={(v) => updateSettings({ theme: v })} /></div>
         <div className="list-row"><span className="lbl">{t('settings.language')}</span><Segmented label={t('settings.language')} value={settings.locale} options={[{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }]} onChange={(v) => updateSettings({ locale: v })} /></div>
         <div className="list-row"><span className="lbl">{t('settings.fontSize')}</span><Segmented label={t('settings.fontSize')} value={settings.fontScale} options={[{ value: 0.9, label: 'S' }, { value: 1, label: 'M' }, { value: 1.15, label: 'L' }, { value: 1.3, label: 'XL' }]} onChange={(v) => updateSettings({ fontScale: v })} /></div>
       </div>

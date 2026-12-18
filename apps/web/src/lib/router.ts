@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 
 export function currentRoute(): string[] {
   const h = location.hash.replace(/^#\/?/, '');
-  return h ? h.split('/').map(decodeURIComponent) : [];
+  // Decode each segment only once. A pasted link may contain a literal % or
+  // an incomplete escape sequence, which must not crash the whole app.
+  return h ? h.split('/').map((part) => {
+    try { return decodeURIComponent(part); }
+    catch { return part; }
+  }) : [];
 }
 
 export function useRoute(): string[] {

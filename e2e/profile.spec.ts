@@ -20,7 +20,9 @@ test.describe('profile and settings', () => {
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lumen.settings.v1')!).dailyGoal)).toBe(20);
     await page.getByRole('button', { name: 'Zurück' }).click();
     await menu.getByRole('link', { name: /^Darstellung/ }).click();
-    await page.getByRole('group', { name: 'Darstellung' }).getByRole('button', { name: 'Dunkel' }).click();
+    const appearance = page.getByRole('group', { name: 'Darstellung' });
+    await appearance.getByText('Dunkel', { exact: true }).click();
+    await expect(appearance.getByRole('radio', { name: 'Dunkel' })).toBeChecked();
     await expect(html).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('group', { name: 'Schriftgröße' }).getByRole('button', { name: 'XL' }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--scale'))).toBe('1.3');

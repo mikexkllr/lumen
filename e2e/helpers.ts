@@ -164,7 +164,7 @@ export async function signInWithEmail(page: Page, request: APIRequestContext, em
 /** Walks the onboarding up to the sign-in step. */
 export async function onboardToAccount(page: Page, age: 'unter 13' | '13 bis 15' | '16 oder älter' = '16 oder älter') {
   await page.goto('/');
-  await page.getByRole('button', { name: /Los geht/ }).click();
+  await page.getByRole('button', { name: 'Kostenlos starten', exact: true }).click();
   await page.getByRole('button', { name: /Mathematik/ }).click();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await page.getByRole('radio', { name: /Aus Neugier/ }).click();

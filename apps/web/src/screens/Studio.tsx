@@ -18,7 +18,7 @@ import { href, navigate } from '../lib/router.ts';
 import { prefersReducedMotion } from '../lib/settings.ts';
 import { play, vibrate } from '../lib/sound.ts';
 import { useApp } from '../lib/store.tsx';
-import { SUBJECT_ORDER } from './Browse.tsx';
+import { SubjectArt, SUBJECTS } from '../components/SubjectArt.tsx';
 import { defaultPathId } from './Home.tsx';
 import { LuxStage, type BeatOutcome } from './LuxStage.tsx';
 
@@ -53,6 +53,7 @@ export function LuxHome({ course }: { course?: Topic }) {
   const [consent, setConsent] = useState<string | null>(null);
   const [recent] = useState(readRecent);
   const [showAll, setShowAll] = useState(false);
+  const [subject, setSubject] = useState('all');
   const ideas = useMemo(() => {
     const all = t('studio.ideas').split('|');
     const from = Math.floor(Math.random() * all.length);
@@ -63,7 +64,7 @@ export function LuxHome({ course }: { course?: Topic }) {
     if (!lib) return [];
     // the learner's own subject first, then the others in their usual order
     const mine = settings.pathId ?? defaultPathId(lib.catalog, events);
-    const rank = (a?: string) => (SUBJECT_ORDER as readonly string[]).indexOf(a ?? '');
+    const rank = (a?: string) => (SUBJECTS as readonly string[]).indexOf(a ?? '');
     return lib.catalog.paths
       .flatMap((p) => p.topics.flatMap((tid) => {
         const tp = lib.catalog.topics.find((x) => x.id === tid);
@@ -72,6 +73,8 @@ export function LuxHome({ course }: { course?: Topic }) {
       .sort((a, b) => Number(a.done) - Number(b.done) || Number(b.path.id === mine) - Number(a.path.id === mine) || rank(a.path.area) - rank(b.path.area));
   }, [lib, settings.pathId, events, progress.completedConcepts]);
 
+  const available = SUBJECTS.filter((a) => led.some((l) => l.topic.area === a));
+  const visible = led.filter((l) => subject === 'all' || l.topic.area === subject);
   const start = (text: string) => {
     const clean = text.trim().slice(0, 120);
     if (clean.length < 2) return;
@@ -92,6 +95,12 @@ export function LuxHome({ course }: { course?: Topic }) {
         <form className="studio-ask" onSubmit={(e) => { e.preventDefault(); start(topic); }}>
           <label htmlFor="studio-topic" className="sr-only">{t('studio.placeholder')}</label>
           <input id="studio-topic" value={topic} maxLength={120} placeholder={t('studio.placeholder')} onChange={(e) => setTopic(e.target.value)} enterKeyHint="go" autoComplete="off" />
+          {consent === null && topic.trim().length < 2 && (
+            <div className="studio-ideas" role="group" aria-label={t('studio.ideasLabel')}>
+              {[...new Set([...(recent.length ? [recent[0].title] : []), ...ideas])].slice(0, 3).map((i) => <button key={i} type="button" className="lux-chip" onClick={() => setTopic(i)}><Icon name="sparkles" size={14} />{i}</button>)}
+            </div>
+          )}
+          <strong className="studio-label">{t('studio.pick')}</strong>
           <div className="seg-control" role="radiogroup" aria-label={t('studio.level')}>
             {STUDIO_LEVELS.map((l) => <button key={l} type="button" role="radio" aria-checked={level === l} onClick={() => setLevel(l)}>{t(`studio.level.${l}`)}</button>)}
           </div>
@@ -100,26 +109,28 @@ export function LuxHome({ course }: { course?: Topic }) {
           ) : (
             <button type="submit" className="btn primary lg block" disabled={topic.trim().length < 2 || mode === 'loading'}>{t('studio.go')} <Icon name="arrow" size={18} className="arrow" /></button>
           )}
-          {consent === null && topic.trim().length < 2 && (
-            <div className="studio-ideas" role="group" aria-label={t('studio.ideasLabel')}>
-              {(recent.length ? recent.slice(0, 1).map((r) => r.title) : []).concat(ideas).slice(0, 3).map((i) => <button key={i} type="button" className="lux-chip" onClick={() => setTopic(i)}>{i}</button>)}
-            </div>
-          )}
         </form>
       )}
       {led.length > 0 && (
         <section>
           <div className="section-head"><h2>{t('studio.led')}</h2></div>
+          <div className="lux-chips games-filter" role="group" aria-label={t('discover.subjects')}>
+            {['all', ...available].map((a) => (
+              <button key={a} type="button" className={`lux-chip ${a === subject ? 'primary' : ''}`} aria-pressed={a === subject} onClick={() => { setSubject(a); setShowAll(false); }}>
+                {a === 'all' ? t('discover.all') : t(`areaLong.${a}` as 'areaLong.math')}
+              </button>
+            ))}
+          </div>
           <div className="course-rows">
-            {(showAll ? led : led.slice(0, 6)).map((l) => (
+            {(showAll ? visible : visible.slice(0, 6)).map((l) => (
               <a key={l.id} className="course-row" href={href(`learn/${l.id}`)} style={topicVars(l.topic.color)} data-done={l.done}>
-                <span className="mode-tile lux"><Lux size={36} still label="" /></span>
+                <span className="mode-tile" data-area={l.topic.area}><SubjectArt area={l.topic.area} /></span>
                 <span className="cr-body"><strong>{l.meta.title}</strong><span>{l.topic.title} · {t('home.minutes', { n: l.meta.estimated_minutes })}</span></span>
                 <Icon name={l.done ? 'check' : 'play'} size={16} />
               </a>
             ))}
           </div>
-          {!showAll && led.length > 6 && <button type="button" className="btn quiet block" onClick={() => setShowAll(true)}>{t('badges.all', { n: led.length })}</button>}
+          {!showAll && visible.length > 6 && <button type="button" className="btn quiet block" onClick={() => setShowAll(true)}>{t('badges.all', { n: visible.length })}</button>}
         </section>
       )}
     </main>

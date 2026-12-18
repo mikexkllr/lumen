@@ -8,8 +8,8 @@ test.describe('account', () => {
     await pushCompletedLesson(request, token);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Ich habe schon ein Konto' }).click();
-    await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+    await page.getByRole('link', { name: 'Anmelden', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Bei Lumen anmelden' })).toBeVisible();
     await signInWithEmail(page, request, email);
     // straight to the home screen, with the lesson from the other device done
     await expect(page.locator('.tabbar')).toBeVisible();
@@ -66,12 +66,12 @@ test.describe('account', () => {
     await page.goto('/#/settings/account');
     await page.getByRole('button', { name: 'Abmelden' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Abmelden' }).click();
-    await expect(page.getByRole('button', { name: /Los geht/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kostenlos starten', exact: true })).toBeVisible();
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lumen.settings.v1') ?? '{}'));
     expect(stored.account).toBeNull();
     expect(stored.onboarded).toBe(false);
 
-    await page.getByRole('button', { name: 'Ich habe schon ein Konto' }).click();
+    await page.getByRole('link', { name: 'Anmelden', exact: true }).click();
     await signInWithEmail(page, request, email);
     await expect(page.locator('.tabbar')).toBeVisible();
     // the path follows the account's lessons, not a random one
@@ -90,7 +90,7 @@ test.describe('account', () => {
     await page.getByRole('button', { name: 'Konto löschen' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('endgültig');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Konto löschen' }).click();
-    await expect(page.getByRole('button', { name: /Los geht/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kostenlos starten', exact: true })).toBeVisible();
 
     // the old device code is refused now, so other devices sign out too
     const exported = await request.get(`${API}/v1/export`, { headers: auth(token) });

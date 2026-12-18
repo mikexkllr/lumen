@@ -3,8 +3,8 @@ import { apiAccount, codeFor, openSignedIn, pushCompletedLesson, uniqueEmail, ex
 test.describe('desktop, English @desktop', () => {
   test('sign-up in English and navigation through the sidebar', async ({ page, request }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Understand by doing.' })).toBeVisible();
-    await page.getByRole('button', { name: 'Get started' }).click();
+    await expect(page.getByRole('heading', { name: 'Big ideas. Small steps.' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start for free' }).click();
     await page.getByRole('button', { name: /Mathematics/ }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('radio', { name: /Out of curiosity/ }).click();
@@ -29,7 +29,7 @@ test.describe('desktop, English @desktop', () => {
       await side.getByRole('link', { name: new RegExp(`^${label}`) }).click();
       await expect(page.getByRole('heading', { name: heading, level: 1 }).first()).toBeVisible();
     }
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await side.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: /^Account and data/ }).click();
     await expect(page.getByText('Signed in with email')).toBeVisible();
   });

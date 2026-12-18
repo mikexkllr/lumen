@@ -18,7 +18,7 @@ const catalog = {
 } as unknown as Catalog;
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({ authorize: vi.fn() }) }));
-vi.mock('../src/lib/content.ts', () => ({ ContentLibrary: { load: async () => ({ catalog, prefetchAll() {} }) } }));
+vi.mock('../src/lib/content.ts', () => ({ ContentLibrary: { load: async () => ({ catalog }) } }));
 const { App } = await import('../src/App.tsx');
 const { AppProvider } = await import('../src/lib/store.tsx');
 const { SocialProvider } = await import('../src/lib/socialContext.tsx');
@@ -46,7 +46,7 @@ describe('the way into the app', () => {
   it('a first start lands on the welcome screen, whatever the link', async () => {
     location.hash = '#/profile';
     mount();
-    expect(await screen.findByRole('button', { name: /Los geht/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Kostenlos starten' })).toBeTruthy();
     expect(location.hash).toBe('#/welcome');
   });
 

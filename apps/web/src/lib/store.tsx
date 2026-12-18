@@ -1,4 +1,5 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useResolvedTheme } from './theme.ts';
 import { AppContext as Ctx } from './context.ts';
 import { dayKey, deriveProgress, deriveReviewItems, type LumenEvent, type ProgressSummary, type ReviewItemState } from '@lumen/engine';
 import { ContentLibrary } from './content.ts';
@@ -62,10 +63,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   settingsRef.current = settings;
   const syncing = useRef(false);
 
-  useEffect(() => {
-    applyDocumentSettings(settings);
-    saveSettings(settings);
-  }, [settings]);
+  const theme = useResolvedTheme(settings.theme);
+  useLayoutEffect(() => {
+    applyDocumentSettings(settings, theme);
+  }, [settings, theme]);
+  useEffect(() => saveSettings(settings), [settings]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +76,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .then((l) => {
         if (cancelled) return;
         setLib(l);
-        l.prefetchAll();
       })
       .catch((e) => {
         if (cancelled) return;

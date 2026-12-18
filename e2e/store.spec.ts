@@ -105,7 +105,7 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       // 1. welcome (signed out)
       await page.addInitScript((l) => { if (!localStorage.getItem('lumen.settings.v1')) localStorage.setItem('lumen.settings.v1', JSON.stringify({ locale: l, reduceMotion: 'reduce', sound: false })); }, lang);
       await page.goto('/#/welcome');
-      await expect(page.locator('.welcome-hero .lux')).toBeVisible();
+      await page.locator('.welcome-art img').evaluate((img: HTMLImageElement) => img.decode());
       await page.evaluate(() => document.fonts.ready);
       await shot('01-welcome');
       await page.evaluate(() => localStorage.clear());

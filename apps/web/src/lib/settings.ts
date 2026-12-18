@@ -1,5 +1,6 @@
 import { detectLocale, translate, type UiLocale } from './i18n.ts';
 import { syncSystemBars } from './systemBars.ts';
+import { resolvedTheme } from './theme.ts';
 
 export type AgeBand = 'u13' | '13-15' | '16+';
 
@@ -112,7 +113,8 @@ export function migrateSettings(raw: Legacy): Settings {
   const dailyGoal = [5, 10, 15, 20].includes(s.dailyGoal) ? s.dailyGoal : 10;
   const depth = ([1, 2, 3] as const).find((d) => d === s.depth) ?? 1;
   const seenTips = Array.isArray(s.seenTips) ? s.seenTips.filter((x) => typeof x === 'string') : [];
-  return { ...s, pathId, interests, account, fontScale, dailyGoal, depth, seenTips, voice: s.voice !== false };
+  const theme = s.theme === 'dark' || s.theme === 'light' ? s.theme : 'system';
+  return { ...s, theme, pathId, interests, account, fontScale, dailyGoal, depth, seenTips, voice: s.voice !== false };
 }
 
 export function loadSettings(): Settings {
@@ -144,13 +146,13 @@ export function saveSettings(s: Settings): void {
 /** Kids mode: below 16 (GDPR Art. 8 in Germany) – no social features (friends, leagues, feed), no LLM tutor, sign-in needs parental consent. */
 export const isKid = (s: Settings) => s.age === 'u13' || s.age === '13-15';
 
-export function applyDocumentSettings(s: Settings): void {
+export function applyDocumentSettings(s: Settings, theme = resolvedTheme(s.theme)): void {
   const root = document.documentElement;
   root.lang = s.locale;
   document.title = translate(s.locale, 'seo.title');
   document.querySelector('meta[name="description"]')?.setAttribute('content', translate(s.locale, 'seo.description'));
-  if (s.theme === 'system') root.removeAttribute('data-theme');
-  else root.dataset.theme = s.theme;
+  root.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#101022' : '#fafafe');
   if (s.highContrast) root.dataset.contrast = 'high';
   else root.removeAttribute('data-contrast');
   if (s.hyperlegible) root.dataset.font = 'hyperlegible';
@@ -158,7 +160,7 @@ export function applyDocumentSettings(s: Settings): void {
   if (s.reduceMotion === 'system') root.removeAttribute('data-motion');
   else root.dataset.motion = s.reduceMotion;
   root.style.setProperty('--scale', String(s.fontScale));
-  syncSystemBars(s.theme);
+  syncSystemBars(theme);
 }
 
 export function prefersReducedMotion(s: Settings): boolean {

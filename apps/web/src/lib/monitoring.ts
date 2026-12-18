@@ -48,6 +48,9 @@ export function cleanEvent(event: ErrorEvent): ErrorEvent | null {
 }
 
 export function cleanBreadcrumb(b: Breadcrumb): Breadcrumb | null {
+  // The SDK's automatic history entries contain raw hashes, including Studio
+  // prompts and profile names. trackScreen already records the route pattern.
+  if (b.category === 'navigation' && (b.data?.from || b.data?.to)) return null;
   // Console output may contain anything the app logged; keep only its level.
   if (b.category === 'console') return { ...b, message: undefined, data: undefined };
   const out = { ...b };
@@ -100,6 +103,7 @@ export function setMonitoringContext(tags: Tags): void {
 export function screenOf(route: string[]): string {
   const [head = 'home', a, b] = route;
   if (head === 'u') return 'u/:user';
+  if (head === 'studio' && b) return 'studio/:level/:topic';
   if (head === 'practice') return a === 'unit' ? `practice/unit/${b ?? ''}` : 'practice/items';
   return [head, a, b].filter(Boolean).join('/');
 }

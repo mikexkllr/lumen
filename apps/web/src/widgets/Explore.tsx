@@ -89,8 +89,8 @@ export function RobotView({ params, state, dispatch, readOnly, locale }: WidgetV
             {frame !== null && result.frames.slice(0, frame + 1).map((f, i) => <circle key={i} cx={f.x * C + C / 2} cy={f.y * C + C / 2} r="3" fill="var(--accent)" opacity="0.5" />)}
             <g style={{ transition: 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1)', transform: `translate(${shown.x * C + C / 2}px, ${shown.y * C + C / 2}px) rotate(${ROT[shown.dir]}deg)` }}>
               <rect x="-15" y="-15" width="30" height="30" rx="9" fill="var(--accent)" />
-              <circle cx="5" cy="-6" r="3.5" fill="#fff" />
-              <circle cx="5" cy="6" r="3.5" fill="#fff" />
+              <circle cx="5" cy="-6" r="3.5" fill="var(--accent-ink)" />
+              <circle cx="5" cy="6" r="3.5" fill="var(--accent-ink)" />
               <path d="M15 -6 L23 0 L15 6 Z" fill="var(--accent)" />
             </g>
           </svg>

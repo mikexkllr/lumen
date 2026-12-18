@@ -1,16 +1,14 @@
 import { ConfirmProvider, Icon, Logo, Note, Ring } from './components/ui.tsx';
 import { dueItems, resolveLesson, STUDIO_LEVELS, type StudioLevel } from '@lumen/engine';
 import { Lux } from './components/Lux.tsx';
+import { ThemeToggle } from './components/Appearance.tsx';
 import { href, navigate, useRoute } from './lib/router.ts';
 import { useApp } from './lib/store.tsx';
-import { Discover, ReviewScreen, TopicScreen } from './screens/Browse.tsx';
-import { Home } from './screens/Home.tsx';
-import { Onboarding, Welcome } from './screens/Onboarding.tsx';
+import { Welcome } from './screens/Welcome.tsx';
+import { Onboarding } from './screens/Onboarding.tsx';
 import { Profile } from './screens/Profile.tsx';
-import { SettingsScreen } from './screens/Settings.tsx';
 import { Community, ProfileEdit, UserScreen } from './screens/Community.tsx';
 import { Streak } from './screens/Streak.tsx';
-import { Legal } from './screens/Legal.tsx';
 import { Login } from './screens/Login.tsx';
 import { useSocial } from './lib/socialContext.tsx';
 import { isKid } from './lib/settings.ts';
@@ -19,6 +17,13 @@ import { hideSplash } from './lib/splash.ts';
 import { lazy, Suspense, useEffect } from 'react';
 import { setMonitoringContext, trackScreen } from './lib/monitoring.ts';
 
+// Keep figures, math rendering and the lesson widgets out of the signed-out entry point.
+const Home = lazy(() => import('./screens/Home.tsx').then((m) => ({ default: m.Home })));
+const Discover = lazy(() => import('./screens/Browse.tsx').then((m) => ({ default: m.Discover })));
+const ReviewScreen = lazy(() => import('./screens/Browse.tsx').then((m) => ({ default: m.ReviewScreen })));
+const TopicScreen = lazy(() => import('./screens/Browse.tsx').then((m) => ({ default: m.TopicScreen })));
+const SettingsScreen = lazy(() => import('./screens/Settings.tsx').then((m) => ({ default: m.SettingsScreen })));
+const Legal = lazy(() => import('./screens/Legal.tsx').then((m) => ({ default: m.Legal })));
 const Player = lazy(() => import('./screens/Player.tsx').then((m) => ({ default: m.Player })));
 const Studio = lazy(() => import('./screens/Studio.tsx').then((m) => ({ default: m.Studio })));
 const LuxHome = lazy(() => import('./screens/Studio.tsx').then((m) => ({ default: m.LuxHome })));
@@ -31,18 +36,19 @@ const PreviewFigures = lazy(() => import('./screens/Preview.tsx').then((m) => ({
 
 const Loading = () => <main className="loading-screen"><Logo size={36} /></main>;
 
-/**
- * Five places: learn, the courses, Lux, the community (16 and older) and the profile. Reviews
- * that are due show on the first of them – they are part of learning, not a place of their own.
- */
-function useTabs(): { id: string; icon: string; label: string; badge?: number }[] {
+/** On small screens, reviews are part of Learn and games are part of Courses. */
+function useTabs(sidebar = false): { id: string; icon: string; label: string; badge?: number }[] {
   const { t, reviewItems, settings } = useApp();
   const { me } = useSocial();
   const due = dueItems(reviewItems, new Date()).length;
   const socialBadge = me.data ? me.data.unseen + me.data.requests : 0;
   return [
-    { id: '', icon: 'learn', label: t('tab.learn'), badge: due },
+    { id: '', icon: 'learn', label: t('tab.learn'), badge: sidebar ? undefined : due },
     { id: 'discover', icon: 'discover', label: t('tab.discover') },
+    ...(sidebar ? [
+      { id: 'games', icon: 'game', label: t('game.all') },
+      { id: 'review', icon: 'review', label: t('tab.review'), badge: due },
+    ] : []),
     { id: 'lux', icon: 'lux', label: 'Lux' },
     ...(isKid(settings) ? [] : [{ id: 'community', icon: 'trophy', label: t('tab.community'), badge: socialBadge }]),
     { id: 'profile', icon: 'profile', label: t('tab.profile') },
@@ -68,26 +74,30 @@ function TabBar({ active }: { active: string }) {
 }
 
 function Sidebar({ active }: { active: string }) {
-  const tabs = useTabs();
+  const tabs = useTabs(true);
   const { t, progress, settings } = useApp();
   const minutes = Math.floor(progress.minutesToday);
   return (
     <aside className="sidebar" aria-label={t('nav.sidebar')}>
-      <a className="brand" href={href('')}><Logo size={30} /> Lumen</a>
-      <nav aria-label={t('nav.main')} className="stack" style={{ gap: 2 }}>
+      <div className="sidebar-brand">
+        <a className="brand" href={href('')}><Logo size={37} /> Lumen</a>
+        <ThemeToggle />
+      </div>
+      <nav aria-label={t('nav.main')} className="stack">
         {tabs.map((tab) => (
           <a key={tab.id} className="side-link" href={href(tab.id)} aria-current={active === tab.id ? 'page' : undefined}>
-            {tab.icon === 'lux' ? <span className="tab-lux"><Lux size={24} still label="" /></span> : <Icon name={tab.icon} size={19} />}
+            {tab.icon === 'lux' ? <span className="tab-lux"><Lux size={30} still label="" /></span> : <Icon name={tab.icon} size={21} />}
             {tab.label}
             {tab.badge ? <span className="badge">{tab.badge}</span> : null}
           </a>
         ))}
       </nav>
       <div className="side-foot">
-        <div className="side-stat">
+        <a className="side-stat" href={href('settings/learning')}>
           <Ring value={minutes / settings.dailyGoal} size={38} stroke={4}>{minutes}</Ring>
           <div><strong>{t('home.goal')}</strong><span>{minutes} / {settings.dailyGoal} min</span></div>
-        </div>
+        </a>
+        <a href={href('settings')} className="side-link" aria-current={active === 'settings' ? 'page' : undefined}><Icon name="settings" size={21} />{t('settings.title')}</a>
       </div>
     </aside>
   );
@@ -98,6 +108,16 @@ export function App() {
   return <ConfirmProvider><Screens /></ConfirmProvider>;
 }
 
+function entryRedirect(head: string = '', signedIn: boolean, onboarded: boolean): string | null {
+  if (head === 'legal' || head === 'preview') return null;
+  if (!signedIn) {
+    if (['welcome', 'onboarding', 'login'].includes(head)) return null;
+    return onboarded ? 'login' : 'welcome';
+  }
+  if (!onboarded) return head === 'onboarding' || head === 'placement' ? null : 'onboarding';
+  return ['welcome', 'onboarding', 'login'].includes(head) ? '' : null;
+}
+
 function Screens() {
   const route = useRoute();
   const app = useApp();
@@ -105,18 +125,13 @@ function Screens() {
   const [head, a, b] = route;
   useReminders({ time: settings.reminder, today: app.today, streak: app.progress.streak.current, todayDone: app.progress.streak.todayDone, hasFriends: !!settings.social, locale: settings.locale, loaded });
 
-  // The way in is signing in (Apple or an emailed code) and a short onboarding; legal pages and
-  // the content preview stay reachable without an account.
+  // Decide access before mounting a screen or resolving an old lesson link. A second
+  // redirect in the same render used to replace the welcome URL with a lesson URL.
   const signedIn = !!settings.account;
+  const redirect = entryRedirect(head, signedIn, settings.onboarded);
   useEffect(() => {
-    if (!loaded) return;
-    const open = ['legal', 'preview'];
-    if (!signedIn) {
-      if (![...open, 'welcome', 'onboarding', 'login'].includes(head ?? '')) navigate(settings.onboarded ? 'login' : 'welcome', true);
-    } else if (!settings.onboarded) {
-      if (![...open, 'onboarding', 'placement'].includes(head ?? '')) navigate('onboarding', true);
-    } else if (['welcome', 'onboarding', 'login'].includes(head ?? '')) navigate('', true);
-  }, [loaded, signedIn, settings.onboarded, head]);
+    if (loaded && redirect !== null) navigate(redirect, true);
+  }, [loaded, redirect, head]);
 
   useEffect(() => {
     if ((lib && loaded) || contentError) hideSplash();
@@ -125,10 +140,10 @@ function Screens() {
   // Links from before lessons were cut short name the whole concept: go to its first open lesson.
   // Resolved once per link, so finishing that lesson does not jump on to the next one.
   useEffect(() => {
-    if (head !== 'learn' || !a || !lib || !loaded) return;
+    if (redirect !== null || head !== 'learn' || !a || !lib || !loaded) return;
     const lesson = resolveLesson(lib.catalog, a, app.progress.completedConcepts);
     if (lesson !== a) navigate(`learn/${lesson}`, true);
-  }, [head, a, lib, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [head, a, lib, loaded, redirect]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -151,14 +166,14 @@ function Screens() {
       </main>
     );
   }
-  if (!lib || !loaded) return <main className="loading-screen" id="main"><Logo size={40} /><span className="sr-only">{t('loading')}</span></main>;
+  if (!lib || !loaded || redirect !== null) return <main className="loading-screen" id="main"><Logo size={40} /><span className="sr-only">{t('loading')}</span></main>;
 
   let screen: React.ReactNode;
   let tab: string | null = null;
   let wide = false;
   switch (head) {
     case 'welcome':
-      return <Welcome />;
+      return <Welcome sample={a} />;
     case 'onboarding':
       return <Onboarding step={a} />;
     case 'login':
@@ -180,11 +195,11 @@ function Screens() {
         const ids = (unit?.concepts ?? []).flatMap((c) => lib.catalog.concepts[c]?.srsCards ?? []);
         return <Suspense fallback={<Loading />}><Player key={`u-${b}`} mode={{ kind: 'review', itemIds: ids, unitId: b }} /></Suspense>;
       }
-      const ids = (b ?? '').split(',').filter(Boolean).map(decodeURIComponent);
+      const ids = (b ?? '').split(',').filter(Boolean);
       return <Suspense fallback={<Loading />}><Player key={`r-${b}`} mode={{ kind: 'review', itemIds: ids }} /></Suspense>;
     }
     case 'studio':
-      if (b && STUDIO_LEVELS.includes(a as StudioLevel)) return <Suspense fallback={<Loading />}><Studio key={`s-${a}-${b}`} level={a as StudioLevel} topic={decodeURIComponent(b)} course={route[3] ? lib.catalog.topics.find((tp) => tp.id === route[3])?.title : undefined} /></Suspense>;
+      if (b && STUDIO_LEVELS.includes(a as StudioLevel)) return <Suspense fallback={<Loading />}><Studio key={`s-${a}-${b}`} level={a as StudioLevel} topic={b} course={route[3] ? lib.catalog.topics.find((tp) => tp.id === route[3])?.title : undefined} /></Suspense>;
       screen = <Suspense fallback={<p>{t('loading')}</p>}><LuxHome /></Suspense>;
       tab = 'lux';
       break;
@@ -233,7 +248,7 @@ function Screens() {
     case 'legal':
       // Before signing in (links from the sign-in step) without the app's navigation.
       if (!signedIn) {
-        return <div className="page standalone"><Legal page={a} back="welcome" /></div>;
+        return <div className="page standalone"><Suspense fallback={<Loading />}><Legal page={a} back="welcome" /></Suspense></div>;
       }
       screen = <Legal page={a} back="profile" />;
       tab = 'profile';
@@ -252,11 +267,11 @@ function Screens() {
     <>
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); if (m) { m.tabIndex = -1; m.focus(); } }}>{t('skip')}</a>
       <div className="shell">
-        <Sidebar active={tab ?? ''} />
+        <Sidebar active={['settings', 'games', 'review'].includes(head) ? head : tab ?? ''} />
         <div className="main">
           <div className={`page ${wide ? 'wide' : ''}`}>
             {!online && <Note tone="warn" icon="offline" role="status" style={{ marginBottom: 14 }}>{t('offline')}</Note>}
-            {screen}
+            <Suspense fallback={<Loading />}>{screen}</Suspense>
           </div>
         </div>
       </div>
