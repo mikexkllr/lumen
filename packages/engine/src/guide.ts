@@ -244,7 +244,10 @@ export function chipGives(chip: string, beat: GuideBeat | undefined): boolean {
   if (beat.turn === 'ask') {
     if (beat.keywords?.length) {
       const p = { keywords: beat.keywords, min: beat.min, sample: '' };
-      return teachHits(chip, p).filter(Boolean).length >= teachNeeded(p);
+      // a question or a request names the key terms without being an answer: only all of them together give it away
+      const asking = /\?\s*$/.test(chip) || /^(zeig|erklär|erklar|gib|mal|nenn|show|explain|give|draw|tell)/i.test(chip.trim());
+      const hits = teachHits(chip, p).filter(Boolean).length;
+      return asking ? hits >= Math.max(2, p.keywords.length) : hits >= teachNeeded(p);
     }
     return !!beat.solution && givesAway(chip, beat.solution.split(' · ')[0], beat.said);
   }
@@ -428,7 +431,7 @@ function beatSystem(req: GuideRequest): string {
       ? [
           '- "say": 1 bis 2 Sprechblasen, zusammen höchstens 40 Wörter. Die letzte endet mit der Frage oder dem Auftrag.',
           '- "board": ein Bild, das genau zeigt, wovon du sprichst – dieselben Dinge, beschriftet mit deinen Wörtern. Es verrät die Antwort nicht. Passt keines der Bilder unten wirklich, lass "board" weg: lieber kein Bild als ein falsches.',
-          '- Eine Kurve ("plot") nur für einen echten Zusammenhang zwischen Größen. Ihre Formel hat genau die Form, von der du sprichst: Hügel oder Spitze -x**2, Mulde x**2, Wachstum exp(x), Zerfall exp(-x), Welle sin(x), Sättigung 1-exp(-x). Dinge im Raum ohne Zahlen (Satelliten, Planeten, Teilchen) zeigst du mit "nodes" und layout "graph".',
+          '- Eine Kurve ("plot") nur für einen echten Zusammenhang zwischen Größen. Ihre Formel hat genau die Form, von der du sprichst: Hügel oder Spitze -x**2, Mulde x**2, Wachstum exp(x), Zerfall exp(-x), Welle sin(x), Sättigung 1-exp(-x). Dinge im Raum ohne Zahlen (Satelliten, Planeten, Teilchen) zeigst du mit "nodes", layout "graph" und "x", "y" zwischen 0 und 100 an jedem Knoten.',
           TURN_RULE[turn][0],
           '- Lass die Person erst vermuten oder ausprobieren, dann erklärst du.',
           '- "nudges": 2 Hilfen, die zweite deutlicher als die erste, beide ohne Lösung.',
@@ -438,7 +441,7 @@ function beatSystem(req: GuideRequest): string {
       : [
           '- "say": 1 or 2 speech bubbles, at most 40 words together. The last one ends with the question or the instruction.',
           '- "board": a picture that shows exactly what you are talking about – the same things, labelled with your words. It does not give the answer away. If none of the pictures below really fits, leave out "board": better no picture than a wrong one.',
-          '- A curve ("plot") only for a real relation between quantities. Its formula has exactly the shape you talk about: hill or peak -x**2, valley x**2, growth exp(x), decay exp(-x), wave sin(x), saturation 1-exp(-x). Things in space without numbers (satellites, planets, particles) are drawn with "nodes" and layout "graph".',
+          '- A curve ("plot") only for a real relation between quantities. Its formula has exactly the shape you talk about: hill or peak -x**2, valley x**2, growth exp(x), decay exp(-x), wave sin(x), saturation 1-exp(-x). Things in space without numbers (satellites, planets, particles) are drawn with "nodes", layout "graph" and "x", "y" between 0 and 100 on every node.',
           TURN_RULE[turn][1],
           '- Let the learner guess or try first, then explain.',
           '- "nudges": 2 hints, the second clearer than the first, neither with the solution.',
@@ -509,21 +512,44 @@ const asTexts = (v: unknown, count: number, max: number): string[] =>
   (Array.isArray(v) ? v.flat(2) : typeof v === 'string' ? v.split(/\n\s*\n/) : [])
     .map((x) => asText(x && typeof x === 'object' ? Object.values(x).find((y) => typeof y === 'string') : x, max)).filter((x): x is string => !!x).slice(0, count);
 
-/** A picture that parses as one of the widgets Lux may draw with, or null. */
-export function readDrawing(v: unknown, locale: string): GuideDrawing | null {
-  if (!v || typeof v !== 'object') return null;
+/** Why a picture cannot be drawn, in words a model can act on; null when it can. */
+export function drawingProblem(v: unknown, locale: string): string | null {
+  if (!v || typeof v !== 'object') return 'it is not an object';
   const { widget, params } = v as { widget?: unknown; params?: unknown };
-  if (typeof widget !== 'string' || !DRAW_WIDGETS.has(widget) || !params || typeof params !== 'object') return null;
+  if (typeof widget !== 'string' || !DRAW_WIDGETS.has(widget)) return `"widget" must be one of ${[...DRAW_WIDGETS].join(', ')}`;
+  if (!params || typeof params !== 'object') return '"params" is missing';
   const w = getWidget(widget);
   const parsed = w?.params.safeParse(params);
-  if (!w || !parsed?.success) return null;
+  if (!w || !parsed) return `"${widget}" is unknown`;
+  if (!parsed.success) return parsed.error.issues.slice(0, 2).map((i) => `params.${i.path.join('.')}: ${i.message}`).join('; ');
   try {
-    if ((w.lint?.(parsed.data, undefined, locale) ?? []).some((i) => i.level === 'error' && !i.code.endsWith('no-answer'))) return null;
-    if (!w.describe(w.init(parsed.data, { locale, seed: 1 }), parsed.data, locale)) return null;
-  } catch {
-    return null;
+    const error = (w.lint?.(parsed.data, undefined, locale) ?? []).find((i) => i.level === 'error' && !i.code.endsWith('no-answer'));
+    if (error) return error.message;
+    if (!w.describe(w.init(parsed.data, { locale, seed: 1 }), parsed.data, locale)) return 'it shows nothing';
+  } catch (e) {
+    return (e as Error).message;
   }
-  return { widget, params: params as Record<string, unknown> };
+  return null;
+}
+
+/** A slip models often make, put right instead of sent back: a network (layout graph) whose nodes have no places goes round a circle. */
+export function mendDrawing(v: unknown): unknown {
+  const d = v as { widget?: unknown; params?: Record<string, unknown> } | null;
+  const p = d?.params;
+  if (!d || d.widget !== 'figure' || !p || p.scene !== 'nodes' || p.layout !== 'graph' || !Array.isArray(p.nodes)) return v;
+  const nodes = p.nodes as Record<string, unknown>[];
+  const placed = (n: Record<string, unknown>) => !!n && typeof n.x === 'number' && typeof n.y === 'number';
+  if (nodes.every(placed)) return v;
+  const at = (i: number, axis: 'x' | 'y') => Math.round(50 + 38 * (axis === 'x' ? Math.cos : Math.sin)((2 * Math.PI * i) / nodes.length - Math.PI / 2));
+  return { ...d, params: { ...p, nodes: nodes.map((n, i) => (placed(n) || !n || typeof n !== 'object' ? n : { ...n, x: at(i, 'x'), y: at(i, 'y') })) } };
+}
+
+/** A picture that parses as one of the widgets Lux may draw with, or null. */
+export function readDrawing(v: unknown, locale: string): GuideDrawing | null {
+  const mended = mendDrawing(v);
+  if (drawingProblem(mended, locale)) return null;
+  const { widget, params } = mended as { widget: string; params: Record<string, unknown> };
+  return { widget, params };
 }
 
 export function readReply(text: string, req: GuideRequest): GuideReply | null {
@@ -602,7 +628,7 @@ export function readBeat(text: string, req: GuideRequest, o: { lenient?: boolean
   const raw: Record<string, unknown> = { kind: 'talk', goal, say: say.join('\n\n'), nudges: asTexts(j.nudges, 2, 300), done: asText(j.done, 300) ?? undefined };
   const board = readDrawing(j.board, req.locale);
   if (board) raw.board = { ...board, interactive: board.widget === 'slider' };
-  else if (j.board) problems.push('"board" does not match any of the listed shapes');
+  else if (j.board) problems.push(`"board" cannot be drawn (${clip(drawingProblem(mendDrawing(j.board), req.locale) ?? '', 200)}): copy one of the listed shapes exactly`);
   const want = studioTurn(index, req.easier);
   if (!o.lenient && want === 'task' && !j.task) problems.push('this step needs a "task" from the list (order, match, swipe, numeric …), not choices');
   else if (!o.lenient && want === 'ask' && !j.ask) problems.push('this step needs "ask": the learner explains in their own words');
@@ -673,7 +699,7 @@ function salvage(text: string, req: GuideRequest, keepBoard = true): TalkStep | 
   return 'beat' in r ? r.beat : null;
 }
 
-const JUDGE_MS = 6000;
+const JUDGE_MS = 4000;
 
 /**
  * A second look at the picture of a beat, by the model, before anyone sees it: a model that

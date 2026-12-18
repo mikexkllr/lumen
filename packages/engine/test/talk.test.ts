@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askMissing, askUnderstood, BEAT_EXAMPLES, boardMisfit, calcValue, chipGives, givesAway, studioTurn, compileContent, DRAWINGS, evalConcept, evalTalk, extractJson, getWidget, guideBeat, guideLeak, guideMessages, parseGuideRequest, planLessons, readBeat, readDrawing, readPlan, readReply, runGuide, splitBundles, starsFor, bestStars, talkBubbles, talkProblem, talkTurn, TASKS, TalkStepSchema, watchIndex, checkProblem, resolveProblem, type Concept, type GuideRequest, type TalkStep } from '../src/index.ts';
+import { askMissing, askUnderstood, BEAT_EXAMPLES, boardMisfit, calcValue, chipGives, givesAway, mendDrawing, studioTurn, compileContent, DRAWINGS, evalConcept, evalTalk, extractJson, getWidget, guideBeat, guideLeak, guideMessages, parseGuideRequest, planLessons, readBeat, readDrawing, readPlan, readReply, runGuide, splitBundles, starsFor, bestStars, talkBubbles, talkProblem, talkTurn, TASKS, TalkStepSchema, watchIndex, checkProblem, resolveProblem, type Concept, type GuideRequest, type TalkStep } from '../src/index.ts';
 
 const beat = (over: Record<string, unknown>): TalkStep => ({ ...TalkStepSchema.parse({ kind: 'talk', goal: 'Ein Bruch zählt Teile.', say: 'Schau auf die Pizza.\n\nWie viel ist ein Stück?', ...over }), id: 'c/s1' }) as TalkStep;
 const choices = [{ label: 'ein Viertel', correct: true, reply: 'Genau.' }, { label: 'die Hälfte', reply: 'Die Hälfte wären zwei Stücke.' }];
@@ -202,9 +202,22 @@ describe('studio beats', () => {
     expect(open.keywords).toEqual([['stück', 'teil'], ['gleich']]);
     expect(chipGives('Es sind gleich große Teile', open)).toBe(true);
     expect(chipGives('Was heißt das genau?', open)).toBe(false);
+    // a question names a key term without answering; only all of them together give it away
+    expect(chipGives('Was heißt gleich groß?', open)).toBe(false);
+    expect(chipGives('Zeig mir ein Teil davon', open)).toBe(false);
+    expect(chipGives('Sind es gleich große Teile?', open)).toBe(true);
     expect(parseGuideRequest({ job: 'reply', locale: 'de', message: 'x', beat: open, history: [] })).toMatchObject({ beat: { keywords: [['stück', 'teil'], ['gleich']] } });
     const ans = await runGuide(req({ job: 'reply', beat: dice, message: 'Hilf mir' }), async () => '{"say":["Wie viele Zahlen kann der zweite Würfel zeigen?"],"chips":["Nur die 3 passt, also 1 von 6.","Muss der erste Würfel etwas Bestimmtes zeigen?"]}');
     expect('reply' in ans && ans.reply?.chips).toEqual(['Muss der erste Würfel etwas Bestimmtes zeigen?']);
+  });
+
+  it('puts a network without places on a circle instead of sending it back', () => {
+    const net = { widget: 'figure', params: { scene: 'nodes', layout: 'graph', nodes: [{ id: 's', label: 'Satellit' }, { id: 'r', label: 'Empfänger', x: 50, y: 90 }], edges: [{ from: 's', to: 'r' }] } };
+    const d = readDrawing(net, 'de');
+    expect(d?.params).toMatchObject({ nodes: [{ id: 's', x: 50, y: 12 }, { id: 'r', x: 50, y: 90 }] });
+    expect(mendDrawing(DRAWINGS[0].draw)).toBe(DRAWINGS[0].draw);
+    const r = readBeat(JSON.stringify({ say: ['Wo bist du?'], board: net, choices, nudges: ['a', 'b'] }), at(0));
+    expect('beat' in r && r.beat.board?.params).toMatchObject({ layout: 'graph' });
   });
 
   it('looks at every picture again and drops one that does not fit', async () => {
