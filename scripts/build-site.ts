@@ -10,6 +10,8 @@ import { resolve } from 'node:path';
 
 const ORIGIN = process.env.LUMEN_SITE_ORIGIN ?? 'https://lumen.mikekeller.cloud';
 const REPO = 'https://github.com/mikexkllr/lumen';
+/** The iOS app; the badge is Apple's own artwork (Apple Marketing Tools), as Apple asks. */
+const APP_STORE = 'https://apps.apple.com/app/id6838845184';
 const root = resolve(import.meta.dirname, '../site');
 const contentDir = resolve(import.meta.dirname, '../apps/web/public/content');
 if (!existsSync(resolve(contentDir, 'manifest.json'))) throw new Error('content bundles missing – run `npm run build:content` first');
@@ -52,7 +54,7 @@ const t = {
     title: 'Lumen – free microlearning for curious minds of every age',
     desc: 'Lumen is free microlearning for every age – a free alternative to Brilliant.org: learn math, science, tech, data and AI in a few minutes a day, by doing – with interactive problems, instant feedback and an AI tutor. Free, ad-free, open source.',
     nav: ['For you', 'Subjects', 'How it works', 'Lux', 'Open source'],
-    start: 'Start learning', github: 'View on GitHub',
+    start: 'Start learning', github: 'View on GitHub', store: 'Download on the App Store', storeHref: APP_STORE, badge: '/app-store-badge.svg',
     eyebrow: 'Free microlearning · for every age',
     h1: 'A few minutes a day.<br>Understand <em>how things work</em>.',
     lead: 'Lumen is microlearning for curious people of every age – whether you are 14 or 74. Bite-sized, hands-on lessons on the ideas behind everyday life: math, physics, chemistry, biology, electronics, computing, data and AI. Instant feedback, and Lux, a tutor that helps you think instead of handing you the answer.',
@@ -102,7 +104,7 @@ const t = {
     title: 'Lumen – kostenloses Microlearning für Neugierige jeden Alters',
     desc: 'Lumen ist kostenloses Microlearning für jedes Alter – eine freie Alternative zu Brilliant.org: Mathe, Naturwissenschaften, Technik, Daten und KI in wenigen Minuten am Tag verstehen, durch Ausprobieren – mit interaktiven Aufgaben, sofortigem Feedback und KI-Tutor. Kostenlos, werbefrei, Open Source.',
     nav: ['Für dich', 'Fächer', 'So funktioniert’s', 'Lux', 'Open Source'],
-    start: 'Jetzt lernen', github: 'Auf GitHub ansehen',
+    start: 'Jetzt lernen', github: 'Auf GitHub ansehen', store: 'Laden im App Store', storeHref: APP_STORE.replace('/app/', '/de/app/'), badge: '/app-store-badge-de.svg',
     eyebrow: 'Kostenloses Microlearning · für jedes Alter',
     h1: 'Ein paar Minuten am Tag.<br>Verstehen, <em>wie die Welt funktioniert</em>.',
     lead: 'Lumen ist Microlearning für Neugierige jeden Alters – ob du 14 bist oder 74. Kurze Lektionen zum Mitmachen über die Ideen hinter unserem Alltag: Mathe, Physik, Chemie, Biologie, Elektrotechnik, Informatik, Daten und KI. Mit sofortigem Feedback und Lux, einem Tutor, der dich zum Denken bringt, statt dir die Lösung zu verraten.',
@@ -152,6 +154,7 @@ const t = {
 t.de.pillars.forEach((p, i) => (p[2] = t.en.pillars[i][2]));
 t.de.aud.forEach((p, i) => (p[2] = t.en.aud[i][2]));
 
+const storeBadge = (s: { store: string; storeHref: string; badge: string }) => `<a class="store-badge" href="${s.storeHref}"><img src="${s.badge}" alt="${esc(s.store)}" width="162" height="54"></a>`;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Lux, the little robot that brings the light: the same drawing as in the app (apps/web/src/components/Lux.tsx),
@@ -187,7 +190,7 @@ function page(l: Locale): string {
   const ids = ['for-you', 'subjects', 'how', 'lux', 'open'];
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Lumen', url: `${ORIGIN}${s.self}`, description: s.desc,
-    applicationCategory: 'EducationalApplication', operatingSystem: 'Any (web, PWA)', inLanguage: ['en', 'de'], isAccessibleForFree: true,
+    applicationCategory: 'EducationalApplication', operatingSystem: 'Any (web, PWA), iOS', downloadUrl: s.storeHref, inLanguage: ['en', 'de'], isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, license: 'https://www.gnu.org/licenses/agpl-3.0.html', codeRepository: REPO,
   };
   return `<!doctype html>
@@ -238,6 +241,7 @@ function page(l: Locale): string {
       <div class="cta-row">
         <a class="btn primary lg" href="/app/">${esc(s.start)} ${arrow}</a>
         <a class="btn lg" href="${REPO}">${gh} ${esc(s.github)}</a>
+        ${storeBadge(s)}
       </div>
       <p class="fine">${s.fine.map((f) => `<span>${check}${esc(f)}</span>`).join('')}</p>
     </div>
@@ -313,7 +317,7 @@ function page(l: Locale): string {
       ${lux('lux-big', 'cheer')}
       <h2>${esc(s.finalH)}</h2>
       <p>${esc(s.finalP)}</p>
-      <div class="cta-row"><a class="btn primary lg" href="/app/">${esc(s.start)} ${arrow}</a><a class="btn lg" href="${REPO}">${gh} GitHub</a></div>
+      <div class="cta-row"><a class="btn primary lg" href="/app/">${esc(s.start)} ${arrow}</a><a class="btn lg" href="${REPO}">${gh} GitHub</a>${storeBadge(s)}</div>
     </div>
   </div>
 </section>

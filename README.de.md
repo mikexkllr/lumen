@@ -2,7 +2,9 @@
 
 🌐 [English](README.md) · **Deutsch**
 
-**▶ Jetzt ausprobieren: [lumen.mikekeller.cloud](https://lumen.mikekeller.cloud/de/)** – mit E-Mail anmelden, ohne Passwort, ohne Download ([direkt zur App](https://lumen.mikekeller.cloud/app/)).
+**▶ Jetzt ausprobieren: [lumen.mikekeller.cloud](https://lumen.mikekeller.cloud/de/)** – mit E-Mail anmelden, ohne Passwort, ohne Download ([direkt zur App](https://lumen.mikekeller.cloud/app/)). Oder als App für iPhone und iPad:
+
+<a href="https://apps.apple.com/de/app/id6838845184"><img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/de-de?size=250x83" alt="Laden im App Store" height="48"></a>
 
 **Microlearning für Neugierige jeden Alters – von Jugendlichen bis zu Rentner:innen. Ein paar Minuten am Tag, zum Mitmachen: Mathe, Physik, Chemie, Biologie, Elektrotechnik, Informatik, Daten und KI. Kostenlos, werbefrei, offen, datensparsam.**
 
@@ -28,7 +30,7 @@ Lumen ist eine freie Lern-App mit kurzen, interaktiven Aufgaben und sofortigem F
 | Lux-Studio | ein beliebiges Thema und eins von vier Niveaus nennen; Lux plant fünf bis sieben Ziele und baut die Lektion Schritt für Schritt, während sie läuft – einfacher, wenn man hängt, tiefer, wenn man mehr will. Das Modell wählt nur aus einem festen Menü von Zeichnungen und Aufgaben; die Engine prüft jeden Parameter, rechnet jedes Ergebnis selbst aus und löst jede Aufgabe, bevor sie erscheint ([Protokoll](docs/content-format.md#lux-studio-lektionen-zu-jedem-thema)) |
 | Inhalte (CC BY-SA 4.0) | 9 Fächer mit je einem Lernpfad von null bis zur Forschung in sechs Stufen (Einstieg, Grundlagen, Aufbau, Fortgeschritten, Experte, Forschung): 161 Kurse, 973 Concepts in 3133 kurzen Lektionen (1461 Kern-Lektionen auf den Lernpfaden, dazu 1672 Bonus-Lektionen »Tiefer« und »Experte«), 74 Spiele, 64 Lektionen mit Lux, 12.852 Steps, 9843 Aufgaben (mit Varianten-Generatoren), 29 Labor-Szenen zum Ausprobieren, Deutsch und Englisch – **Mathematik** (36 Kurse: Rechnen von Anfang an, Stellenwerte und große Zahlen, Kopfrechnen, Brüche und Einheiten bis Analysis, Reihen, Differentialgleichungen, Gruppen, Eigenwerte, komplexe Zahlen und Topologie), **Physik** (18: Universum bis Impuls, Schwingungen, Optik, Sterne und Kosmos, Relativität, Quantenwelt, Festkörper, Symmetrie und Raumzeit), **Chemie** (15: Gemische bis Küchenchemie, Reaktionstempo, Redox, Batterien, Moleküle des Lebens und Quantenchemie), **Biologie** (15: Was ist Leben und der menschliche Körper bis Vererbung, Evolution, Immunsystem, DNA, Biotechnologie, Systembiologie und theoretische Biologie), **Elektrotechnik** (14: Strom im Alltag bis Kondensatoren, Wechselstrom, Dioden, Transistoren, Operationsverstärker, Signale und Filter, Energie- und Regelungstechnik, Informationstheorie), **Informatik** (18: Code und Bits bis Prozessor, Betriebssysteme, verteilte Systeme, Compiler, Komplexität und Berechenbarkeit), **Data Science** (18: Daten und Diagramme bis Experimente und Kausalität, Verteilungen, Bayes, Hypothesentests, Informationstheorie, Clustering und Kausalität für Fortgeschrittene), **KI** (13: Maschinelles Lernen, Suchen und Planen, Embeddings, generative KI bis Transformer, Agenten und aktuelle Forschung), **Logik & Denken** (14: Rätsel und Denkfehler bis Beweise, Induktion, Modallogik, Gödel und Grundlagen der Mathematik) |
 
-iOS-App mit Capacitor (`apps/mobile`): als *Lumen – Microlearning* im App Store eingereicht; Android ist vorbereitet, aber noch nicht veröffentlicht (siehe [docs/store-release.md](docs/store-release.md)). Noch nicht umgesetzt: Push (M2), Python-Editor (M4).
+iOS-App mit Capacitor (`apps/mobile`): als *Lumen – Microlearning* [im App Store erhältlich](https://apps.apple.com/de/app/id6838845184); Android ist vorbereitet, aber noch nicht veröffentlicht (siehe [docs/store-release.md](docs/store-release.md)). Noch nicht umgesetzt: Push (M2), Python-Editor (M4).
 
 ## Schnellstart
 
