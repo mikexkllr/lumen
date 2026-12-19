@@ -152,7 +152,7 @@ export function applyDocumentSettings(s: Settings, theme = resolvedTheme(s.theme
   document.title = translate(s.locale, 'seo.title');
   document.querySelector('meta[name="description"]')?.setAttribute('content', translate(s.locale, 'seo.description'));
   root.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#101022' : '#fafafe');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#06070d' : '#fafafe');
   if (s.highContrast) root.dataset.contrast = 'high';
   else root.removeAttribute('data-contrast');
   if (s.hyperlegible) root.dataset.font = 'hyperlegible';

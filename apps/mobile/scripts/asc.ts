@@ -147,11 +147,11 @@ async function listing(bundleId: string, file: string) {
 
 // Replaces the screenshots of the editable version: <dir>/<locale>/<displayType>/*.png
 // (e.g. en-US/APP_IPHONE_67/01-welcome.png), uploaded in file-name order.
-async function screenshots(bundleId: string, dir: string) {
+async function screenshots(bundleId: string, dir: string, versionId?: string) {
   const uploaded: { id: string; name: string }[] = [];
   const app = await findApp(bundleId);
   const versions = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`);
-  const v = versions.data.find((x: any) => EDITABLE.includes(x.attributes.appStoreState));
+  const v = versions.data.find((x: any) => (!versionId || versionId === x.id) && EDITABLE.includes(x.attributes.appStoreState));
   if (!v) throw new Error('no editable version');
   const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
   for (const locale of readdirSync(dir)) {
@@ -290,13 +290,35 @@ async function submit(bundleId: string, version: string, build: string, whatsNew
   await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
   console.log(`version ${version}: build ${build} attached`);
 
-  const live = versions.data.some((x: any) => x.attributes.appStoreState === 'READY_FOR_SALE');
-  if (live && whatsNew) {
-    const locs = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
-    for (const l of locs.data) {
-      await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew } } });
+  const store = JSON.parse(readFileSync(new URL('../store/listing.json', import.meta.url), 'utf8'));
+  const notes = store.releaseNotes?.[version];
+  const live = versions.data.some((x: any) => ['READY_FOR_SALE', 'READY_FOR_DISTRIBUTION'].includes(x.attributes.appStoreState));
+  const dir = process.env.ASC_SCREENSHOTS_DIR;
+  if (notes || (live && whatsNew) || dir) {
+    const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
+    if (dir) {
+      // Verify all four sets before replacing any screenshots in the draft.
+      for (const locale of Object.keys(store.locales)) {
+        if (!locs.some((l: any) => l.attributes.locale === locale)) throw new Error(`Missing localization: ${locale}`);
+        for (const type of ['APP_IPHONE_67', 'APP_IPAD_PRO_3GEN_129']) {
+          const files = readdirSync(join(dir, locale, type)).filter((f) => f.endsWith('.png'));
+          if (files.length < 1 || files.length > 10 || !files.some((f) => f.endsWith('-paths.png'))) {
+            throw new Error(`Incomplete screenshot set: ${locale} ${type}`);
+          }
+        }
+      }
     }
-    console.log(`"What's New" set for ${locs.data.length} localization(s)`);
+    for (const l of locs) {
+      const locale = l.attributes.locale;
+      const copy = store.locales[locale];
+      const attributes = notes?.[locale] && copy
+        ? { description: copy.description, promotionalText: copy.promotionalText, whatsNew: notes[locale] }
+        : live && whatsNew ? { whatsNew } : null;
+      if (!attributes) continue;
+      await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes } });
+      console.log(`Updated ${locale}: ${Object.keys(attributes).join(', ')}`);
+    }
+    if (dir) await screenshots(bundleId, dir, v.id);
   }
 
   const open = await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`);

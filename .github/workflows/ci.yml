@@ -53,6 +53,17 @@ jobs:
         run: npm run build:e2e
       - name: End-to-end UI tests
         run: npm run e2e -- --project phone-de --project desktop-en
+      - name: Capture localized App Store screenshots
+        if: github.ref_type == 'tag'
+        env:
+          E2E_TUTOR: fake
+        run: npm run e2e -- --project store-iphone --project store-ipad --workers 1 --output test-results/store
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: ios-store-screenshots
+          path: store-screenshots
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -243,11 +254,17 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "uploaded ${{ steps.version.outputs.version }} (${{ steps.version.outputs.build }})"
+      - uses: actions/download-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: ios-store-screenshots
+          path: store-screenshots
       - name: Submit for App Store review
         if: github.ref_type == 'tag'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_SCREENSHOTS_DIR: store-screenshots
           ASC_KEY_P8: ${{ runner.temp }}/AuthKey.p8
         run: |
           # "What's New": the annotated tag's message, else a generic line

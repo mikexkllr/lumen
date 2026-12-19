@@ -87,3 +87,20 @@ test.describe('placement, courses, review and streak', () => {
     await expect(page.getByRole('button', { name: 'Dein Lernpfad' })).toBeDisabled();
   });
 });
+
+test('path slider and overview preserve the chosen path across launches', async ({ page, request }) => {
+  const { token } = await apiAccount(request, uniqueEmail('paths'));
+  await openSignedIn(page, token);
+  const rail = page.getByRole('group', { name: 'Lernpfad wählen' });
+  await rail.getByRole('button', { name: 'Mathe', exact: true }).click();
+  await rail.getByRole('button', { name: 'Nächster Lernpfad' }).click();
+  await expect(rail.getByRole('button', { name: 'Mathe', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await rail.getByRole('button', { name: 'Vorheriger Lernpfad' }).click();
+  await expect(rail.getByRole('button', { name: 'Mathe', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Alle Pfade' }).click();
+  await expect(page.getByRole('heading', { name: 'Deine Lernpfade' })).toBeVisible();
+  await page.getByRole('button', { name: /Physik/ }).click();
+  await expect(rail.getByRole('button', { name: 'Physik' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(rail.getByRole('button', { name: 'Physik' })).toHaveAttribute('aria-pressed', 'true');
+});

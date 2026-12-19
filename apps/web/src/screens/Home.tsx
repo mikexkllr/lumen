@@ -2,12 +2,12 @@ import { bestStars, buildReviewSession, dueItems, isLastCorePart, lessonExtras, 
 import { SubjectArt, SUBJECTS } from '../components/SubjectArt.tsx';
 import { ThemeToggle } from '../components/Appearance.tsx';
 import { Cover, topicVars } from '../components/art.tsx';
-import { Icon, Note, Ring, Sheet } from '../components/ui.tsx';
+import { Icon, Note, Ring, Sheet, PageHeader } from '../components/ui.tsx';
 import { href, navigate } from '../lib/router.ts';
 import type { Settings } from '../lib/settings.ts';
 import { useApp } from '../lib/store.tsx';
 import { useGamification } from '../lib/gamify.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Stars } from '../components/Stars.tsx';
 import { Lux, type LuxMood } from '../components/Lux.tsx';
 import { gameFace } from '../lib/gameFace.ts';
@@ -18,6 +18,7 @@ import { depthOfLesson, lessonBlurb, lessonTag, type DepthGoal } from '../lib/le
 import { AnimatePresence, motion } from 'motion/react';
 import { prefersReducedMotion } from '../lib/settings.ts';
 import { play } from '../lib/sound.ts';
+import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
 import './home.css';
 
 export type NodeState = 'done' | 'next' | 'later' | 'locked';
@@ -376,12 +377,10 @@ export function UnitList({ topic, units }: { topic: Topic; units: PathUnit[] }) 
 export function Home() {
   const app = useApp();
   const { t, lib, progress, settings, events } = app;
-  const [picker, setPicker] = useState(false);
   if (!lib) return null;
   const catalog = lib.catalog;
   const pathId = settings.pathId ?? defaultPathId(catalog, events);
   const path = catalog.paths.find((p) => p.id === pathId) ?? catalog.paths[0];
-  const subject = SUBJECTS.find((area) => area === path?.area);
   const reviewedUnits = new Set(events.flatMap((e) => (e.type === 'review_session_completed' && e.unitId ? [e.unitId] : [])));
   const { units, next } = buildPath(catalog, pathId, progress, settings.startAt, reviewedUnits, settings.depth);
   const nextMeta = next ? catalog.concepts[next] : null;
@@ -397,12 +396,7 @@ export function Home() {
       <header className="home-bar">
         <LuxHello greeting={greeting(settings.locale)} />
         <div className="row home-tools">
-          <button type="button" className="path-switch" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={`${t('home.pickPath')}: ${path?.title ?? ''}`} data-area={path?.area}>
-            <SubjectArt area={path?.area} />
-            <span className="ps-name">{path?.title}</span>
-            <span className="ps-name compact">{subject ? t(`area.${subject}`) : path?.title}</span>
-            <Icon name="down" size={16} />
-          </button>
+          <a className="path-switch" href={href('paths')}><LayoutGrid size={18} aria-hidden="true" />{t('paths.all')}</a>
           <ThemeToggle />
           <a className="mobile-goal" href={href('settings/learning')} aria-label={`${t('home.goal')}: ${Math.floor(progress.minutesToday)} / ${settings.dailyGoal} min`}>
             <Ring value={progress.minutesToday / settings.dailyGoal} size={34} stroke={4}><Icon name="target" size={16} /></Ring>
@@ -411,6 +405,7 @@ export function Home() {
         </div>
       </header>
 
+      <PathSlider active={path?.id} />
       <div className="home-layout">
         {nextMeta && currentTopic ? (
           <section className="next-lesson" data-area={currentTopic.area} aria-labelledby="cc-title">
@@ -451,7 +446,6 @@ export function Home() {
 
         {currentTopic && <NextSteps topic={currentTopic} units={units.filter((u) => u.topicId === currentTopic.id)} />}
       </div>
-      {picker && <PathPicker onClose={() => setPicker(false)} />}
     </main>
   );
 }
@@ -555,30 +549,79 @@ export function CourseCard({ topic, done }: { topic: Topic; done: number }) {
   );
 }
 
-export function PathPicker({ onClose }: { onClose(): void }) {
-  const { t, lib, settings, updateSettings, progress, events } = useApp();
-  if (!lib) return null;
-  const active = settings.pathId ?? defaultPathId(lib.catalog, events);
+function PathSlider({ active }: { active?: string }) {
+  const { lib, t, settings, updateSettings } = useApp();
+  const rail = useRef<HTMLDivElement>(null);
+  const paths = lib?.catalog.paths ?? [];
+  const index = paths.findIndex((p) => p.id === active);
+  const previous = useRef(active);
+  useEffect(() => {
+    const row = rail.current;
+    const item = row?.children[index] as HTMLElement | undefined;
+    if (!row || !item) return;
+    const animate = previous.current !== active && !prefersReducedMotion(settings);
+    previous.current = active;
+    row.scrollTo?.({ left: item.offsetLeft + (item.offsetWidth - row.clientWidth) / 2, behavior: animate ? 'smooth' : 'instant' });
+  }, [index, active, settings.locale]);
+  if (paths.length < 2) return null;
+  const choose = (i: number) => {
+    if (paths[i] && i !== index) updateSettings({ pathId: paths[i].id, startAt: null });
+  };
   return (
-    <Sheet label={t('home.pickPath')} onClose={onClose}>
-      <div className="stack" style={{ gap: 10 }}>
-        {lib.catalog.paths.map((p) => {
-          const concepts = p.topics.flatMap((tid) => lib.catalog.topics.find((tp) => tp.id === tid)?.units.flatMap((u) => u.concepts) ?? []);
-          const done = concepts.filter((c) => progress.completedConcepts.has(c)).length;
+    <div className="path-slider" role="group" aria-label={t('home.pickPath')}>
+      <button className="icon-btn" disabled={index <= 0} aria-label={t('paths.previous')} onClick={() => choose(index - 1)}><ChevronLeft size={20} /></button>
+      <div className="path-track" ref={rail}>
+        {paths.map((p, i) => {
+          const subject = SUBJECTS.find((area) => area === p.area);
           return (
-            <button key={p.id} className="path-option" aria-current={active === p.id} onClick={() => { updateSettings({ pathId: p.id, startAt: null }); onClose(); }}>
-              <span className="thumb" data-area={p.area}><SubjectArt area={p.area} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <strong>{p.title}</strong>
-                <span>{t('discover.pathMeta', { n: p.topics.length, done, total: concepts.length })}</span>
-              </span>
-              {active === p.id && <Icon name="check" size={18} />}
+            <button key={p.id} data-area={p.area} aria-pressed={i === index} onClick={() => choose(i)}
+              onKeyDown={(e) => {
+                const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? paths.length - 1 : null;
+                if (next === null || !paths[next]) return;
+                e.preventDefault();
+                choose(next);
+                (rail.current?.children[next] as HTMLElement)?.focus({ preventScroll: true });
+              }}>
+              <SubjectArt area={p.area} />{subject ? t(`area.${subject}`) : p.title}
             </button>
           );
         })}
       </div>
-      <a className="btn quiet block" style={{ marginTop: 12 }} href={href('discover')}>{t('home.allCourses')} <Icon name="chevron" size={16} /></a>
-    </Sheet>
+      <button className="icon-btn" disabled={index >= paths.length - 1} aria-label={t('paths.next')} onClick={() => choose(index + 1)}><ChevronRight size={20} /></button>
+    </div>
+  );
+}
+
+export function Paths() {
+  const { t, lib, settings, updateSettings, progress, events } = useApp();
+  if (!lib) return null;
+  const active = settings.pathId ?? defaultPathId(lib.catalog, events);
+  const topics = new Map(lib.catalog.topics.map((topic) => [topic.id, topic]));
+  return (
+    <main id="main" className="paths-page fade-in">
+      <PageHeader title={t('paths.title')} sub={t('paths.hint')} back={() => navigate('', true)} />
+      <div className="paths-grid">
+        {lib.catalog.paths.map((p) => {
+          const ids = p.topics.flatMap((id) => topics.get(id)?.units.flatMap((unit) => unit.concepts) ?? []);
+          const done = ids.filter((id) => progress.completedConcepts.has(id)).length;
+          return (
+            <button key={p.id} className="path-option" data-area={p.area} aria-current={active === p.id} onClick={() => {
+              if (p.id !== active) updateSettings({ pathId: p.id, startAt: null });
+              navigate('', true);
+            }}>
+              <span className="path-picture"><SubjectArt area={p.area} /></span>
+              <span className="path-details">
+                <strong>{p.title}</strong>
+                <span>{t('discover.pathMeta', { n: p.topics.length, done, total: ids.length })}</span>
+                <span className="path-meter"><span style={{ width: 100 * done / Math.max(ids.length, 1) + '%' }} /></span>
+              </span>
+              {active === p.id ? <span className="path-current"><Icon name="check" size={16} /><span className="sr-only">{t('paths.active')}</span></span> : <Icon name="chevron" size={18} />}
+            </button>
+          );
+        })}
+      </div>
+      <a className="btn quiet block" style={{ marginTop: 16 }} href={href('discover')}>{t('home.allCourses')} <Icon name="chevron" size={16} /></a>
+    </main>
   );
 }
 

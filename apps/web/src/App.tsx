@@ -18,6 +18,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { setMonitoringContext, trackScreen } from './lib/monitoring.ts';
 
 // Keep figures, math rendering and the lesson widgets out of the signed-out entry point.
+const Paths = lazy(() => import('./screens/Home.tsx').then((m) => ({ default: m.Paths })));
 const Home = lazy(() => import('./screens/Home.tsx').then((m) => ({ default: m.Home })));
 const Discover = lazy(() => import('./screens/Browse.tsx').then((m) => ({ default: m.Discover })));
 const ReviewScreen = lazy(() => import('./screens/Browse.tsx').then((m) => ({ default: m.ReviewScreen })));
@@ -210,6 +211,11 @@ function Screens() {
     case 'games':
       screen = <Suspense fallback={<p>{t('loading')}</p>}><Games /></Suspense>;
       tab = 'discover';
+      wide = true;
+      break;
+    case 'paths':
+      screen = <Paths />;
+      tab = '';
       wide = true;
       break;
     case 'topic':

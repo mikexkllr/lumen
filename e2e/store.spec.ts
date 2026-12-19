@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { API, apiAccount, auth, createProfile, expect, openSignedIn, solve, test, skipIntro } from './helpers.ts';
 
-const OUT = resolve(import.meta.dirname, '../store-screenshots');
+const OUT = process.env.STORE_SCREENSHOTS_DIR || resolve(import.meta.dirname, '../store-screenshots');
 type Bar = 'phone' | 'pad' | 'android';
 const DEVICES: Record<string, { dir: string; type: string; insets: { top: number; bottom: number }; bar: Bar; compact: boolean }> = {
   'store-iphone': { dir: OUT, type: 'APP_IPHONE_67', insets: { top: 62, bottom: 34 }, bar: 'phone', compact: true },
@@ -187,6 +187,12 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await page.goto('/#/streak');
       await expect(page.locator('.streak-hero')).toBeVisible();
       await shot(phone ? '07-streak' : '06-streak');
+
+      await page.goto('/#/');
+      await page.getByRole('button', { name: de ? 'Dunkelmodus einschalten' : 'Switch to dark mode' }).click();
+      await page.getByRole('link', { name: de ? 'Alle Pfade' : 'All paths' }).click();
+      await expect(page.locator('.paths-grid')).toBeVisible();
+      await shot(phone ? '08-paths' : '07-paths');
     });
   });
 }

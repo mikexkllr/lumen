@@ -137,7 +137,7 @@ async function splash(w: number, h: number, bg: string, out: string) {
   await page.close();
   console.log(out.replace(`${root}/`, ''));
 }
-for (const [night, bg] of [['', '#fafafe'], ['-night', '#101022']] as const) {
+for (const [night, bg] of [['', '#fafafe'], ['-night', '#06070d']] as const) {
   await splash(480, 320, bg, join(res, `drawable${night}/splash.png`));
   for (const [d, w, h] of splashSizes) {
     // qualifier order: orientation before night mode
@@ -169,7 +169,7 @@ for (const [locale, subtitle] of Object.entries(subtitles)) {
   console.log(out.replace(`${root}/`, ''));
 }
 // splash: the whole robot, small and centred, on the app's background colours
-for (const [suffix, bg] of [['', '#fafafe'], ['-dark', '#101022']] as const) {
+for (const [suffix, bg] of [['', '#fafafe'], ['-dark', '#06070d']] as const) {
   for (const scale of [1, 2, 3]) await render(robotOnly, 2732, join(ios, `Splash.imageset/Default@${scale}x~universal~anyany${suffix}.png`), { background: bg, inner: 360, opaque: true });
 }
 await browser.close();

@@ -7,7 +7,7 @@ test('appearance follows the device, then respects an explicit choice on reload'
   await page.goto('/#/welcome');
   await expect(page.getByRole('button', { name: 'Hellmodus einschalten' })).toBeVisible();
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(bar).toHaveAttribute('content', '#101022');
+  await expect(bar).toHaveAttribute('content', '#06070d');
 
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveAttribute('data-theme', 'light');
@@ -17,7 +17,7 @@ test('appearance follows the device, then respects an explicit choice on reload'
   await page.reload();
   await expect(page.getByRole('button', { name: 'Hellmodus einschalten' })).toBeVisible();
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(bar).toHaveAttribute('content', '#101022');
+  await expect(bar).toHaveAttribute('content', '#06070d');
 });
 
 test('public samples load on demand and leave progress and AI consent untouched', async ({ page, request }) => {
