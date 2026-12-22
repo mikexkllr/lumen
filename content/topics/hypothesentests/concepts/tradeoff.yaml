@@ -1,0 +1,130 @@
+id: stats.testing.tradeoff
+type: concept
+title: "Was kostet ein Fehlalarm?"
+summary: "Wäge mit Lux zwei Arten von Fehlern gegeneinander ab."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 5
+steps:
+  - kind: talk
+    id: c1
+    goal: Einen Fehlalarm erkennen
+    say: Der Melder piept ab der Linie. Dreiecke sind Einbrüche, Kreise harmlose Nächte. Was bedeutet ein Kreis über der Linie?
+    board:
+      widget: boundary
+      params:
+        triangles:
+          - - 2
+            - 4
+          - - 4
+            - 4
+          - - 6
+            - 6
+          - - 8
+            - 7
+        circles:
+          - - 1
+            - 3
+          - - 3
+            - 2
+          - - 5
+            - 5
+          - - 9
+            - 3
+        flat: true
+        errors: 1
+        start:
+          - 1
+          - 1
+      interactive: true
+    choices:
+      - label: Fehlalarm
+        correct: true
+        reply: Es piept, aber niemand ist eingebrochen.
+      - label: Übersehener Einbruch
+        reply: Dafür müsste es wirklich einen Einbruch geben. Welches Zeichen steht dafür?
+
+  - kind: talk
+    id: c2
+    goal: Die Schwelle bewusst setzen
+    say: Die Wache will jeden Einbruch entdecken. Einmal umsonst nachsehen ist in Ordnung.
+    watch:
+      - when: left > 4
+        say: Schau auf die beiden niedrigsten Dreiecke. Lösen sie noch Alarm aus?
+    task:
+      widget: boundary
+      prompt: Fange alle Dreiecke mit höchstens einem Fehlalarm.
+      params:
+        triangles:
+          - - 2
+            - 4
+          - - 4
+            - 4
+          - - 6
+            - 6
+          - - 8
+            - 7
+        circles:
+          - - 1
+            - 3
+          - - 3
+            - 2
+          - - 5
+            - 5
+          - - 9
+            - 3
+        flat: true
+        errors: 1
+        start:
+          - 1
+          - 1
+      explanation: Ein Fehlalarm bleibt. Wenn du höher gehst, übersiehst du gleich zwei Einbrüche.
+      hints:
+        - Die tiefsten Dreiecke liegen auf Höhe 4.
+        - Ein Dreieck auf der Linie löst den Alarm aus.
+    nudges:
+      - Die tiefsten Dreiecke liegen auf Höhe 4.
+      - Ein Dreieck auf der Linie löst den Alarm aus.
+
+  - kind: talk
+    id: c3
+    goal: Fehler gewichten
+    say: Ein Fehlalarm kostet 3 Punkte. Ein übersehener Einbruch kostet 10. Bei Schwelle 6 übersehen wir zwei Einbrüche und haben keinen Fehlalarm.
+    task:
+      widget: numeric
+      prompt: Wie viele Punkte kosten diese Fehler zusammen?
+      answer:
+        value: 20
+      explanation: Bei Schwelle 4 kostet der einzelne Fehlalarm nur 3 Punkte.
+      hints:
+        - Welche Fehler sind passiert?
+        - Nimm den Preis für einen übersehenen Einbruch zweimal.
+    nudges:
+      - Welche Fehler sind passiert?
+      - Nimm den Preis für einen übersehenen Einbruch zweimal.
+
+  - kind: talk
+    id: c4
+    goal: Folge einer hohen Schwelle erklären
+    say: Was passiert mit Fehlalarmen und übersehenen Einbrüchen, wenn wir die Schwelle von 4 auf 6 heben?
+    ask:
+      keywords:
+        - - weniger
+          - kein
+          - seltener
+          - sinken
+          - verschw
+        - - überseh
+          - verpass
+          - mehr
+          - unbemerkt
+          - entgeh
+      min: 2
+      sample: Wir haben weniger Fehlalarme, übersehen aber mehr Einbrüche.
+    nudges:
+      - Was geschieht mit dem höchsten Kreis?
+      - Was ist mit den zwei niedrigen Dreiecken?
+    done: Eine sinnvolle Schwelle hängt auch davon ab, welcher Fehler mehr kostet.

@@ -4,14 +4,13 @@ import { bestStars } from '@lumen/engine';
 import { Stars } from '../components/Stars.tsx';
 import { Icon, PageHeader } from '../components/ui.tsx';
 import { gameFace } from '../lib/gameFace.ts';
-import { href } from '../lib/router.ts';
+import { href, navigate } from '../lib/router.ts';
 import { useApp } from '../lib/store.tsx';
 import { SUBJECTS, SubjectArt } from '../components/SubjectArt.tsx';
 import { defaultPathId } from './Home.tsx';
 
-export function Games() {
+export function Games({ subject }: { subject?: string }) {
   const { t, lib, events, settings } = useApp();
-  const [area, setArea] = useState<string>('all');
   const [picked, setPicked] = useState<string>();
   const stars = useMemo(() => bestStars(events), [events]);
   const games = useMemo(() => {
@@ -24,6 +23,7 @@ export function Games() {
   }, [lib]);
   if (!lib) return null;
   const areas = SUBJECTS.filter((a) => games.some((g) => g.area === a));
+  const area = areas.find((a) => a === subject) ?? 'all';
   const list = area === 'all' ? games : games.filter((g) => g.area === area);
   const won = list.reduce((s, g) => s + (stars.get(g.id) ?? 0), 0);
   const pathId = settings.pathId ?? defaultPathId(lib.catalog, events);
@@ -37,10 +37,10 @@ export function Games() {
   const best = suggested ? stars.get(suggested.id) ?? 0 : 0;
   return (
     <main id="main" className="fade-in games-page">
-      <PageHeader back="discover" title={t('game.all')} sub={<span className="game-score"><Icon name="star" size={17} />{t('game.allSub', { n: won, total: list.length * 3 })}</span>} />
+      <PageHeader back={area === 'all' ? 'discover' : `discover/${area}`} title={area === 'all' ? t('game.all') : `${t('game.all')} · ${t(`areaLong.${area}`)}`} sub={<span className="game-score"><Icon name="star" size={17} />{t('game.allSub', { n: won, total: list.length * 3 })}</span>} />
       <div className="lux-chips games-filter" role="group" aria-label={t('discover.subjects')}>
         {(['all', ...areas] as const).map((a) => (
-          <button key={a} type="button" className={`lux-chip ${area === a ? 'primary' : ''}`} aria-pressed={area === a} onClick={() => { setArea(a); setPicked(undefined); }}>
+          <button key={a} type="button" className={`lux-chip ${area === a ? 'primary' : ''}`} aria-pressed={area === a} onClick={() => { navigate(a === 'all' ? 'games' : `games/${a}`, true); setPicked(undefined); }}>
             {a === 'all' ? t('discover.all') : t(`areaLong.${a}`)}
           </button>
         ))}

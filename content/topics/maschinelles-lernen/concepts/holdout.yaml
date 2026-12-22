@@ -1,0 +1,119 @@
+id: ai.ml.holdout
+type: concept
+title: "Perfekt im Training?"
+summary: "Teste mit Lux, ob eine gelernte Grenze auch bei neuen Punkten hält."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 5
+steps:
+  - kind: talk
+    id: c1
+    goal: Eine Regel an Beispielen lernen
+    say: Ein Sortierer sieht vier markierte Teile. Auf und über der Linie tippt er auf Dreieck, darunter auf Kreis.
+    watch:
+      - when: left == 3
+        say: Der Kreis auf der Linie zählt noch als Dreieck.
+    task:
+      widget: boundary
+      prompt: Finde die passende Schwelle.
+      params:
+        triangles:
+          - - 2
+            - 4
+          - - 7
+            - 6
+        circles:
+          - - 4
+            - 3
+          - - 8
+            - 1
+        flat: true
+        errors: 0
+        start:
+          - 1
+          - 1
+      explanation: Bei Höhe 4 sind alle vier Treffer richtig. Nun frieren wir die Regel ein.
+      hints:
+        - Geh über den höchsten Kreis.
+        - Das untere Dreieck darf auf der Linie liegen.
+    nudges:
+      - Geh über den höchsten Kreis.
+      - Das untere Dreieck darf auf der Linie liegen.
+
+  - kind: talk
+    id: c2
+    goal: Unbekannte Beispiele prüfen
+    say: Hier sind vier neue Teile. Lass die Grenze bei 4. Welche Art Fehler macht die Regel?
+    board:
+      widget: boundary
+      params:
+        triangles:
+          - - 2
+            - 4
+          - - 6
+            - 7
+        circles:
+          - - 3
+            - 5
+          - - 8
+            - 2
+        flat: true
+        errors: 1
+        start:
+          - 4
+          - 4
+      interactive: false
+    choices:
+      - label: Kreis als Dreieck
+        correct: true
+        reply: Der Kreis auf Höhe 5 liegt über der Grenze.
+      - label: Keinen Fehler
+        reply: Prüfe den Kreis auf Höhe 5.
+      - label: Dreieck als Kreis
+        reply: Auch direkt auf der Linie zählt ein Dreieck als richtig.
+
+  - kind: talk
+    id: c3
+    goal: Testgenauigkeit berechnen
+    say: Drei von vier neuen Teilen hat die Maschine richtig erkannt.
+    task:
+      widget: numeric
+      prompt: Wie viel Prozent sind das?
+      params:
+        unit: "%"
+      answer:
+        value: 75
+      explanation: Im Training waren es 100 %, im Test nur 75 %. Vier neue Teile sind allerdings eine kleine Stichprobe.
+      hints:
+        - Was ist ein Viertel von 100?
+        - Du brauchst drei solche Viertel.
+    nudges:
+      - Was ist ein Viertel von 100?
+      - Du brauchst drei solche Viertel.
+
+  - kind: talk
+    id: c4
+    goal: Daten für einen ehrlichen Test zurückhalten
+    say: Warum sollte die Maschine die Testteile beim Lernen noch nicht sehen?
+    ask:
+      keywords:
+        - - neu
+          - unbekannt
+          - fremd
+          - ungesehen
+        - - test
+          - prüf
+          - mess
+          - erkenn
+          - klapp
+          - funktionier
+          - übertrag
+      min: 2
+      sample: Nur an neuen Teilen können wir prüfen, ob die Regel auch dort funktioniert.
+    nudges:
+      - Was möchtest du für den nächsten Auftrag wissen?
+      - Wäre ein Test mit auswendig gelernten Teilen fair?
+    done: Wer die Regel nach jedem Test anpasst, braucht zum Schluss wieder frische Testdaten.

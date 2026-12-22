@@ -1,0 +1,140 @@
+id: cs.internet.latency
+type: concept
+title: "Why does the call lag?"
+summary: "Explore packet delay and data rate with Lux."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 5
+steps:
+  - kind: talk
+    id: c1
+    goal: Read link delays
+    say: We send a tiny voice packet from A to Z. Each number is in milliseconds. What can we read?
+    board:
+      widget: network
+      params:
+        mode: path
+        unit: ms
+        start: A
+        end: Z
+        nodes:
+          - id: A
+            x: 7
+            y: 50
+          - id: B
+            x: 50
+            y: 10
+          - id: C
+            x: 50
+            y: 90
+          - id: Z
+            x: 93
+            y: 50
+        edges:
+          - a: A
+            b: B
+            w: 2
+          - a: B
+            b: Z
+            w: 3
+          - a: A
+            b: C
+            w: 4
+          - a: C
+            b: Z
+            w: 4
+      interactive: true
+    choices:
+      - label: The delay on each link
+        correct: true
+        reply: Yes, we add the times along the route.
+      - label: Data per second
+        reply: We would need units such as megabits per second.
+
+  - kind: talk
+    id: c2
+    goal: Add delays
+    say: The direct link from A to Z takes 12 ms. A detour could save time.
+    watch:
+      - when: cost == 12
+        say: Straight there! Try the detour before submitting.
+    task:
+      widget: network
+      prompt: Send the packet to Z as quickly as you can.
+      params:
+        mode: path
+        unit: ms
+        start: A
+        end: Z
+        nodes:
+          - id: A
+            x: 8
+            y: 78
+          - id: B
+            x: 50
+            y: 10
+          - id: Z
+            x: 92
+            y: 78
+        edges:
+          - a: A
+            b: Z
+            w: 12
+          - a: A
+            b: B
+            w: 3
+          - a: B
+            b: Z
+            w: 4
+      explanation: It takes only 7 ms via B. That is the one-way trip.
+      hints:
+        - How long do the two links via B take?
+        - Compare the sum with 12.
+    nudges:
+      - How long do the two links via B take?
+      - Compare the sum with 12.
+
+  - kind: talk
+    id: c3
+    goal: Compute a round trip
+    say: A reply returns immediately along the same route. Each direction takes 7 ms.
+    task:
+      widget: numeric
+      prompt: When does the reply reach A?
+      params:
+        unit: ms
+      answer:
+        value: 14
+      explanation: Those 14 ms are called the round-trip time or RTT.
+      hints:
+        - The first journey ends at Z.
+        - Add the time for the return trip.
+    nudges:
+      - The first journey ends at Z.
+      - Add the time for the return trip.
+
+  - kind: talk
+    id: c4
+    goal: Distinguish rate from delay
+    say: Your connection carries more data per second. Why might a conversation still feel delayed?
+    ask:
+      keywords:
+        - - delay
+          - latency
+          - trip
+          - time
+          - distance
+        - - data
+          - rate
+          - bandwidth
+          - amount
+          - fast
+      min: 2
+      sample: A high data rate tells us little about the delay of a single packet.
+    nudges:
+      - What do we measure in megabits per second?
+      - What does the time in milliseconds tell you?
+    done: Even a short pause is noticeable in a call. For a download, data rate often matters most.

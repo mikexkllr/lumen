@@ -135,3 +135,69 @@ test.describe('lessons led by Lux', () => {
     await expect(page.locator('.studio-ask')).toHaveCount(0);
   });
 });
+
+test.describe('subject games and Lux lessons', () => {
+  test('Lux receives the current decision boundary only after consent', async ({ page, request }) => {
+    await withModel(page);
+    const { token } = await apiAccount(request, uniqueEmail('lab-ask'));
+    await openSignedIn(page, token);
+    const calls: unknown[] = [];
+    page.on('request', (r) => { if (r.url().endsWith('/v1/guide')) calls.push(r.postDataJSON()); });
+    await page.goto('/#/learn/ai.ml.holdout');
+    await page.getByRole('slider', { name: 'Schwelle' }).press('ArrowRight');
+    await page.getByRole('button', { name: 'Frag Lux' }).click();
+    await page.getByPlaceholder('Schreib Lux …').fill('Was bedeutet der gestrichelte Ring?');
+    await page.keyboard.press('Enter');
+    const allow = page.getByRole('button', { name: 'Erlauben' });
+    await expect(allow).toBeVisible();
+    expect(calls).toHaveLength(0);
+    await allow.click();
+    await expect(page.locator('.ls-draw')).toBeVisible();
+    expect(calls).toMatchObject([{ job: 'reply', beat: { learner: expect.stringContaining('(0,2) bis (10,2)') } }]);
+  });
+
+  test('the physics path opens its games and a wire can be turned with the keyboard', async ({ page, request }) => {
+    const { token } = await apiAccount(request, uniqueEmail('wires'));
+    await openSignedIn(page, token);
+    await page.goto('/#/discover/physics');
+    await page.getByRole('link', { name: /Spiele \(/ }).click();
+    await expect(page.getByRole('button', { name: 'Physik', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.game-card:not([data-area="physics"])')).toHaveCount(0);
+    await page.locator('a[href="#/learn/sci.circuits.workshop"]').click();
+    await page.getByRole('button', { name: 'Spielen', exact: true }).click();
+    await page.getByRole('button', { name: /Zeile 1, Spalte 2/ }).press('Space');
+    await expect(page.getByText('Kreis geschlossen, die Lampe leuchtet!')).toBeVisible();
+    await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await page.getByRole('button', { name: /Zeile 2, Spalte 3/ }).click();
+    await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Zeile 2, Spalte 3, Draht unten – oben/ })).toBeVisible();
+    await playToEnd(page);
+    await expect(page.locator('.complete-stars').getByRole('img', { name: '3 von 3 Sternen' })).toBeVisible();
+  });
+
+  test('a subject links to a guided activity with live feedback, even without a model', async ({ page, request }) => {
+    await withModel(page);
+    const { token } = await apiAccount(request, uniqueEmail('boundary'));
+    await openSignedIn(page, token, { age: '13-15' });
+    await page.goto('/#/discover/ai');
+    await page.getByRole('link', { name: /Mit Lux \(/ }).click();
+    await expect(page.locator('.studio-ask')).toHaveCount(0);
+    await expect(page.locator('.course-row .mode-tile:not([data-area="ai"])')).toHaveCount(0);
+    await page.getByText('Perfekt im Training?', { exact: true }).click();
+    const threshold = page.getByRole('slider', { name: 'Schwelle' });
+    await threshold.press('ArrowRight');
+    await threshold.press('ArrowRight');
+    await expect(page.getByText('Der Kreis auf der Linie zählt noch als Dreieck.')).toBeVisible();
+    await threshold.press('ArrowRight');
+    await expect(page.getByText(/Bei Höhe 4 sind alle vier Treffer richtig/)).toBeVisible();
+    await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await page.getByRole('button', { name: 'Kreis als Dreieck' }).click();
+    await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await page.locator('.ls-task input').fill('75');
+    await page.getByRole('button', { name: 'Prüfen' }).click();
+    await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await page.getByLabel('In deinen eigenen Worten …').fill('Wir prüfen die Regel an neuen Teilen.');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Genau, das ist der Kern.')).toBeVisible();
+  });
+});

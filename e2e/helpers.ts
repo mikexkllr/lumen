@@ -239,10 +239,12 @@ export async function playToEnd(page: Page, opts: { max?: number; stopAtStreak?:
       await more.click();
       continue;
     }
-    // a game, or a question from Lux: there is no button to check, the result comes by itself
+    // Games and Lux normally finish on their own. A manually checked round can
+    // also mount between the first visibility check and the solve hook.
     if (await page.evaluate(() => (window as { __lumenSolve?: () => boolean }).__lumenSolve?.() ?? false)) {
       solved++;
-      await page.getByRole('button', { name: 'Weiter', exact: true }).first().click();
+      if (await check.isVisible() && !(await page.locator('.ls-task').isVisible())) await check.click();
+      await more.click();
       continue;
     }
     await page.waitForTimeout(150);

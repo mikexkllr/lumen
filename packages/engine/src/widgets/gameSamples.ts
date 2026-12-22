@@ -23,5 +23,7 @@ export const GAME_SAMPLES: Record<string, Record<string, unknown>> = {
   },
   laser: { map: ['>...?', '.....', '#...T'] },
   qubit: { qubits: 2, gates: ['H', 'CX'], target: ['H 0', 'CX 0 1'] },
+  wires: { map: ['─┐.', '.┘←'], lamp: 2 },
+  boundary: { triangles: [[2, 4], [6, 6], [8, 7]], circles: [[2, 1], [4, 3], [8, 5]] },
   duel: { opponent: 'tit-for-tat', rounds: 6, goal: 20 },
 };

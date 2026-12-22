@@ -129,6 +129,8 @@ const KIND_DE: Record<string, string> = {
   laser: 'Spiegel drehen, bis der Strahl trifft',
   qubit: 'Quantenschaltung bauen',
   duel: 'Mehrere Runden gegen einen Gegner entscheiden',
+  wires: 'Kabel und Dioden drehen, bis der Stromkreis geschlossen ist',
+  boundary: 'Eine Trennlinie zwischen zwei Gruppen von Punkten einstellen',
 };
 
 const KIND_EN: Record<string, string> = {
@@ -179,6 +181,8 @@ const KIND_EN: Record<string, string> = {
   laser: 'Turn mirrors until the beam hits',
   qubit: 'Build a quantum circuit',
   duel: 'Decide over several rounds against an opponent',
+  wires: 'Rotate wires and diodes to close the circuit',
+  boundary: 'Adjust a line to separate two groups of points',
 };
 
 const LETTERS = 'ABCDEFGH';

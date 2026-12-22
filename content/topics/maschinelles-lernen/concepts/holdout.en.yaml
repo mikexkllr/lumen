@@ -1,0 +1,119 @@
+id: ai.ml.holdout
+type: concept
+title: "Perfect in training?"
+summary: "Test with Lux whether a learned boundary holds for new points."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 5
+steps:
+  - kind: talk
+    id: c1
+    goal: Learn a rule from examples
+    say: A sorter sees four labelled parts. On and above the line it predicts triangle, below it predicts circle.
+    watch:
+      - when: left == 3
+        say: The circle on the line still counts as a triangle.
+    task:
+      widget: boundary
+      prompt: Find the right threshold.
+      params:
+        triangles:
+          - - 2
+            - 4
+          - - 7
+            - 6
+        circles:
+          - - 4
+            - 3
+          - - 8
+            - 1
+        flat: true
+        errors: 0
+        start:
+          - 1
+          - 1
+      explanation: At height 4 all four are right. Now we freeze the rule.
+      hints:
+        - Go above the highest circle.
+        - The lower triangle may sit on the line.
+    nudges:
+      - Go above the highest circle.
+      - The lower triangle may sit on the line.
+
+  - kind: talk
+    id: c2
+    goal: Test unseen examples
+    say: Here are four new parts. Keep the boundary at 4. What kind of mistake does the rule make?
+    board:
+      widget: boundary
+      params:
+        triangles:
+          - - 2
+            - 4
+          - - 6
+            - 7
+        circles:
+          - - 3
+            - 5
+          - - 8
+            - 2
+        flat: true
+        errors: 1
+        start:
+          - 4
+          - 4
+      interactive: false
+    choices:
+      - label: Circle as triangle
+        correct: true
+        reply: The circle at height 5 is above the boundary.
+      - label: None
+        reply: Check the circle at height 5.
+      - label: Triangle as circle
+        reply: A triangle on the line is also correct.
+
+  - kind: talk
+    id: c3
+    goal: Compute test accuracy
+    say: The machine got three out of four new parts right.
+    task:
+      widget: numeric
+      prompt: What percentage is that?
+      params:
+        unit: "%"
+      answer:
+        value: 75
+      explanation: That was 100% in training and only 75% in testing. Four new parts make a small sample, though.
+      hints:
+        - What is a quarter of 100?
+        - Take three of those quarters.
+    nudges:
+      - What is a quarter of 100?
+      - Take three of those quarters.
+
+  - kind: talk
+    id: c4
+    goal: Keep data aside for an honest test
+    say: Why should the machine never see the test parts during training?
+    ask:
+      keywords:
+        - - new
+          - unseen
+          - unfamiliar
+          - fresh
+        - - test
+          - check
+          - measure
+          - recogn
+          - work
+          - perform
+          - generaliz
+      min: 2
+      sample: Only new parts let us check whether the rule works on them too.
+    nudges:
+      - What would you like to know for the next order?
+      - Would a test with memorised parts be fair?
+    done: If you adjust the rule after every test, you need fresh test data at the end.

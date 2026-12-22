@@ -11,6 +11,7 @@ import { EstimateView, SwipeView, ClozeView, TeachView, FlipView } from './Micro
 import { SimView } from './Sim.tsx';
 import { FigureView } from './Figure.tsx';
 import { BondsView, CurveView, HuntView, JugsView, LaserView, OutbreakView, RacerView, RiverView } from './ArcadeBoards.tsx';
+import { BoundaryView, WiresView } from './LabGames.tsx';
 import { CodebreakView, DuelView, MemoryView, MergeView, QubitView, ReactionView, RewriteView, StreamView } from './ArcadeCards.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { WidgetViewProps } from './types.ts';
@@ -65,6 +66,8 @@ export const VIEWS: Record<string, ComponentType<WidgetViewProps>> = {
   laser: LaserView,
   qubit: QubitView,
   duel: DuelView,
+  wires: WiresView,
+  boundary: BoundaryView,
 };
 
 /** Widgets that draw no own surface get a card behind them. */

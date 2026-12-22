@@ -112,11 +112,11 @@ steps:
     explanation: "Jeder Schub kommt zum Tempo dazu: Vektoren addieren sich."
 ```
 
-Gespielt wird mit drei Herzen; jede verlorene Runde kostet eins. Ohne Herzen geht es mit neuen weiter oder von vorn los – niemand wird ausgesperrt. Am Ende gibt es ein bis drei Sterne (`starsFor`). Alle Spiele stehen gesammelt unter `#/games`.
+Gespielt wird mit drei Herzen. Jede verlorene Runde kostet eins. Ohne Herzen geht es mit neuen weiter oder von vorn los – niemand wird ausgesperrt. Am Ende gibt es ein bis drei Sterne (`starsFor`). Alle Spiele stehen gesammelt unter `#/games`. Unter **Kurse → Fach** führen **Spiele** und **Mit Lux** zu den passenden Lektionen des Fachs.
 
 Eine gute Runde **ist** der Stoff: Im Vektor-Rennen addiert man Vektoren, ohne das Wort zu brauchen. Runde 1 lehrt die Bedienung, die letzte ist das Finale, und jede `explanation` verrät eine Einsicht.
 
-Spiel-Widgets haben eine Funktion `outcome` (»won«, »lost« oder noch offen). Die App wertet sie von selbst aus – ohne »Prüfen«. Sie dürfen auch als Aufgabe in gewöhnlichen Lektionen stehen.
+Spiel-Widgets haben eine Funktion `outcome` (»won«, »lost« oder noch offen). Die App wertet sie von selbst aus. Auch andere interaktive Aufgaben wie `pixels`, `network` oder `venn` eignen sich als Spielrunden. Bei ihnen schickt man die Lösung mit »Prüfen« ab. Spiel-Widgets dürfen auch als Aufgabe in gewöhnlichen Lektionen stehen.
 
 ### `mode: lux` – Lux führt durch die Lektion
 
@@ -245,6 +245,10 @@ Im Scope stehen: `state`, `params`, alle Varianten-Variablen und widget-spezifis
 | `laser` | Spiegel stellen, bis der Strahl trifft | `map` (`>` Laser, `T` Ziel, `#` Wand, `/` `\` feste Spiegel, `?` Platz für einen eigenen, `+` Strahlteiler), `mirrors` |
 | `qubit` | einen Quantenzustand aus Gattern bauen | `qubits`, `gates`, `target: ["H 0", "CX 0 1"]`, `start`, `maxGates`, `onlyChances` |
 | `duel` | wiederholtes Gefangenendilemma | `opponent`, `rounds`, `payoff`, `goal`, `moves`, `name` |
+| `wires` | Kabel und Dioden drehen, bis der Stromkreis geschlossen ist | `map` mit 1–5 Zeilen und 2–5 Spalten, z. B. `["─┐.", ".┘←"]` (`.` leer, `─│└┌┐┘` Kabel, `→↓←↑` Dioden in Durchlassrichtung). `source` und `lamp` sind die Anschlusszeilen links und rechts, jeweils ab 1 (Standard 1). Im Beispiel ist `lamp: 2` nötig. |
+| `boundary` | Eine Trennlinie so einstellen, dass Dreiecke auf oder über ihr liegen und Kreise darunter | `triangles` und `circles` mit je 1–10 verschiedenen Punkten `[x, y]` (x von 1 bis 9, y von 1 bis 7). `start: [links, rechts]` gibt die Höhen von 0 bis 8 vor (Standard `[1, 1]`). `flat: true` koppelt die Höhen. `errors` erlaubt 0–4 Fehler (Standard 0). |
+
+Für Hinweise mit `watch` liefert `wires` die Anzahl verbundener Teile (`connected`), eine sperrende Diode (`blocked`) und den Zustand der Lampe (`lit`). Bei `boundary` gibt es `left`, `right`, `hits` und `errors`. Das Lux-Studio kann beide Spiele als `task` erzeugen. Die Engine prüft vor der Anzeige, ob sich die Runde lösen lässt und ob sie noch einen Spielzug erfordert.
 
 Ein Beispiel je Spiel steht in `packages/engine/src/widgets/gameSamples.ts`, zum Ausprobieren unter `#/preview/games`. Auch `nim`, `hanoi`, `robot` und `swap` eignen sich als Runden.
 

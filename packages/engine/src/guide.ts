@@ -18,6 +18,7 @@ import { TalkStepSchema, type TalkStep } from './schema.ts';
 import { describeState, resolveProblem } from './runtime.ts';
 import { talkBubbles, talkProblem, talkTurn } from './talk.ts';
 import { buildTutorContext, findLeak, isEcho, type ChatMessage, type TutorGuard } from './tutor.ts';
+import { GAME_SAMPLES } from './widgets/gameSamples.ts';
 import { getWidget } from './widgets/registry.ts';
 import { teachHits, teachNeeded } from './widgets/teach.ts';
 
@@ -173,6 +174,8 @@ export const TASKS: { use: [string, string]; task: Record<string, unknown> }[] =
   { use: ['Memory', 'memory'], task: { widget: 'memory', prompt: '…', params: { pairs: [{ a: 'A', b: '1' }, { a: 'B', b: '2' }, { a: 'C', b: '3' }, { a: 'D', b: '4' }], open: false } } },
   { use: ['fallende Karten schnell sortieren', 'sort falling cards quickly'], task: { widget: 'stream', prompt: '…', params: { lanes: ['A', 'B'], cards: [{ text: 'a', lane: 0 }, { text: 'b', lane: 1 }, { text: 'c', lane: 0 }, { text: 'd', lane: 1 }, { text: 'e', lane: 0 }] } } },
   { use: ['Größenordnung schätzen', 'estimate a quantity'], task: { widget: 'estimate', prompt: '…?', params: { min: 0, max: 100, unit: 'm' }, calc: '42' } },
+  { use: ['Stromkreis schließen, Kacheln drehen. Von links nach rechts, Zeilen ab 1, . ist leer, Pfeil ist eine Diode', 'rotate tiles to close a circuit from left to right, rows start at 1, . is empty, arrow is a diode'], task: { widget: 'wires', prompt: '…', params: GAME_SAMPLES.wires } },
+  { use: ['Klassifikation, Trennlinie verstellen. Dreiecke darauf oder darüber, Kreise darunter. Punkte [x,y], x 1–9, y 1–7. Für eine waagerechte Schwelle flat:true', 'classification, adjust the boundary. Triangles on or above, circles below. Points [x,y], x 1–9, y 1–7. For a horizontal threshold use flat:true'], task: { widget: 'boundary', prompt: '…', params: GAME_SAMPLES.boundary } },
   { use: ['Reaktionsgleichung ausgleichen', 'balance an equation'], task: { widget: 'reaction', prompt: '…', params: { left: ['H2', 'O2'], right: ['H2O'] } } },
 ];
 const TASK_WIDGETS = new Set(TASKS.map((x) => x.task.widget as string));
@@ -384,8 +387,8 @@ const TURN_RULE: Record<StudioTurn, [string, string]> = {
     '- Then the learner answers with "choices": 2 to 4 short answers, exactly one with "correct": true, each with its own "reply". For the right one it says why it is right. For a wrong one it names the slip and asks a question back – it never names the right answer, not even in other words. If a quantity changes in the idea, make the "board" the slider so the learner tries it out before choosing.',
   ],
   task: [
-    '- Dann ist die Person mit einer Aufgabe zum Anfassen dran: ein "task" aus der Liste unten, keine "choices". Abläufe und Reihenfolgen: order. Begriffe und Beispiele: match. Aussagen, die stimmen oder nicht: swipe. Etwas zu rechnen: numeric. Eine Größenordnung: estimate. Die Aufgabe übt genau die Idee dieses Schritts, und alles, was man dafür wissen muss, steht in "say" oder auf der Tafel.',
-    '- Then the learner does something with their hands: a "task" from the list below, no "choices". Processes and sequences: order. Terms and examples: match. Statements that are true or not: swipe. Something to calculate: numeric. An order of magnitude: estimate. The task practises exactly the idea of this step, and everything needed for it is in "say" or on the board.',
+    '- Dann ist die Person mit einer Aufgabe zum Anfassen dran: ein "task" aus der Liste unten, keine "choices". Abläufe und Reihenfolgen: order. Begriffe und Beispiele: match. Aussagen, die stimmen oder nicht: swipe. Etwas zu rechnen: numeric. Eine Größenordnung: estimate. Wenn die Idee spielbar ist, bevorzuge ein passendes Minispiel (wires, boundary, reaction, memory oder stream). Die Aufgabe übt genau die Idee dieses Schritts, und alles, was man dafür wissen muss, steht in "say" oder auf der Tafel.',
+    '- Then the learner does something with their hands: a "task" from the list below, no "choices". Processes and sequences: order. Terms and examples: match. Statements that are true or not: swipe. Something to calculate: numeric. An order of magnitude: estimate. When the idea can be played, prefer a relevant mini-game (wires, boundary, reaction, memory or stream). The task practises exactly the idea of this step, and everything needed for it is in "say" or on the board.',
   ],
   ask: [
     '- Dann erklärt die Person in eigenen Worten: "ask" mit "keywords" (2 bis 3 Gruppen; jede Gruppe ist ein Kerngedanke, als kurze Wortstämme mit Synonymen) und "sample" (eine Musterantwort in einem Satz, die jede Gruppe enthält). Keine "choices".',

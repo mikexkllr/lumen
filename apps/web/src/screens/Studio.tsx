@@ -12,7 +12,7 @@ import { LuxConsent } from '../components/LuxChat.tsx';
 import { LuxSay } from '../components/LuxMoments.tsx';
 import { Lux } from '../components/Lux.tsx';
 import { EASE, Footer, Stage } from '../components/stage.tsx';
-import { Icon, useConfirm } from '../components/ui.tsx';
+import { BackButton, Icon, useConfirm } from '../components/ui.tsx';
 import { askGuide, useGuideMode } from '../lib/guide.ts';
 import { href, navigate } from '../lib/router.ts';
 import { prefersReducedMotion } from '../lib/settings.ts';
@@ -41,7 +41,7 @@ function remember(r: Recent) {
 }
 
 /** The tab "Lux": ask for any topic, or pick one of his prepared lessons. */
-export function LuxHome({ course }: { course?: Topic }) {
+export function LuxHome({ course, area }: { course?: Topic; area?: string }) {
   const app = useApp();
   const { t, lib, settings, progress, events } = app;
   const reduce = prefersReducedMotion(settings);
@@ -52,8 +52,8 @@ export function LuxHome({ course }: { course?: Topic }) {
   const route = (text: string) => `studio/${level}/${encodeURIComponent(text)}${course && text === course.title ? `/${course.id}` : ''}`;
   const [consent, setConsent] = useState<string | null>(null);
   const [recent] = useState(readRecent);
-  const [showAll, setShowAll] = useState(false);
-  const [subject, setSubject] = useState('all');
+  const [showAll, setShowAll] = useState(!!area);
+  const [filter, setFilter] = useState(area ?? 'all');
   const ideas = useMemo(() => {
     const all = t('studio.ideas').split('|');
     const from = Math.floor(Math.random() * all.length);
@@ -74,7 +74,9 @@ export function LuxHome({ course }: { course?: Topic }) {
   }, [lib, settings.pathId, events, progress.completedConcepts]);
 
   const available = SUBJECTS.filter((a) => led.some((l) => l.topic.area === a));
+  const subject = available.find((a) => a === filter) ?? 'all';
   const visible = led.filter((l) => subject === 'all' || l.topic.area === subject);
+  const suggestions = subject === 'all' ? [...(recent.length ? [recent[0].title] : []), ...ideas] : visible.map((l) => l.topic.title);
   const start = (text: string) => {
     const clean = text.trim().slice(0, 120);
     if (clean.length < 2) return;
@@ -87,6 +89,7 @@ export function LuxHome({ course }: { course?: Topic }) {
   const studio = mode === 'on' || mode === 'ask' || mode === 'loading';
   return (
     <main id="main" className="fade-in lux-home">
+      {area && <BackButton className="solo" to={`discover/${area}`} />}
       <LuxSay mood="wave" size={92} still={reduce} className="lux-hero">
         <h1>{t(studio ? 'studio.title' : 'studio.titleLed')}</h1>
         <p>{t(studio ? 'studio.sub' : 'studio.subLed')}</p>
@@ -97,7 +100,7 @@ export function LuxHome({ course }: { course?: Topic }) {
           <input id="studio-topic" value={topic} maxLength={120} placeholder={t('studio.placeholder')} onChange={(e) => setTopic(e.target.value)} enterKeyHint="go" autoComplete="off" />
           {consent === null && topic.trim().length < 2 && (
             <div className="studio-ideas" role="group" aria-label={t('studio.ideasLabel')}>
-              {[...new Set([...(recent.length ? [recent[0].title] : []), ...ideas])].slice(0, 3).map((i) => <button key={i} type="button" className="lux-chip" onClick={() => setTopic(i)}><Icon name="sparkles" size={14} />{i}</button>)}
+              {[...new Set(suggestions)].slice(0, 3).map((i) => <button key={i} type="button" className="lux-chip" onClick={() => setTopic(i)}><Icon name="sparkles" size={14} />{i}</button>)}
             </div>
           )}
           <strong className="studio-label">{t('studio.pick')}</strong>
@@ -113,10 +116,10 @@ export function LuxHome({ course }: { course?: Topic }) {
       )}
       {led.length > 0 && (
         <section>
-          <div className="section-head"><h2>{t('studio.led')}</h2></div>
+          <div className="section-head"><h2>{t('studio.led')}{subject !== 'all' && ` · ${t(`areaLong.${subject}`)}`}</h2></div>
           <div className="lux-chips games-filter" role="group" aria-label={t('discover.subjects')}>
             {['all', ...available].map((a) => (
-              <button key={a} type="button" className={`lux-chip ${a === subject ? 'primary' : ''}`} aria-pressed={a === subject} onClick={() => { setSubject(a); setShowAll(false); }}>
+              <button key={a} type="button" className={`lux-chip ${a === subject ? 'primary' : ''}`} aria-pressed={a === subject} onClick={() => { setFilter(a); setShowAll(false); }}>
                 {a === 'all' ? t('discover.all') : t(`areaLong.${a}` as 'areaLong.math')}
               </button>
             ))}

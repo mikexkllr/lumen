@@ -48,6 +48,8 @@ import { riverWidget } from './river.ts';
 import { laserWidget } from './laser.ts';
 import { qubitWidget } from './qubit.ts';
 import { duelWidget } from './duel.ts';
+import { wiresWidget } from './wires.ts';
+import { boundaryWidget } from './boundary.ts';
 
 const registry = new Map<string, WidgetDefinition>();
 
@@ -63,12 +65,12 @@ export function listWidgets(): WidgetDefinition[] {
   return [...registry.values()];
 }
 
-for (const w of [choiceWidget, numericWidget, expressionWidget, orderWidget, tilesWidget, graphWidget, sliderWidget, balanceWidget, fractionWidget, numberLineWidget, logicGridWidget, robotWidget, chartWidget, distributionWidget, bucketsWidget, matchWidget, pixelsWidget, bitsWidget, gatesWidget, vennWidget, networkWidget, nimWidget, hanoiWidget, angleWidget, rectWidget, swapWidget, estimateWidget, swipeWidget, clozeWidget, teachWidget, simWidget, flipWidget, figureWidget, rewriteWidget, huntWidget, codebreakWidget, racerWidget, outbreakWidget, reactionWidget, bondsWidget, curveWidget, streamWidget, memoryWidget, mergeWidget, jugsWidget, riverWidget, laserWidget, qubitWidget, duelWidget]) {
+for (const w of [choiceWidget, numericWidget, expressionWidget, orderWidget, tilesWidget, graphWidget, sliderWidget, balanceWidget, fractionWidget, numberLineWidget, logicGridWidget, robotWidget, chartWidget, distributionWidget, bucketsWidget, matchWidget, pixelsWidget, bitsWidget, gatesWidget, vennWidget, networkWidget, nimWidget, hanoiWidget, angleWidget, rectWidget, swapWidget, estimateWidget, swipeWidget, clozeWidget, teachWidget, simWidget, flipWidget, figureWidget, rewriteWidget, huntWidget, codebreakWidget, racerWidget, outbreakWidget, reactionWidget, bondsWidget, curveWidget, streamWidget, memoryWidget, mergeWidget, jugsWidget, riverWidget, laserWidget, qubitWidget, duelWidget, wiresWidget, boundaryWidget]) {
   registerWidget(w as WidgetDefinition);
 }
 
 /** Widgets that are games: they have rounds, opponents or a goal to reach, not a question to answer. */
-export const GAME_WIDGETS = ['rewrite', 'hunt', 'codebreak', 'racer', 'outbreak', 'reaction', 'bonds', 'curve', 'stream', 'memory', 'merge', 'jugs', 'river', 'laser', 'qubit', 'duel', 'nim', 'hanoi', 'robot', 'swap'] as const;
+export const GAME_WIDGETS = ['rewrite', 'hunt', 'codebreak', 'racer', 'outbreak', 'reaction', 'bonds', 'curve', 'stream', 'memory', 'merge', 'jugs', 'river', 'laser', 'qubit', 'duel', 'wires', 'boundary', 'nim', 'hanoi', 'robot', 'swap'] as const;
 
 /**
  * Object-style instance matching the contract in the spec:

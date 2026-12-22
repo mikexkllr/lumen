@@ -221,6 +221,9 @@ export function Discover({ subject }: { subject?: string }) {
 function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]; doneIn(tp: Topic): number }) {
   const { t, lib, settings, events, updateSettings } = useApp();
   const path = lib?.catalog.paths.find((p) => p.area === subject);
+  const modes = topics.flatMap(conceptsOf).map((id) => lib?.catalog.concepts[id]?.mode);
+  const games = modes.filter((mode) => mode === 'game').length;
+  const guided = modes.filter((mode) => mode === 'lux').length;
   const firstOpen = topics.find((tp) => doneIn(tp) < conceptsOf(tp).length);
   const isMine = !!path && (settings.pathId ?? (lib && defaultPathId(lib.catalog, events))) === path.id;
   return (
@@ -231,11 +234,15 @@ function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]
           <p className="eyebrow">{t('discover.roadmap')}</p>
           <h1>{t(`areaLong.${subject}` as 'areaLong.math')}</h1>
           {path?.description && <p className="muted">{path.description}</p>}
-          {path && (
-            <button className={`btn ${isMine ? '' : 'primary'}`} disabled={isMine} onClick={() => { updateSettings({ pathId: path.id, startAt: null }); navigate(''); }}>
-              {isMine ? <><Icon name="check" size={17} /> {t('discover.isPath')}</> : <>{t('discover.usePath')} <Icon name="arrow" size={17} className="arrow" /></>}
-            </button>
-          )}
+          <div className="roadmap-actions">
+            {path && (
+              <button className={`btn ${isMine ? '' : 'primary'}`} disabled={isMine} onClick={() => { updateSettings({ pathId: path.id, startAt: null }); navigate(''); }}>
+                {isMine ? <><Icon name="check" size={17} /> {t('discover.isPath')}</> : <>{t('discover.usePath')} <Icon name="arrow" size={17} className="arrow" /></>}
+              </button>
+            )}
+            {games > 0 && <a className="btn" href={href(`games/${subject}`)}><Icon name="game" size={18} />{t('game.all')} ({games})</a>}
+            {guided > 0 && <a className="btn" href={href(`lux/area/${subject}`)}><Icon name="chat" size={18} />{t('stage.withLux')} ({guided})</a>}
+          </div>
         </div>
       </div>
       <nav className="stage-jump" aria-label={t('discover.jump')}>

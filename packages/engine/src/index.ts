@@ -70,5 +70,7 @@ export { riverWidget, type RiverParams, type RiverState } from './widgets/river.
 export { laserWidget, laserTrace, laserTargets, laserMirrors, type LaserParams, type LaserState } from './widgets/laser.ts';
 export { qubitWidget, qubitRun, qubitOps, type QubitParams, type QubitState, type Amp } from './widgets/qubit.ts';
 export { duelWidget, duelScore, type DuelParams, type DuelState, type DuelMove } from './widgets/duel.ts';
+export { wiresWidget, wirePorts, wireLabel, traceWires, type WiresParams, type WiresState } from './widgets/wires.ts';
+export { boundaryWidget, boundaryScore, type BoundaryParams, type BoundaryState } from './widgets/boundary.ts';
 export * from './tutor.ts';
 export * from './recall.ts';

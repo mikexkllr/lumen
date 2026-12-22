@@ -205,11 +205,11 @@ function Screens() {
       tab = 'lux';
       break;
     case 'lux':
-      screen = <Suspense fallback={<p>{t('loading')}</p>}><LuxHome key={a ?? 'home'} course={a ? lib.catalog.topics.find((tp) => tp.id === a) : undefined} /></Suspense>;
+      screen = <Suspense fallback={<p>{t('loading')}</p>}><LuxHome key={a === 'area' ? b : a} area={a === 'area' ? b : undefined} course={a ? lib.catalog.topics.find((tp) => tp.id === a) : undefined} /></Suspense>;
       tab = 'lux';
       break;
     case 'games':
-      screen = <Suspense fallback={<p>{t('loading')}</p>}><Games /></Suspense>;
+      screen = <Suspense fallback={<p>{t('loading')}</p>}><Games subject={a} /></Suspense>;
       tab = 'discover';
       wide = true;
       break;
