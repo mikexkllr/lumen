@@ -32,6 +32,29 @@ async function verifySignature(m: ContentManifest, publicKeyB64: string): Promis
   return crypto.subtle.verify({ name: 'Ed25519' }, key, sig, new TextEncoder().encode(manifestPayload(m)));
 }
 
+/** Preserve the catalogue order and stable progress IDs when a language is incomplete. */
+export function localiseCatalog(base: Catalog, pack: Catalog): Catalog {
+  function overlay<T extends { id: string }>(original: T[], translated: T[]) {
+    const byId = new Map(translated.map((item) => [item.id, item]));
+    return original.map((item) => byId.get(item.id) ?? item);
+  }
+  return {
+    ...base,
+    locale: pack.locale,
+    paths: overlay(base.paths, pack.paths),
+    topics: overlay(base.topics, pack.topics),
+    concepts: { ...base.concepts, ...pack.concepts },
+    groups: { ...base.groups, ...pack.groups },
+    skills: overlay(base.skills, pack.skills),
+    placement: pack.placement ?? base.placement,
+  };
+}
+
+export function contentLocale(catalog: Catalog, id: string): string {
+  const meta = catalog.concepts[id];
+  return meta?.locale ?? catalog.topics.find((tp) => tp.id === meta?.topicId)?.locale ?? catalog.locale;
+}
+
 export class ContentLibrary {
   readonly manifest: ContentManifest;
   readonly locale: string;
@@ -48,9 +71,13 @@ export class ContentLibrary {
     const manifest = JSON.parse(await fetchText('manifest.json')) as ContentManifest;
     const pub = import.meta.env.VITE_LUMEN_PUBLIC_KEY;
     if (pub && !(await verifySignature(manifest, pub))) throw new Error('Invalid content signature');
-    const locale = manifest.locales[preferred] ? preferred : Object.keys(manifest.locales)[0];
-    const catalog = await fetchVerified<Catalog>(manifest.locales[locale].catalog);
-    return new ContentLibrary(manifest, locale, catalog);
+    const locale = Object.hasOwn(manifest.locales, preferred) ? preferred : manifest.locales.en ? 'en' : Object.keys(manifest.locales)[0];
+    const entry = manifest.locales[locale];
+    const [catalog, base] = await Promise.all([
+      fetchVerified<Catalog>(entry.catalog),
+      entry.base ? fetchVerified<Catalog>(manifest.locales[entry.base].catalog) : null,
+    ]);
+    return new ContentLibrary(manifest, locale, base ? localiseCatalog(base, catalog) : catalog);
   }
 
   // Workbox precaches the raw files for offline use, and native apps ship them.
@@ -58,7 +85,8 @@ export class ContentLibrary {
   topic(topicId: string): Promise<TopicBundle> {
     let p = this.topics.get(topicId);
     if (!p) {
-      const entry = this.manifest.locales[this.locale].topics[topicId];
+      const pack = this.manifest.locales[this.locale];
+      const entry = pack.topics[topicId] ?? (pack.base && this.manifest.locales[pack.base].topics[topicId]);
       if (!entry) return Promise.reject(new Error(`Unbekanntes Topic ${topicId}`));
       p = fetchVerified<TopicBundle>(entry);
       p.catch(() => this.topics.delete(topicId));

@@ -29,7 +29,7 @@ test.describe('profile and settings', () => {
     await page.getByRole('switch', { name: /Hoher Kontrast/ }).or(page.getByLabel(/Hoher Kontrast/)).first().click();
     await expect(html).toHaveAttribute('data-contrast', 'high');
 
-    await page.getByRole('group', { name: 'Sprache' }).getByRole('button', { name: 'English' }).click();
+    await page.getByRole('combobox', { name: 'Sprache' }).selectOption('en');
     await expect(html).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
     await expect(page.locator('.tabbar')).toContainText('Learn');

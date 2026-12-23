@@ -5,8 +5,8 @@
  */
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { canonicalJson, compileContent, splitBundles, type ContentManifest } from '@lumen/engine';
-import { loadSourceFiles, sha256 } from '@lumen/cli';
+import { canonicalJson, type ContentManifest } from '@lumen/engine';
+import { languageBundles, loadSourceFiles, sha256 } from '@lumen/cli';
 
 export function lumenContent(): Plugin {
   const dir = resolve(process.env.LUMEN_CONTENT_DIR ?? resolve(import.meta.dirname, '../../content'));
@@ -28,10 +28,8 @@ export function lumenContent(): Plugin {
     const sources = await loadSourceFiles(dir);
     const files = new Map<string, string>();
     const manifest: ContentManifest = { format: 'lumen-content', schema: '0.1', version: 'dev', generatedAt: new Date().toISOString(), locales: {} };
-    for (const locale of ['de', 'en']) {
-      const { course } = compileContent(sources, locale);
-      const { catalog, topics } = splitBundles(course);
-      const entry: ContentManifest['locales'][string] = { catalog: { path: '', sha256: '' }, topics: {} };
+    for (const { locale, base, catalog, topics } of languageBundles(sources)) {
+      const entry: ContentManifest['locales'][string] = { ...(base ? { base } : {}), catalog: { path: '', sha256: '' }, topics: {} };
       for (const t of topics) {
         const json = JSON.stringify(t);
         const path = `${locale}/topics/${t.topicId}.json`;

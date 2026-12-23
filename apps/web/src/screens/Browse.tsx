@@ -14,12 +14,33 @@ export { SUBJECTS as SUBJECT_ORDER } from '../components/SubjectArt.tsx';
 
 const conceptsOf = (tp: Topic) => tp.units.flatMap((u) => u.concepts);
 
+// Disambiguate multiple articles at the same publisher without displaying a long raw path.
+function sourceLabel(url: URL, others: URL[]) {
+  const publisher = url.hostname.replace(/^www\./, '');
+  if (!others.some((other) => other !== url && other.hostname === url.hostname)) return publisher;
+  const slug = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
+  const label = slug.replace(/_en$|\.html?$/i, '').replace(/[-_]/g, ' ');
+  return `${publisher} · ${label || others.indexOf(url) + 1}`;
+}
+
 export function TopicScreen({ topicId }: { topicId: string }) {
   const { t, lib, progress, events, settings } = useApp();
   const { mode: guide } = useGuideMode();
   const topic = lib?.catalog.topics.find((tp) => tp.id === topicId);
   if (!lib || !topic) return <main id="main"><Empty icon="search" action={<a className="btn primary" href={href('discover')}>{t('home.allCourses')}</a>}>{t('discover.none')}</Empty></main>;
   const all = conceptsOf(topic);
+  const references = all.flatMap((id) => {
+    const lesson = lib.catalog.concepts[id];
+    const urls = lesson?.sources?.flatMap((source) => {
+      try {
+        const url = new URL(source);
+        return url.protocol === 'https:' ? [url] : [];
+      } catch {
+        return [];
+      }
+    });
+    return lesson?.part === 1 && urls?.length ? [{ id, title: lesson.title, urls }] : [];
+  });
   const done = all.filter((c) => progress.completedConcepts.has(c)).length;
   const minutes = all.reduce((s, c) => s + (lib.catalog.concepts[c]?.estimated_minutes ?? 0), 0);
   const reviewed = new Set(events.flatMap((e) => (e.type === 'review_session_completed' && e.unitId ? [e.unitId] : [])));
@@ -92,6 +113,23 @@ export function TopicScreen({ topicId }: { topicId: string }) {
             <Icon name="chevron" size={16} />
           </a>
         </section>
+      )}
+      {references.length > 0 && (
+        <details className="lesson-sources">
+          <summary>{t('topic.sources')}</summary>
+          {references.map(({ id, title, urls }) => (
+            <div key={id}>
+              <strong>{title}</strong>
+              <ul>
+                {urls.map((url) => (
+                  <li key={url.href}>
+                    <a href={url.href} target="_blank" rel="noopener noreferrer" className="inline-link">{sourceLabel(url, urls)}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
       )}
       <p className="license">{t('topic.license', { license: topic.license, authors: topic.authors.join(', ') })}</p>
     </main>
@@ -231,7 +269,7 @@ function Roadmap({ subject, topics, doneIn }: { subject: string; topics: Topic[]
       <div className="roadmap-head">
         <SubjectArt area={subject} />
         <div className="rh-body">
-          <p className="eyebrow">{t('discover.roadmap')}</p>
+          <p className="eyebrow">{t(subject === 'world' ? 'home.path' : 'discover.roadmap')}</p>
           <h1>{t(`areaLong.${subject}` as 'areaLong.math')}</h1>
           {path?.description && <p className="muted">{path.description}</p>}
           <div className="roadmap-actions">

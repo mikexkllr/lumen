@@ -1,0 +1,152 @@
+id: world.global.lab
+type: concept
+title: Stress test a dollar invoice
+summary: Sol owes 1000 dollars. A forward fixes 85 euro cents per dollar for part of the bill. Change the market price and the share covered. When do the lines overlap?
+locale: en
+license: CC-BY-SA-4.0
+authors:
+  - Lumen-Team
+sources:
+  - https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis
+  - https://www.ecb.europa.eu/press/financial-stability-publications/fsr/html/ecb.fsr202205~f207f46ea0.en.html
+  - https://www.bis.org/publications/cgfs-paper-71-foreign-currency-funding-risk-and-cross-border-liquidity
+skills:
+  - world.global
+estimated_minutes: 9
+steps:
+  - id: intro
+    kind: explain
+    intro: true
+    title: Stress test a dollar invoice
+    body: Sol owes 1000 dollars. A forward fixes 85 euro cents per dollar for part of the bill. Change the market price and the share covered. When do the lines overlap?
+    visual:
+      widget: sim
+      interactive: true
+      alt: No contract · Contract
+      params:
+        scene: fxHedge
+  - id: step2
+    kind: problem
+    widget: sim
+    params:
+      scene: fxHedge
+      controls:
+        spot:
+          value: 115
+          fixed: true
+        hedged:
+          value: 0
+    prompt: The dollar costs 115 cents. Adjust the hedge so that Sol pays exactly €940.
+    hints:
+      - Each dollar covered saves 30 cents. That saves €30 per 100 dollars.
+    explanation: 700 dollars at 85 cents cost €595. Another 300 dollars at 115 cents cost €345. That makes €940.
+    answer:
+      cost: 940
+  - id: step3
+    kind: explain
+    body: Now Sol covers **the entire bill** at 85 cents. The price for that date falls to 75 cents. Sol still pays €850 at maturity. Its contract is worth €100 less than a new one at market rates.
+  - id: step4
+    kind: problem
+    widget: numeric
+    params:
+      unit: €
+    variants:
+      params:
+        x: int[10,90]
+      defaults:
+        x: 30
+    answer:
+      value: "{{100-x}}"
+    prompt: The contract now requires €100 in cash collateral. Sol has €{{x}} available. How many euros is Sol short today?
+    hints:
+      - Collateral ties up cash today.
+      - Subtract {{x}} from 100.
+    explanation: 100 − {{x}} = {{100-x}}. The bank returns the collateral once Sol performs. The price is fixed but Sol needs cash early.
+  - id: step5
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: The bank refuses to lend
+          correct: true
+        - label: The seller repeats the same price
+          feedback: When does Sol need the money?
+        - label: The exchange rate stays at 75 cents
+          feedback: When does Sol need the money?
+    prompt: Sol plans to borrow the shortfall. What could jeopardise payment despite the fixed price?
+    hints:
+      - When does Sol need the money?
+    explanation: Hedging limits currency risk. Funding may still dry up. Whether collateral is due depends on the contract.
+  - id: step6
+    depth: 2
+    kind: explain
+    body: What sets a **forward rate**? In a fresh example, 100 dollars cost €80 today. Euros earn 5% for one year and dollars earn 12%. Ignore fees and defaults. Borrowing and lending rates are the same in each currency.
+  - id: step7
+    depth: 2
+    kind: problem
+    widget: order
+    params:
+      items:
+        - label: Borrow €80
+        - label: Buy 100 dollars
+        - label: Invest the dollars at 12%
+        - label: Deliver 112 dollars
+    prompt: How can a bank secure delivery of 112 dollars in a year?
+    hints:
+      - What must be in the dollar account first?
+    explanation: The bank then owes €84 and delivers 112 dollars. A price of 84 ÷ 112 = €0.75 per dollar exactly covers its cost.
+  - id: step8
+    depth: 2
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: The cost of locking in delivery
+          correct: true
+        - label: A certain forecast of the exchange rate
+          feedback: Compare the two interest rates.
+        - label: A rate set by the central bank
+          feedback: Compare the two interest rates.
+    prompt: What does 75 cents represent in this model?
+    hints:
+      - Compare the two interest rates.
+    explanation: Covered interest parity links interest rates and exchange rates. A gap would allow traders to lock in a profit in the model by taking offsetting positions.
+  - id: step9
+    depth: 3
+    kind: explain
+    body: Suppose someone agrees to pay 78 cents per dollar. Borrowing, exchanging and investing still costs 75 cents per dollar. Why might the gap persist in practice?
+  - id: step10
+    depth: 3
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Additional funding and capital costs at the bank
+          correct: true
+        - label: The colour of the banknotes
+          feedback: What resources does this trade require?
+        - label: A new name for the forward rate
+          feedback: What resources does this trade require?
+    prompt: What could eat into the apparent profit of 3 cents?
+    hints:
+      - What resources does this trade require?
+    explanation: The bank needs balance sheet capacity and has risk limits. When demand for hedges is strong a price gap can persist.
+  - id: step11
+    depth: 3
+    kind: problem
+    widget: match
+    params:
+      pairs:
+        - left: Dollar rises on the uncovered share
+          right: Currency risk
+        - left: Collateral due immediately
+          right: Liquidity need
+        - left: Bank fails to deliver dollars
+          right: Counterparty default
+    prompt: Match each exposure to a risk.
+    hints:
+      - Is it about price, timing or performance?
+    explanation: Risks can interact under stress. If a counterparty fails, Sol may have to replace the dollars immediately at a higher price.
+srs:
+  cards_from:
+    - step4

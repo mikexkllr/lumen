@@ -450,7 +450,11 @@ export function formatNumber(n: number, locale: string): string {
   if (!Number.isFinite(n)) return String(n);
   const r = Math.round(n * 1e9) / 1e9;
   const s = String(r);
-  return locale.startsWith('de') ? s.replace('.', ',') : s;
+  return decimalSeparator(locale) === ',' ? s.replace('.', ',') : s;
+}
+
+export function decimalSeparator(locale: string) {
+  return /^(de|es|it|fr|pt|nl|pl|ro|sv|tr|uk|ru|id|vi|bg|hr|cs|da|et|fi|el|hu|lv|lt|sk|sl)(-|$)/i.test(locale) ? ',' : '.';
 }
 
 const SCALE: [number, [string, string], string][] = [

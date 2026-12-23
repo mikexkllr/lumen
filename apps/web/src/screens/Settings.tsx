@@ -1,3 +1,4 @@
+import { LanguageNote, LanguageSelect } from '../components/LanguageSelect.tsx';
 /**
  * Settings, away from the profile: a short list of what can be set, each on a page of its
  * own. The profile shows who you are and how far you have come; this is where the app is
@@ -77,7 +78,11 @@ function Look() {
     <>
       <ThemePicker />
       <div className="list">
-        <div className="list-row"><span className="lbl">{t('settings.language')}</span><Segmented label={t('settings.language')} value={settings.locale} options={[{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }]} onChange={(v) => updateSettings({ locale: v })} /></div>
+        <div className="list-row language-row">
+          <span className="lbl">{t('settings.language')}</span>
+          <LanguageSelect className="input" />
+          <LanguageNote />
+        </div>
         <div className="list-row"><span className="lbl">{t('settings.fontSize')}</span><Segmented label={t('settings.fontSize')} value={settings.fontScale} options={[{ value: 0.9, label: 'S' }, { value: 1, label: 'M' }, { value: 1.15, label: 'L' }, { value: 1.3, label: 'XL' }]} onChange={(v) => updateSettings({ fontScale: v })} /></div>
       </div>
       <div className="list" style={{ marginTop: 12 }}>
@@ -106,9 +111,10 @@ function Sound() {
   const [info, setInfo] = useState<VoiceInfo | null>(null);
   const speaking = useSpeaking();
   useEffect(() => {
-    void voiceInfo().then(setInfo);
+    if (settings.locale === 'en' || settings.locale === 'de') void voiceInfo().then(setInfo);
+    else setInfo({ enabled: false, provider: null });
     return stopSpeaking;
-  }, [settings.serverUrl]);
+  }, [settings.serverUrl, settings.locale]);
   return (
     <>
       <div className="list">

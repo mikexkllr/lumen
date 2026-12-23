@@ -60,7 +60,7 @@ async function main() {
       const keyPath = flag('key') ?? process.env.LUMEN_SIGNING_KEY_FILE;
       const signingKeyPem = process.env.LUMEN_SIGNING_KEY ?? (keyPath ? await readFile(keyPath, 'utf8') : undefined);
       try {
-        const { manifest, issues } = await buildBundles(dir, out, { locales: (flag('locales') ?? 'de,en').split(','), signingKeyPem });
+        const { manifest, issues } = await buildBundles(dir, out, { locales: flag('locales')?.split(','), signingKeyPem });
         const s = summarize(issues);
         console.log(`✔ Bundles geschrieben nach ${out} (Version ${manifest.version}, ${Object.keys(manifest.locales).join('/')}, ${s.warnings} Warnungen)${manifest.signature ? ' – signiert' : ''}`);
       } catch (e) {

@@ -1,0 +1,152 @@
+id: world.global.lab
+type: concept
+title: Die Dollarrechnung im Stresstest
+summary: Sol schuldet 1000 Dollar. Der Vertrag sichert für einen Teil davon 85 Eurocent je Dollar. Verändere den Marktpreis und den Anteil mit festem Kurs. Wann liegen die Linien übereinander?
+locale: de
+license: CC-BY-SA-4.0
+authors:
+  - Lumen-Team
+sources:
+  - https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis
+  - https://www.ecb.europa.eu/press/financial-stability-publications/fsr/html/ecb.fsr202205~f207f46ea0.en.html
+  - https://www.bis.org/publications/cgfs-paper-71-foreign-currency-funding-risk-and-cross-border-liquidity
+skills:
+  - world.global
+estimated_minutes: 9
+steps:
+  - id: intro
+    kind: explain
+    intro: true
+    title: Die Dollarrechnung im Stresstest
+    body: Sol schuldet 1000 Dollar. Der Vertrag sichert für einen Teil davon 85 Eurocent je Dollar. Verändere den Marktpreis und den Anteil mit festem Kurs. Wann liegen die Linien übereinander?
+    visual:
+      widget: sim
+      interactive: true
+      alt: Ohne Vertrag · Mit Vertrag
+      params:
+        scene: fxHedge
+  - id: step2
+    kind: problem
+    widget: sim
+    params:
+      scene: fxHedge
+      controls:
+        spot:
+          value: 115
+          fixed: true
+        hedged:
+          value: 0
+    prompt: Der Dollar kostet 115 Cent. Stelle den Anteil so ein, dass Sol genau 940 € zahlt.
+    hints:
+      - Jeder fest vereinbarte Dollar spart 30 Cent. Pro 100 Dollar sind das 30 €.
+    explanation: 700 Dollar zu 85 Cent kosten 595 €. Dazu kommen 300 Dollar zu 115 Cent für 345 €. Das ergibt 940 €.
+    answer:
+      cost: 940
+  - id: step3
+    kind: explain
+    body: Nun sichert Sol **den ganzen Betrag** zu 85 Cent ab. Der Marktpreis für dieselbe Lieferung fällt auf 75 Cent. Sol zahlt später weiterhin 850 €. Der Vertrag ist nun 100 € weniger wert als ein neuer zum Marktpreis.
+  - id: step4
+    kind: problem
+    widget: numeric
+    params:
+      unit: €
+    variants:
+      params:
+        x: int[10,90]
+      defaults:
+        x: 30
+    answer:
+      value: "{{100-x}}"
+    prompt: Jetzt verlangt die Bank laut Vertrag 100 € als Sicherheit. Sol hat {{x}} € frei. Wie viele Euro fehlen heute?
+    hints:
+      - Die Sicherheit bindet heute Geld.
+      - Zieh {{x}} von 100 ab.
+    explanation: 100 − {{x}} = {{100-x}}. Die Bank gibt die Sicherheit bei Erfüllung zurück. Der feste Preis schützt das Budget, doch Sol braucht vorab Geld.
+  - id: step5
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Die Bank lehnt den Kredit ab
+          correct: true
+        - label: Der Verkäufer nennt die gleiche Summe
+          feedback: Wann braucht Sol das Geld?
+        - label: Der Kurs bleibt bei 75 Cent
+          feedback: Wann braucht Sol das Geld?
+    prompt: Sol will die Lücke mit einem Kredit schließen. Was gefährdet die Zahlung trotz festem Kurs?
+    hints:
+      - Wann braucht Sol das Geld?
+    explanation: Ein Kursrisiko wurde begrenzt. Das Risiko, heute kein Geld zu bekommen, bleibt. Die Pflicht zur Sicherheit hängt vom Vertrag ab.
+  - id: step6
+    depth: 2
+    kind: explain
+    body: Wie entsteht ein **Terminkurs**? In einem neuen Beispiel kosten 100 Dollar heute 80 €. Für ein Jahr gibt es auf Euro 5 % und auf Dollar 12 %. Wir lassen Gebühren, Ausfälle und Zinsunterschiede zwischen Kredit und Anlage weg.
+  - id: step7
+    depth: 2
+    kind: problem
+    widget: order
+    params:
+      items:
+        - label: 80 € leihen
+        - label: In 100 Dollar tauschen
+        - label: Dollar zu 12 % anlegen
+        - label: 112 Dollar liefern
+    prompt: Wie sichert eine Bank heute eine Lieferung von 112 Dollar in einem Jahr?
+    hints:
+      - Was muss zuerst auf dem Dollarkonto liegen?
+    explanation: Die Bank schuldet dann 84 € und liefert 112 Dollar. Ein Preis von 84 ÷ 112 = 0,75 € je Dollar deckt genau die Kosten.
+  - id: step8
+    depth: 2
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Die Kosten der abgesicherten Lieferung
+          correct: true
+        - label: Eine sichere Vorhersage des Kurses
+          feedback: Vergleiche die beiden Zinsen.
+        - label: Den Kurs, den die Zentralbank vorschreibt
+          feedback: Vergleiche die beiden Zinsen.
+    prompt: Was zeigt der Preis von 75 Cent in diesem Modell?
+    hints:
+      - Vergleiche die beiden Zinsen.
+    explanation: Die gedeckte Zinsparität verbindet Zinsen und Kurse. Bei Abweichungen könnte man im Modell durch gegenläufige Geschäfte sicher verdienen.
+  - id: step9
+    depth: 3
+    kind: explain
+    body: Nehmen wir an, jemand zahlt fest 78 Cent je Dollar. Leihen, tauschen und anlegen kostet weiter 75 Cent je Dollar. Warum verschwindet der Abstand in der Praxis nicht immer sofort?
+  - id: step10
+    depth: 3
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Zusätzliche Kosten der Bank für Finanzierung und Kapital
+          correct: true
+        - label: Die Farbe der Banknoten
+          feedback: Welchen Einsatz erfordert das Geschäft?
+        - label: Ein anderer Name für den Terminkurs
+          feedback: Welchen Einsatz erfordert das Geschäft?
+    prompt: Welcher Faktor kann den scheinbar sicheren Gewinn von 3 Cent schmälern?
+    hints:
+      - Welchen Einsatz erfordert das Geschäft?
+    explanation: Die Bank muss Platz in ihrer Bilanz haben und Grenzen für Risiken einhalten. Bei großer Nachfrage nach Absicherung kann deshalb ein Preisabstand bleiben.
+  - id: step11
+    depth: 3
+    kind: problem
+    widget: match
+    params:
+      pairs:
+        - left: Kurs für den offenen Teil steigt
+          right: Währungsrisiko
+        - left: Sicherheit ist sofort fällig
+          right: Bedarf an Liquidität
+        - left: Bank liefert die Dollar nicht
+          right: Ausfall des Vertragspartners
+    prompt: Ordne die drei Risiken zu.
+    hints:
+      - Geht es um Preis, Zeitpunkt oder Vertragstreue?
+    explanation: Unter Stress können die Risiken zusammenwirken. Fällt ein Partner aus, muss Sol eventuell sofort neue Dollar zum höheren Preis beschaffen.
+srs:
+  cards_from:
+    - step4

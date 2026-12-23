@@ -1,3 +1,5 @@
+import { translate } from '../lib/i18n.ts';
+import { preferredLocale } from '../lib/locales.ts';
 /** Micro-interactions: estimate slider, swipe deck, cloze text, "teach Lux" and discover cards. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -222,6 +224,7 @@ export function TeachView({ params, state, dispatch, readOnly, locale, result, l
 // ---------------- Flip (discover cards) ----------------
 
 export function FlipView({ params, state, dispatch, readOnly, locale }: WidgetViewProps<FlipParams, FlipState>) {
+  const lang = preferredLocale([locale]);
   const chain = params.layout !== 'grid';
   const opened = state.open.filter(Boolean).length;
   const all = opened === params.cards.length;
@@ -241,14 +244,14 @@ export function FlipView({ params, state, dispatch, readOnly, locale }: WidgetVi
                 className="flip-card"
                 disabled={readOnly || open || locked}
                 aria-expanded={open}
-                aria-label={open ? `${front}: ${spokenLabel(c.back, locale)}` : locked ? tr(locale, `${front} – erst die Karte davor aufdecken`, `${front} – uncover the card before first`) : tr(locale, `${front} – aufdecken`, `${front} – uncover`)}
+                aria-label={open ? `${front}: ${spokenLabel(c.back, locale)}` : locked ? tr(locale, `${front} – erst die Karte davor aufdecken`, `${front} – uncover the card before first`) : translate(lang, 'flip.open', { label: front })}
                 onClick={() => can && dispatch({ type: 'flip', index: i })}
               >
                 <motion.span className="flip-inner" initial={false} animate={{ rotateY: open ? 180 : 0 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }}>
                   <span className="flip-face front" aria-hidden={open}>
                     <span className="flip-icon" aria-hidden="true">{c.icon}</span>
                     <span className="flip-label">{inline(c.front, `f${i}`)}</span>
-                    <span className="flip-tap" aria-hidden="true">{locked ? '🔒' : tr(locale, 'Antippen', 'Tap')}</span>
+                    <span className="flip-tap" aria-hidden="true">{locked ? '🔒' : translate(lang, 'flip.tap')}</span>
                   </span>
                   <span className="flip-face back" aria-hidden={!open}>
                     <span className="flip-mini" aria-hidden="true">{c.icon} {inline(c.front, `m${i}`)}</span>
@@ -265,7 +268,7 @@ export function FlipView({ params, state, dispatch, readOnly, locale }: WidgetVi
       </ol>
       <p className={`flip-progress ${all ? 'done' : ''}`} aria-live="polite">
         <span className="dots" aria-hidden="true">{state.open.map((o, i) => <i key={i} className={o ? 'on' : ''} />)}</span>
-        {all ? tr(locale, 'Alles entdeckt!', 'All discovered!') : tr(locale, `${opened} von ${params.cards.length} entdeckt`, `${opened} of ${params.cards.length} discovered`)}
+        {all ? translate(lang, 'flip.done') : translate(lang, 'flip.progress', { n: opened, total: params.cards.length })}
       </p>
     </div>
   );

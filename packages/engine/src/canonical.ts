@@ -15,7 +15,7 @@ export interface ContentManifest {
   schema: string;
   version: string;
   generatedAt: string;
-  locales: Record<string, { catalog: { path: string; sha256: string }; topics: Record<string, { path: string; sha256: string }> }>;
+  locales: Record<string, { base?: string; catalog: { path: string; sha256: string }; topics: Record<string, { path: string; sha256: string }> }>;
   signature?: { alg: 'Ed25519'; publicKey: string; value: string };
 }
 

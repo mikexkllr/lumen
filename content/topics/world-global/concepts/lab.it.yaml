@@ -1,0 +1,152 @@
+id: world.global.lab
+type: concept
+title: Prova di stress per una fattura in dollari
+summary: Sol deve 1000 dollari. Un contratto fissa 85 centesimi di euro per dollaro su una parte. Cambia il prezzo di mercato e la quota coperta. Quando coincidono le linee?
+locale: it
+license: CC-BY-SA-4.0
+authors:
+  - Lumen-Team
+sources:
+  - https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis
+  - https://www.ecb.europa.eu/press/financial-stability-publications/fsr/html/ecb.fsr202205~f207f46ea0.en.html
+  - https://www.bis.org/publications/cgfs-paper-71-foreign-currency-funding-risk-and-cross-border-liquidity
+skills:
+  - world.global
+estimated_minutes: 9
+steps:
+  - id: intro
+    kind: explain
+    intro: true
+    title: Prova di stress per una fattura in dollari
+    body: Sol deve 1000 dollari. Un contratto fissa 85 centesimi di euro per dollaro su una parte. Cambia il prezzo di mercato e la quota coperta. Quando coincidono le linee?
+    visual:
+      widget: sim
+      interactive: true
+      alt: Senza contratto · Con contratto
+      params:
+        scene: fxHedge
+  - id: step2
+    kind: problem
+    widget: sim
+    params:
+      scene: fxHedge
+      controls:
+        spot:
+          value: 115
+          fixed: true
+        hedged:
+          value: 0
+    prompt: Il dollaro costa 115 centesimi. Regola la copertura per pagare esattamente 940 €.
+    hints:
+      - Ogni dollaro coperto fa risparmiare 30 centesimi. Sono 30 € per ogni 100 dollari.
+    explanation: 700 dollari a 85 centesimi costano 595 €. Altri 300 dollari a 115 centesimi costano 345 €. In tutto sono 940 €.
+    answer:
+      cost: 940
+  - id: step3
+    kind: explain
+    body: Ora Sol copre **l’intera fattura** a 85 centesimi. Il prezzo di mercato per la stessa data scende a 75 centesimi. Sol pagherà ancora 850 € alla scadenza. Il contratto vale 100 € meno di uno nuovo a prezzi di mercato.
+  - id: step4
+    kind: problem
+    widget: numeric
+    params:
+      unit: €
+    variants:
+      params:
+        x: int[10,90]
+      defaults:
+        x: 30
+    answer:
+      value: "{{100-x}}"
+    prompt: Il contratto richiede ora 100 € di garanzia in contanti. Sol dispone di {{x}} €. Quanti euro mancano oggi?
+    hints:
+      - La garanzia blocca denaro oggi.
+      - Sottrai {{x}} da 100.
+    explanation: 100 − {{x}} = {{100-x}}. La banca restituisce la garanzia dopo l’adempimento. Il prezzo è fisso ma Sol ha bisogno di denaro in anticipo.
+  - id: step5
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: La banca rifiuta il prestito
+          correct: true
+        - label: Il venditore ripete lo stesso prezzo
+          feedback: Quando serve il denaro?
+        - label: Il cambio resta a 75 centesimi
+          feedback: Quando serve il denaro?
+    prompt: Sol vuole prendere a prestito la differenza. Cosa può mettere a rischio il pagamento nonostante il prezzo fisso?
+    hints:
+      - Quando serve il denaro?
+    explanation: La copertura limita il rischio di cambio. Resta il rischio di non trovare finanziamenti. L’obbligo di garanzia dipende dal contratto.
+  - id: step6
+    depth: 2
+    kind: explain
+    body: Come si forma il **cambio a termine**? Ora 100 dollari costano 80 €. Il tasso annuo è del 5 % in euro e del 12 % in dollari. Senza commissioni o insolvenze, in ciascuna valuta i tassi attivi e passivi coincidono.
+  - id: step7
+    depth: 2
+    kind: problem
+    widget: order
+    params:
+      items:
+        - label: Prendere a prestito 80 €
+        - label: Comprare 100 dollari
+        - label: Investire i dollari al 12 %
+        - label: Consegnare 112 dollari
+    prompt: Come può una banca assicurarsi oggi la consegna di 112 dollari tra un anno?
+    hints:
+      - Cosa deve avere prima sul conto in dollari?
+    explanation: La banca dovrà 84 € e consegnerà 112 dollari. Il prezzo di 84 ÷ 112 = 0,75 € per dollaro copre esattamente il costo.
+  - id: step8
+    depth: 2
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Il costo per assicurarsi la consegna
+          correct: true
+        - label: Una previsione certa del cambio
+          feedback: Confronta i due tassi di interesse.
+        - label: Un cambio imposto dalla banca centrale
+          feedback: Confronta i due tassi di interesse.
+    prompt: Cosa rappresentano i 75 centesimi nel modello?
+    hints:
+      - Confronta i due tassi di interesse.
+    explanation: La parità coperta dei tassi collega interessi e cambi. Nel modello uno scarto permetterebbe di assicurarsi un guadagno con operazioni di segno opposto.
+  - id: step9
+    depth: 3
+    kind: explain
+    body: Qualcuno accetta di pagare 78 centesimi per dollaro. Prendere a prestito, cambiare e investire costa ancora 75 centesimi per dollaro. Perché la differenza può persistere nella pratica?
+  - id: step10
+    depth: 3
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Costi aggiuntivi di finanziamento e capitale della banca
+          correct: true
+        - label: Il colore delle banconote
+          feedback: Quali risorse servono per l’operazione?
+        - label: Un altro nome per il cambio a termine
+          feedback: Quali risorse servono per l’operazione?
+    prompt: Cosa può ridurre il guadagno apparente di 3 centesimi?
+    hints:
+      - Quali risorse servono per l’operazione?
+    explanation: La banca deve avere capacità di bilancio e rispettare limiti di rischio. Se la domanda di coperture è forte, lo scarto può persistere.
+  - id: step11
+    depth: 3
+    kind: problem
+    widget: match
+    params:
+      pairs:
+        - left: Rincaro sulla quota scoperta
+          right: Rischio di cambio
+        - left: Garanzia dovuta subito
+          right: Fabbisogno di liquidità
+        - left: La banca non consegna i dollari
+          right: Insolvenza della controparte
+    prompt: Abbina i casi ai rischi.
+    hints:
+      - Conta il prezzo, il momento o l’adempimento?
+    explanation: In una crisi i rischi possono interagire. Se la controparte non adempie, Sol potrebbe dover ricomprare subito i dollari a un prezzo più alto.
+srs:
+  cards_from:
+    - step4

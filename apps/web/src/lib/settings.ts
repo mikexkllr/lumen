@@ -1,3 +1,4 @@
+import { preferredLocale } from './locales.ts';
 import { detectLocale, translate, type UiLocale } from './i18n.ts';
 import { syncSystemBars } from './systemBars.ts';
 import { resolvedTheme } from './theme.ts';
@@ -114,7 +115,7 @@ export function migrateSettings(raw: Legacy): Settings {
   const depth = ([1, 2, 3] as const).find((d) => d === s.depth) ?? 1;
   const seenTips = Array.isArray(s.seenTips) ? s.seenTips.filter((x) => typeof x === 'string') : [];
   const theme = s.theme === 'dark' || s.theme === 'light' ? s.theme : 'system';
-  return { ...s, theme, pathId, interests, account, fontScale, dailyGoal, depth, seenTips, voice: s.voice !== false };
+  return { ...s, locale: preferredLocale([s.locale]), theme, pathId, interests, account, fontScale, dailyGoal, depth, seenTips, voice: s.voice !== false };
 }
 
 export function loadSettings(): Settings {

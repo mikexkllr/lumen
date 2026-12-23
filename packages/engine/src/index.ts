@@ -1,4 +1,5 @@
 export * from './schema.ts';
+export * from './languages.ts';
 export * from './expr.ts';
 export * from './math.ts';
 export * from './rng.ts';
@@ -50,7 +51,7 @@ export { swipeWidget, type SwipeParams, type SwipeState } from './widgets/swipe.
 export { flipWidget, flipCanOpen, type FlipParams, type FlipState } from './widgets/flip.ts';
 export { clozeWidget, clozeParts, clozeBank, type ClozeParams, type ClozeState } from './widgets/cloze.ts';
 export { teachWidget, teachHits, teachNeeded, TEACH_MAX, type TeachParams, type TeachState } from './widgets/teach.ts';
-export { simWidget, simControls, simOutputs, simCompute, SIM_SCENES, NEURON_POINTS, sirSeries, logisticSeries, predatorSeries, type SimParams, type SimState, type SimControl, type SimOutput } from './widgets/sim.ts';
+export { simWidget, simLabel, simControls, simOutputs, simCompute, SIM_SCENES, NEURON_POINTS, sirSeries, logisticSeries, predatorSeries, type SimParams, type SimState, type SimControl, type SimOutput } from './widgets/sim.ts';
 export { figureWidget, figureText, figureLabels, barTotal, clockTime, columnDigits, gateValues, gateShown, GATE_KINDS, GATE_NAMES, OPAMP_PARTS_OF, TRANSISTOR_PARTS_OF, type GateKind, CELL_PARTS, CELL_PART_NAMES, type CellPart, lensImage, rayPath, plotValue, moleculeOf, nodeLayers, nodeEdges, FIGURE_SCENES, FIGURE_TONES, FIGURE_SHAPES, CIRCUIT_PARTS, MOLECULES, MOLECULE_NAMES, type FigureParams, type FigureScene, type FigureOf, type FigureTone, type FigureLabel } from './widgets/figure.ts';
 export { FIGURE_SAMPLES } from './widgets/figure-samples.ts';
 export { GAME_SAMPLES } from './widgets/gameSamples.ts';

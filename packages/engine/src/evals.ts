@@ -25,6 +25,8 @@ export interface EvalOptions {
   variantSamples?: number;
   fuzzRuns?: number;
   fuzzDepth?: number;
+  /** When building a partial translation, inherited lessons have already passed the base build. */
+  inheritedLocale?: string;
 }
 
 export interface EvalStats {
@@ -445,7 +447,9 @@ export function runEvals(course: Course, opts: EvalOptions = {}): EvalReport {
   const topicCycle = findCycle(new Map(course.topics.map((t) => [t.id, t.prerequisites])));
   if (topicCycle) issues.push({ level: 'error', code: 'graph.cycle', message: `Zyklus in Topic-Voraussetzungen: ${topicCycle.join(' → ')}` });
 
-  for (const c of Object.values(course.concepts)) issues.push(...evalConcept(c, course.files[c.id], opts, stats));
+  for (const c of Object.values(course.concepts)) {
+    if (c.locale !== opts.inheritedLocale) issues.push(...evalConcept(c, course.files[c.id], opts, stats));
+  }
 
   if (course.placement) {
     for (const item of course.placement.items) {

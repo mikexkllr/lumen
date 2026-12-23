@@ -1,8 +1,8 @@
 /** Animated lab scenes for the `sim` widget. Physics lives in the engine; this file only draws. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { evalMath, formatNumber, logisticSeries, NEURON_POINTS, parseMath, predatorSeries, sirSeries, simCompute, simControls, simOutputs, simWidget, type SimParams, type SimState } from '@lumen/engine';
+import { evalMath, formatNumber, logisticSeries, NEURON_POINTS, parseMath, predatorSeries, sirSeries, simCompute, simLabel, simControls, simOutputs, simWidget, type SimParams, type SimState } from '@lumen/engine';
 import { printed, sliderRow } from './Plane.tsx';
-import { tr, type WidgetViewProps } from './types.ts';
+import { type WidgetViewProps } from './types.ts';
 
 const W = 320;
 const H = 180;
@@ -761,8 +761,36 @@ function Spring({ v, o, t }: SceneProps) {
   );
 }
 
+function FxHedge({ v, o, p, locale }: SceneProps) {
+  const x = (spot: number) => 48 + (spot - 60) * 4.1;
+  const y = (cost: number) => 144 - (cost - 600) * 0.17;
+  const at = (spot: number) => simCompute(p, { ...v, spot }).cost;
+  const [market, cost] = simOutputs({ ...p, show: undefined });
+  return (
+    <g fontSize="10" fill="var(--ink-2)" fontWeight="600">
+      <path d="M12 15h18" stroke="var(--ink-3)" strokeWidth="2" strokeDasharray="4 3" />
+      <text x="35" y="18">{simLabel(market.label, locale)}</text>
+      <path d="M163 15h18" stroke="var(--accent)" strokeWidth="3" />
+      <text x="186" y="18">{simLabel(cost.label, locale)}</text>
+      {[600, 850, 1000, 1200].map((eur) => (
+        <g key={eur}>
+          <line x1="48" x2="294" y1={y(eur)} y2={y(eur)} stroke="var(--line-2)" />
+          <text x="41" y={y(eur) + 3} textAnchor="end">{eur} €</text>
+        </g>
+      ))}
+      {[60, 85, 100, 120].map((spot) => <text key={spot} x={x(spot)} y="158" textAnchor="middle">{spot}</text>)}
+      <text x="171" y="174" textAnchor="middle">ct/USD</text>
+      <path d="M48 144L294 42" stroke="var(--ink-3)" strokeWidth="2" strokeDasharray="4 3" />
+      <line x1={x(v.spot)} x2={x(v.spot)} y1="36" y2="144" stroke="var(--axis)" strokeDasharray="2 2" />
+      <line x1="48" x2="294" y1={y(at(60))} y2={y(at(120))} stroke="var(--accent)" strokeWidth="3" />
+      <circle cx={x(v.spot)} cy={y(o.market)} r="6" stroke="var(--ink-3)" strokeWidth="2" fill="var(--surface)" />
+      <circle cx={x(v.spot)} cy={y(o.cost)} r="4" fill="var(--accent)" />
+    </g>
+  );
+}
+
 const SCENES: Record<string, (p: SceneProps) => ReactNode> = {
-  projectile: Projectile, pendulum: Pendulum, wave: Wave, circuit: Circuit, gas: Gas, lever: Lever, tangent: Tangent, riemann: Riemann,
+  fxHedge: FxHedge, projectile: Projectile, pendulum: Pendulum, wave: Wave, circuit: Circuit, gas: Gas, lever: Lever, tangent: Tangent, riemann: Riemann,
   unitcircle: UnitCircle, neuron: Neuron, descent: Descent, normal: Normal, decay: Decay, growth: Growth, lens: Lens, orbit: Orbit,
   arrhenius: Arrhenius, population: Population, epidemic: Epidemic, hardy: Hardy, enzyme: Enzyme, predator: Predator,
   rc: Rc, divider: Divider, lowpass: Lowpass, resonance: Resonance, transformer: Transformer, sampling: Sampling, spring: Spring,
@@ -787,15 +815,15 @@ export function SimView({ params, state, dispatch, readOnly, locale, result }: W
         <div className="sim-out">
           {outputs.map((o) => (
             <div key={o.id} className="sim-read">
-              <span className="l">{tr(locale, o.label.de, o.label.en)}</span>
+              <span className="l">{simLabel(o.label, locale)}</span>
               <span className="v">{Number.isFinite(out[o.id]) && Math.abs(out[o.id]) < 9000 ? printed(formatNumber(out[o.id], locale)) : '∞'}{o.unit ? <small> {o.unit}</small> : null}</span>
             </div>
           ))}
         </div>
       )}
       {controls.map((c) => (
-        <div className={sliderRow(tr(locale, c.label.de, c.label.en))} key={c.id}>
-          <label htmlFor={`sim-${c.id}`}>{tr(locale, c.label.de, c.label.en)}</label>
+        <div className={sliderRow(simLabel(c.label, locale))} key={c.id}>
+          <label htmlFor={`sim-${c.id}`}>{simLabel(c.label, locale)}</label>
           <input id={`sim-${c.id}`} type="range" min={c.min} max={c.max} step={c.step} value={state.values[c.id]} disabled={readOnly} aria-valuetext={`${formatNumber(state.values[c.id], locale)} ${c.unit ?? ''}`} onChange={(e) => dispatch({ type: 'set', id: c.id, value: Number(e.target.value) })} />
           <output htmlFor={`sim-${c.id}`}>{printed(formatNumber(state.values[c.id], locale))}{c.unit ? ` ${c.unit}` : ''}</output>
         </div>

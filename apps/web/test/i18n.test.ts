@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { preferredLocale, uiLocales } from '../src/lib/locales.ts';
 import { allKeys, rawString, translate } from '../src/lib/i18n.ts';
 
 const variants = (v: string | readonly string[]) => (typeof v === 'string' ? [v] : [...v]);
@@ -53,6 +54,25 @@ describe('UI strings', () => {
       const s = translate(locale, 'signin.terms');
       expect(s).toContain('{terms}');
       expect(s).toContain('{privacy}');
+    }
+  });
+});
+
+describe('partial languages', () => {
+  it('recognises regional device tags in preference order and defaults to English', () => {
+    expect(preferredLocale(['es-MX', 'de-DE'])).toBe('es');
+    expect(preferredLocale(['xx', 'pt_BR'])).toBe('pt');
+    expect(preferredLocale(['de-AT'])).toBe('de');
+    expect(preferredLocale(['zh-Hans-CN'])).toBe('zh');
+    expect(preferredLocale(['constructor', 'unknown'])).toBe('en');
+    expect(preferredLocale([])).toBe('en');
+  });
+
+  it('uses the same placeholders in translated UI strings and English fallbacks', () => {
+    const slots = (text: string | readonly string[]) => [...new Set(variants(text).flatMap((s) => [...placeholders(s)]))].sort();
+    for (const key of allKeys()) {
+      const expected = slots(rawString('en', key));
+      for (const locale of uiLocales) expect(slots(rawString(locale, key)), `${locale} ${key}`).toEqual(expected);
     }
   });
 });

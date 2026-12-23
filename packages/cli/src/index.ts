@@ -1,7 +1,7 @@
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { canonicalJson, compileContent, manifestPayload, runEvals, splitBundles, summarize, type ContentManifest, type Course, type EvalOptions, type Issue, type SourceFile } from '@lumen/engine';
+import { canonicalJson, compileContent, manifestPayload, prepareContent, runEvals, splitBundles, summarize, type ContentManifest, type Course, type EvalOptions, type Issue, type SourceFile } from '@lumen/engine';
 
 export { canonicalJson, manifestPayload };
 
@@ -42,21 +42,46 @@ export interface BuildOptions {
   evals?: EvalOptions;
 }
 
+/** Additional languages ship only their own paths and the topics they touch.
+ * English is verified and loaded as the base, including the other subjects. */
+export function* languageBundles(files: SourceFile[], requested?: string[], evals?: EvalOptions) {
+  const source = prepareContent(files);
+  const locales = requested ?? (source.locales.length ? source.locales : ['de']);
+  if (!locales.length) throw new Error('No content locales selected');
+  // Locale tags become directory names, including tags supplied by content authors.
+  for (const locale of locales) {
+    if (typeof locale !== 'string' || !/^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(locale)) {
+      throw new Error('Invalid content locale');
+    }
+  }
+  for (const locale of locales) {
+    const base = locale !== 'en' && locale !== 'de' && locales.includes('en') ? 'en' : undefined;
+    const { course, issues } = source.compile(locale);
+    if (evals) issues.push(...runEvals(course, { ...evals, inheritedLocale: base }).issues);
+    if (base) {
+      course.paths = course.paths.filter((path) => path.locale === locale);
+      course.topics = course.topics.filter((topic) => topic.locale === locale ||
+        topic.units.some((unit) => unit.concepts.some((id) => course.concepts[id]?.locale === locale)));
+      if (course.placement?.locale !== locale) course.placement = undefined;
+      // The skills file is translated as a whole.
+      if (course.skillsLocale !== locale) course.skills = [];
+    }
+    yield { locale, base, issues, ...splitBundles(course) };
+  }
+}
+
 /** Compiles, evaluates and writes content-hashed JSON bundles plus a (signed) manifest. */
 export async function buildBundles(dir: string, outDir: string, opts: BuildOptions = {}): Promise<{ manifest: Manifest; issues: Issue[] }> {
-  const locales = opts.locales ?? ['de'];
   const files = await loadSourceFiles(dir);
   await rm(outDir, { recursive: true, force: true });
   const allIssues: Issue[] = [];
   const manifest: Manifest = { format: 'lumen-content', schema: '0.1', version: '', generatedAt: new Date().toISOString(), locales: {} };
-  for (const locale of locales) {
-    const { course, issues } = compileContent(files, locale);
-    const report = runEvals(course, opts.evals ?? { variantSamples: 6, fuzzRuns: 8 });
-    allIssues.push(...issues, ...report.issues);
-    const { catalog, topics } = splitBundles(course);
+  const evals = opts.evals ?? { variantSamples: 6, fuzzRuns: 8 };
+  for (const { locale, base: inherited, issues, catalog, topics } of languageBundles(files, opts.locales, evals)) {
+    allIssues.push(...issues);
     const base = join(outDir, locale);
     await mkdir(join(base, 'topics'), { recursive: true });
-    const entry: Manifest['locales'][string] = { catalog: { path: '', sha256: '' }, topics: {} };
+    const entry: Manifest['locales'][string] = { ...(inherited ? { base: inherited } : {}), catalog: { path: '', sha256: '' }, topics: {} };
     for (const t of topics) {
       const json = JSON.stringify(t);
       const hash = sha256(json);

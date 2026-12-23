@@ -43,8 +43,10 @@ export function Onboarding({ step: routeStep }: { step?: string }) {
     return paths.find((p) => p.area === 'math')?.id ?? paths[0]?.id ?? null;
   };
 
+  const pathId = pickPath();
+  const firstPath = lib?.catalog.paths.find((path) => path.id === pathId);
   const finish = (placement: boolean) => {
-    updateSettings({ pathId: pickPath(), onboarded: !placement });
+    updateSettings({ pathId, onboarded: !placement });
     navigate(placement ? 'placement' : '', true);
   };
 
@@ -183,7 +185,14 @@ export function Onboarding({ step: routeStep }: { step?: string }) {
             <button type="button" className="btn quiet small" onClick={() => { updateSettings({ communityName: null }); forward(); }}>{t('onb.name.skip')}</button>
           </>
         )}
-        {step === 'placement' && (
+        {step === 'placement' && firstPath?.area === 'world' && (
+          <>
+            <h1>{firstPath.title}</h1>
+            <p className="sub">{firstPath.description}</p>
+            <button type="button" className="btn primary lg block" onClick={() => finish(false)}>{t('onb.placement.skipSub')}</button>
+          </>
+        )}
+        {step === 'placement' && firstPath?.area !== 'world' && (
           <>
             <h1>{t('onb.placement')}</h1>
             <p className="sub">{t('onb.placement.hint', { n: lib?.catalog.placement?.items.length ?? 5 })}</p>

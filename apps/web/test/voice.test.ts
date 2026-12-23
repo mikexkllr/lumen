@@ -65,6 +65,14 @@ describe('beats', () => {
 
 describe('deviceVoice', () => {
   const v = (name: string, lang: string) => ({ name, lang }) as SpeechSynthesisVoice;
+  it('matches regional voices by language without inserting English words into other languages', () => {
+    const voices = [v('Anna', 'en-US'), v('Jun', 'ja-JP'), v('Luísa', 'pt_BR')];
+    expect(deviceVoice('ja', voices)?.voice.name).toBe('Jun');
+    expect(deviceVoice('pt', voices)?.voice.name).toBe('Luísa');
+    expect(deviceVoice('it', voices)).toBeNull();
+    expect(speakable('100 − 30 = 70 €', 'it')).toBe('100 − 30 = 70 €');
+  });
+
   it('prefers a natural voice of the language and says whether it is good enough to talk unasked', () => {
     const voices = [v('Albert', 'en-US'), v('Anna', 'de-DE'), v('Anna (Enhanced)', 'de-DE'), v('Samantha', 'en-US'), v('Google Deutsch', 'de-DE')];
     expect(deviceVoice('de', voices)).toMatchObject({ voice: { name: 'Anna (Enhanced)' }, good: true });

@@ -9,9 +9,16 @@ import { t, type LintIssue, type WidgetDefinition } from './types.ts';
  * the animated view, the checks and the tutor. Goals are ranges over controls
  * or outputs (`answer`) or a predicate over the same names.
  */
+type SimLabel = { de: string; en: string; es?: string; it?: string };
+
+export function simLabel(label: SimLabel, locale: string) {
+  if (locale === 'es' || locale === 'it') return label[locale] ?? label.en;
+  return t(locale, label.de, label.en);
+}
+
 export interface SimControl {
   id: string;
-  label: { de: string; en: string };
+  label: SimLabel;
   unit?: string;
   min: number;
   max: number;
@@ -22,12 +29,12 @@ export interface SimControl {
 }
 export interface SimOutput {
   id: string;
-  label: { de: string; en: string };
+  label: SimLabel;
   unit?: string;
   digits?: number;
 }
 export interface SimScene {
-  title: { de: string; en: string };
+  title: SimLabel;
   controls: SimControl[];
   outputs: SimOutput[];
   compute(v: Record<string, number>, p: SimParams): Record<string, number>;
@@ -100,6 +107,22 @@ export function predatorSeries(birth: number, hunt: number, prey0 = 60, pred0 = 
 }
 
 export const SIM_SCENES: Record<string, SimScene> = {
+  fxHedge: {
+    title: { de: 'Eine Rechnung in Dollar', en: 'A dollar invoice', es: 'Una factura en dólares', it: 'Una fattura in dollari' },
+    controls: [
+      { id: 'spot', label: { de: 'Dollarpreis', en: 'Dollar price', es: 'Precio del dólar', it: 'Prezzo del dollaro' }, unit: 'ct/USD', min: 60, max: 120, step: 5, value: 100 },
+      { id: 'hedged', label: { de: 'Abgesichert', en: 'Hedged', es: 'Con cobertura', it: 'Copertura' }, unit: '%', min: 0, max: 100, step: 10, value: 50 },
+    ],
+    outputs: [
+      { id: 'market', label: { de: 'Ohne Vertrag', en: 'No contract', es: 'Sin contrato', it: 'Senza contratto' }, unit: '€' },
+      { id: 'cost', label: { de: 'Mit Vertrag', en: 'With contract', es: 'Con contrato', it: 'Con contratto' }, unit: '€' },
+    ],
+    compute: ({ spot, hedged }) => {
+      // EUR cents per dollar. Of the 1,000 dollars, buy the hedged share forward at 85 cents.
+      const market = 1000 * spot / 100;
+      return { market, cost: r(market + (850 - market) * hedged / 100) };
+    },
+  },
   projectile: {
     title: { de: 'Wurfbahn', en: 'Projectile' },
     controls: [
@@ -694,7 +717,9 @@ export const simWidget: WidgetDefinition<SimParams, SimState, SimAction, SimAnsw
       const [lo, hi] = Array.isArray(want) ? want : [want, want];
       if (v >= lo - 1e-9 && v <= hi + 1e-9) continue;
       const def = [...scene.outputs, ...scene.controls].find((o) => o.id === k);
-      const name = def ? t(locale, def.label.de, def.label.en) : k;
+      const name = def ? simLabel(def.label, locale) : k;
+      if (locale === 'es') return `${name} · ${v < lo ? 'Aumenta el valor.' : 'Reduce el valor.'}`;
+      if (locale === 'it') return `${name} · ${v < lo ? 'Aumenta il valore.' : 'Riduci il valore.'}`;
       return v < lo ? t(locale, `${name} ist noch zu klein (${formatNumber(v, locale)}). Dreh weiter an den Reglern.`, `${name} is still too small (${formatNumber(v, locale)}). Keep adjusting.`) : t(locale, `${name} ist noch zu groß (${formatNumber(v, locale)}). Dreh weiter an den Reglern.`, `${name} is still too large (${formatNumber(v, locale)}). Keep adjusting.`);
     }
     return null;
@@ -728,8 +753,9 @@ export const simWidget: WidgetDefinition<SimParams, SimState, SimAction, SimAnsw
     const scene = SIM_SCENES[p.scene];
     if (!scene) return p.scene;
     const out = simCompute(p, s.values);
-    const ctl = simControls(p).filter((c) => !c.fixed).map((c) => `${t(locale, c.label.de, c.label.en)} = ${formatNumber(s.values[c.id], locale)}${c.unit ? ` ${c.unit}` : ''}`);
-    const res = simOutputs(p).map((o) => `${t(locale, o.label.de, o.label.en)} = ${formatNumber(out[o.id], locale)}${o.unit ? ` ${o.unit}` : ''}`);
+    const ctl = simControls(p).filter((c) => !c.fixed).map((c) => `${simLabel(c.label, locale)} = ${formatNumber(s.values[c.id], locale)}${c.unit ? ` ${c.unit}` : ''}`);
+    const res = simOutputs(p).map((o) => `${simLabel(o.label, locale)} = ${formatNumber(out[o.id], locale)}${o.unit ? ` ${o.unit}` : ''}`);
+    if (locale === 'es' || locale === 'it') return [simLabel(scene.title, locale), ...ctl, ...res].join('. ');
     return t(locale, `Labor »${scene.title.de}«. Regler: ${ctl.join(', ')}. Ergebnis: ${res.join(', ')}.`, `Lab "${scene.title.en}". Controls: ${ctl.join(', ')}. Result: ${res.join(', ')}.`);
   },
   validateState(s, p) {

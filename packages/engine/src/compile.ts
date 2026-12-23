@@ -42,6 +42,7 @@ export interface Course {
   topics: Topic[];
   concepts: Record<string, Concept>;
   skills: Skill[];
+  skillsLocale?: string;
   placement?: Placement;
   /** id → source file, for error messages. */
   files: Record<string, string>;
@@ -60,9 +61,9 @@ function zodIssues(err: ZodError, file: string): Issue[] {
 
 type Doc = { type: string; id?: string; locale?: string; [k: string]: unknown };
 
-/** Picks the document for `locale`, falling back to the default locale. */
+/** Picks the document for `locale`, preferring English over the original for incomplete language packs. */
 function pickLocale<T extends { locale?: string }>(docs: T[], locale: string): T | undefined {
-  return docs.find((d) => (d.locale ?? DEFAULT_LOCALE) === locale) ?? docs.find((d) => (d.locale ?? DEFAULT_LOCALE) === DEFAULT_LOCALE) ?? docs[0];
+  return docs.find((d) => (d.locale ?? DEFAULT_LOCALE) === locale) ?? docs.find((d) => d.locale === 'en') ?? docs.find((d) => (d.locale ?? DEFAULT_LOCALE) === DEFAULT_LOCALE) ?? docs[0];
 }
 
 // ---------- Translations ----------
@@ -181,6 +182,11 @@ function untranslated(a: unknown, b: unknown, path: string, out: string[]): void
 }
 
 export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { course: Course; issues: Issue[] } {
+  return prepareContent(files).compile(locale);
+}
+
+/** Parse YAML once, even when building many language packs. */
+export function prepareContent(files: SourceFile[]) {
   const issues: Issue[] = [];
   const byKey = new Map<string, { doc: Doc; file: string }[]>();
   for (const f of files) {
@@ -205,6 +211,14 @@ export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { 
     byKey.set(key, list);
   }
 
+  const locales = new Set<string>();
+  for (const list of byKey.values()) for (const { doc } of list) locales.add(doc.locale ?? DEFAULT_LOCALE);
+  // A fallback concept may occur in every language pack. Reuse its resolved steps and card IDs.
+  const concepts = new Map<Doc, Concept>();
+  return { locales: [...locales].sort(), compile: (locale: string) => compileDocuments(byKey, locale, [...issues], concepts) };
+}
+
+function compileDocuments(byKey: Map<string, { doc: Doc; file: string }[]>, locale: string, issues: Issue[], concepts: Map<Doc, Concept>) {
   const course: Course = { schema: SCHEMA_VERSION, locale, paths: [], topics: [], concepts: {}, skills: [], files: {} };
 
   for (const [, list] of byKey) {
@@ -213,11 +227,18 @@ export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { 
     const { doc, file } = chosen;
     if (locale !== DEFAULT_LOCALE) {
       const original = list.find((x) => (x.doc.locale ?? DEFAULT_LOCALE) === DEFAULT_LOCALE);
-      if ((doc.locale ?? DEFAULT_LOCALE) !== locale) issues.push({ level: 'info', code: 'i18n.missing', message: `No ${locale} translation yet – falls back to ${DEFAULT_LOCALE}.`, file });
+      if ((doc.locale ?? DEFAULT_LOCALE) !== locale) issues.push({ level: 'info', code: 'i18n.missing', message: `No ${locale} translation yet – falls back to ${doc.locale ?? DEFAULT_LOCALE}.`, file });
       else if (original) issues.push(...translationIssues(original.doc, doc, file));
     }
     switch (doc.type) {
       case 'concept': {
+        const inherited = concepts.get(doc);
+        if (inherited) {
+          course.concepts[inherited.id] = inherited;
+          course.files[inherited.id] = file;
+          break;
+        }
+        const before = issues.length;
         const r = ConceptSchema.safeParse(doc);
         if (!r.success) { issues.push(...zodIssues(r.error, file)); break; }
         const c = r.data;
@@ -237,6 +258,7 @@ export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { 
           srs = { cards_from: resolved };
         }
         course.concepts[c.id] = { ...c, steps, srs };
+        if (issues.length === before) concepts.set(doc, course.concepts[c.id]);
         course.files[c.id] = file;
         break;
       }
@@ -257,6 +279,7 @@ export function compileContent(files: SourceFile[], locale = DEFAULT_LOCALE): { 
       case 'skills': {
         const r = SkillsFileSchema.safeParse(doc);
         if (!r.success) { issues.push(...zodIssues(r.error, file)); break; }
+        course.skillsLocale = r.data.locale;
         course.skills.push(...r.data.skills);
         break;
       }
@@ -286,6 +309,8 @@ export interface ConceptMeta {
   id: string;
   title: string;
   summary?: string;
+  locale?: string;
+  sources?: string[];
   estimated_minutes: number;
   skills: string[];
   topicId: string;
@@ -353,6 +378,8 @@ export function splitBundles(course: Course): { catalog: Catalog; topics: TopicB
             id: l.id,
             title: l.title,
             summary: l.summary,
+            ...(l.locale !== topic.locale ? { locale: l.locale } : {}),
+            ...(l.sources?.length ? { sources: l.sources } : {}),
             estimated_minutes: l.estimated_minutes,
             skills: l.skills,
             topicId: topic.id,

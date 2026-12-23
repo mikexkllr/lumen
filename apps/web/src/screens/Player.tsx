@@ -38,6 +38,9 @@ import {
   starsFor,
   talkProblem,
 } from '@lumen/engine';
+import { contentLocale } from '../lib/content.ts';
+import { translate } from '../lib/i18n.ts';
+import { preferredLocale } from '../lib/locales.ts';
 import { Confetti, CountUp, topicVars } from '../components/art.tsx';
 import { Burst, Glow } from '../components/celebrate.tsx';
 import { Icon, Note, useConfirm } from '../components/ui.tsx';
@@ -83,6 +86,13 @@ interface PlayItem {
 type Phase = 'answering' | 'wrong' | 'correct' | 'revealed';
 
 const TUTOR_STATUS: Record<Phase, Exclude<TutorStatus, 'explain'>> = { answering: 'unanswered', wrong: 'wrong', correct: 'correct', revealed: 'revealed' };
+
+/** Read a fallback lesson in its original language, including during mixed reviews. */
+function lessonLocale(app: ReturnType<typeof useApp>, item: PlayItem) {
+  const catalog = app.lib?.catalog;
+  if (!item.conceptId) return catalog?.placement?.locale ?? app.settings.locale;
+  return catalog ? contentLocale(catalog, item.conceptId) : app.settings.locale;
+}
 
 function lessonTitles(app: ReturnType<typeof useApp>, item: PlayItem): { course?: string; lesson?: string } {
   const lib = app.lib;
@@ -189,7 +199,7 @@ export function Player({ mode, onSampleDone }: { mode: PlayerMode; onSampleDone?
         if (mode.kind === 'lesson') {
           const c = await lib.concept(mode.conceptId);
           const topicId = lib.catalog.concepts[c.id].topicId;
-          const pool = recallPool((await lib.topic(topicId)).concepts.flatMap((x) => x.steps.filter((s) => s.kind !== 'talk')));
+          const pool = recallPool((await lib.topic(topicId)).concepts.filter((x) => x.locale === c.locale).flatMap((x) => x.steps.filter((s) => s.kind !== 'talk')));
           list = c.steps.map((s) => ({ key: s.id, step: s, conceptId: c.id, topicId, seed: 0, recall: s.kind === 'explain' && c.mode !== 'game' ? (recallCheck(s, pool) ?? undefined) : undefined }));
         } else if (mode.kind === 'daily') {
           const dp = dailyPuzzle(lib.catalog, app.today);
@@ -347,7 +357,7 @@ export function Player({ mode, onSampleDone }: { mode: PlayerMode; onSampleDone?
   if (done) return <Complete mode={mode} outcomes={outcomes} xpGained={app.progress.xpTotal - xpBefore.current} placementResult={placementResult} durationMs={Date.now() - startedAt.current} topicId={topic?.id} before={before.current!} onReviewMistakes={startReview} onReplay={() => { before.current = snapshot(app); xpBefore.current = app.progress.xpTotal; restart(); setDone(false); }} />;
 
   return (
-    <div className="lesson" style={topicVars(topic?.color)}>
+    <div className="lesson" lang={item && lessonLocale(app, item)} style={topicVars(topic?.color)}>
       <div className="lesson-top">
         <div className="inner">
           <button className="icon-btn" onClick={exit} aria-label={t('player.close')}>
@@ -406,7 +416,7 @@ interface LessonMeta {
 function StepView({ item, mode, combo, game, meta, onDone, onConcluded }: { item: PlayItem; mode: PlayerMode; combo: number; game?: GameInfo; meta?: LessonMeta; onDone(o: Outcome & { rating?: 1 | 2 | 3 | 4 }): void; onConcluded(): void }) {
   const app = useApp();
   const { t, settings } = app;
-  const locale = settings.locale;
+  const locale = lessonLocale(app, item);
   const reduce = prefersReducedMotion(settings);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const stepStart = useRef(Date.now());
@@ -561,7 +571,7 @@ function StepView({ item, mode, combo, game, meta, onDone, onConcluded }: { item
 function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayItem; step: Extract<Step, { kind: 'explain' }>; meta?: LessonMeta; headingRef: React.RefObject<HTMLHeadingElement | null>; onFinish(): void }) {
   const app = useApp();
   const { t, settings } = app;
-  const locale = settings.locale;
+  const locale = lessonLocale(app, item);
   const reduce = prefersReducedMotion(settings);
   const speaking = useSpeaking();
   const titles = lessonTitles(app, item);
@@ -582,7 +592,12 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
   }, []);
   const lines = useMemo(() => beats(s.body), [s.body]);
   const head = first ? 2 : 1;
-  const script = useMemo(() => [...(first ? [t('guide.intro')] : []), t('guide.hello', { title }), ...lines, ...(interactive ? [t('intro.try')] : [])], [first, title, lines, interactive, settings.locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  const narration = preferredLocale([locale]);
+  const script = useMemo(() => [
+    ...(first ? [translate(narration, 'guide.intro')] : []),
+    translate(narration, 'guide.hello', { title }), ...lines,
+    ...(interactive ? [translate(narration, 'intro.try')] : []),
+  ], [first, title, lines, interactive, narration]);
   const tryAt = interactive ? script.length - 1 : -1;
   const guide = useGuide(script, { locale, voice: settings.voice && !luxOpen, reduce, skip: (i) => i === tryAt && playedRef.current !== 'none' });
   const lux = useLux(() => buildExplainContext([s.title, s.body].filter(Boolean).join('\n'), { locale, ...titles }));
@@ -595,7 +610,7 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
       vibrate(settings.haptics, [15, 40, 25]);
       // done playing is the cue to move on: Lux says so instead of finishing his walk-through
       guide.finish();
-      if (settings.voice) speak(t('intro.done'), { locale, auto: true });
+      if (settings.voice) speak(translate(narration, 'intro.done'), { locale, auto: true });
     } else if (played === 'none') {
       setPlayed('some');
       setSpark((n) => n + 1);
@@ -605,7 +620,7 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
   };
   const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.45, delay, ease: EASE } });
   const mood: LuxMood = speaking ? 'talk' : played === 'done' ? 'cheer' : guide.done ? 'happy' : 'wave';
-  const bubble = first && guide.at === 0 ? t('guide.intro') : null;
+  const bubble = first && guide.at === 0 ? script[0] : null;
   return (
     <>
       <Stage reduce={reduce}>
@@ -689,7 +704,7 @@ function ProblemView({
 }) {
   const app = useApp();
   const { t, settings, lib, progress, today } = app;
-  const locale = settings.locale;
+  const locale = lessonLocale(app, item);
   const placement = mode.kind === 'placement';
   const reduce = prefersReducedMotion(settings);
   const rp: ResolvedProblem | null = useMemo(() => {

@@ -134,7 +134,9 @@ export function speakable(text: string, locale: string, max = 1100): string {
     .replace(/\p{Extended_Pictographic}/gu, ' ')
     // 4 728 with a thin or non-breaking space is one number
     .replace(/(\d)[   ](?=\d{3}(?!\d))/g, '$1');
-  s = symbols(s, w).replace(/\u0001(\d+)\u0001/g, (_m, i: string) => ` ${math[Number(i)]} `);
+  // Keep the device's own pronunciation for operators in languages without a maths dictionary.
+  if (/^(de|en)(-|$)/i.test(locale)) s = symbols(s, w);
+  s = s.replace(/\u0001(\d+)\u0001/g, (_m, i: string) => ` ${math[Number(i)]} `);
   s = s.replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim();
   if (s.length > max) {
     const cut = s.slice(0, max);
@@ -251,6 +253,7 @@ async function clipBytes(text: string, locale: string): Promise<ArrayBuffer | nu
 }
 
 function clip(text: string, locale: string): Promise<AudioBuffer | null> {
+  if (locale !== 'en' && locale !== 'de') return Promise.resolve(null);
   const key = `${locale}|${text}`;
   let p = clips.get(key);
   if (!p) {
@@ -282,8 +285,8 @@ const NOVELTY = /eloquence|compact|espeak|albert|bad news|bahh|bells|boing|bubbl
 
 /** The best voice the device has for a language, and whether it is good enough to talk unasked. */
 export function deviceVoice(locale: string, voices: SpeechSynthesisVoice[]): { voice: SpeechSynthesisVoice; good: boolean } | null {
-  const lang = locale.startsWith('de') ? 'de' : 'en';
-  const region = lang === 'de' ? 'de-de' : 'en-us';
+  const lang = locale.toLowerCase().split(/[-_]/)[0];
+  const region = lang === 'de' ? 'de-de' : lang === 'en' ? 'en-us' : locale.toLowerCase();
   const score = (v: SpeechSynthesisVoice) => (GOOD.test(v.name) ? 4 : 0) + (v.lang.toLowerCase().replace('_', '-') === region ? 1 : 0) - (NOVELTY.test(v.name) ? 8 : 0);
   const best = voices.filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => score(b) - score(a))[0];
   return best ? { voice: best, good: score(best) >= 4 } : null;
@@ -340,7 +343,7 @@ export function speak(text: string, o: { locale: string; auto?: boolean; onStart
     const pick = deviceVoice(o.locale, speechSynthesis.getVoices());
     if (o.auto && !pick?.good) return end(false);
     const u = new SpeechSynthesisUtterance(plain);
-    u.lang = pick?.voice.lang ?? (o.locale.startsWith('de') ? 'de-DE' : 'en-US');
+    u.lang = pick?.voice.lang ?? (o.locale === 'de' ? 'de-DE' : o.locale === 'en' ? 'en-US' : o.locale);
     if (pick) u.voice = pick.voice;
     u.rate = 0.98;
     u.onstart = () => {

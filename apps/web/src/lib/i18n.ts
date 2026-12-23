@@ -1,12 +1,14 @@
 import { socialDe, socialEn } from './i18n-social.ts';
 
-export type UiLocale = 'de' | 'en';
+import { preferredLocale, type UiLocale } from './locales.ts';
+import { translations } from './translations.ts';
+export type { UiLocale } from './locales.ts';
 
 const de = {
   'app.name': 'Lumen',
   'seo.title': 'Lumen – die kostenlose Alternative zu Brilliant.org',
   'seo.description': 'Lumen ist eine kostenlose Alternative zu Brilliant.org: Mathe, Naturwissenschaften, Informatik und KI in interaktiven Lektionen mit sofortigem Feedback und KI-Tutor. Werbefrei und Open Source.',
-  'app.tagline': 'Entdecke Mathe, Naturwissenschaften und KI in kurzen, interaktiven Lektionen. Dein Tutor Lux begleitet dich dabei.',
+  'app.tagline': 'Entdecke Mathe, Naturwissenschaften, KI, Finanzen und Politik in kurzen, interaktiven Lektionen mit Lux.',
   'welcome.headline': 'Große Ideen.',
   'welcome.second': 'Kleine Schritte.',
   'welcome.start': 'Kostenlos starten',
@@ -88,6 +90,15 @@ const de = {
   'onb.back': 'Zurück',
   'area.math': 'Mathe',
   'area.logic': 'Logik',
+  'flip.tap': 'Antippen',
+  'flip.open': '{label} – aufdecken',
+  'flip.done': 'Alles entdeckt!',
+  'flip.progress': '{n} von {total} entdeckt',
+  'match.hint': 'Tippe links und rechts, um ein Paar zu bilden.',
+  'area.world': 'Welt',
+  'areaLong.world': 'Wie die Welt funktioniert',
+  'topic.sources': 'Quellen zu den Lektionen',
+  'languages.partial': 'Noch nicht übersetzte Texte und Lektionen erscheinen auf Englisch.',
   'area.cs': 'Informatik',
   'area.data': 'Daten',
   'area.ai': 'KI',
@@ -602,7 +613,7 @@ const en: Record<Key, string | readonly string[]> = {
   'app.name': 'Lumen',
   'seo.title': 'Lumen – a free alternative to Brilliant.org',
   'seo.description': 'Lumen is a free alternative to Brilliant.org: learn math, science, computer science and AI with interactive lessons, instant feedback and an AI tutor. Free, ad-free, open source.',
-  'app.tagline': 'Explore math, science, and AI in short, interactive lessons. Lux guides you every step of the way.',
+  'app.tagline': 'Explore maths, science, AI, finance and politics in short interactive lessons with Lux.',
   'welcome.headline': 'Big ideas.',
   'welcome.second': 'Small steps.',
   'welcome.start': 'Start for free',
@@ -684,6 +695,15 @@ const en: Record<Key, string | readonly string[]> = {
   'onb.back': 'Back',
   'area.math': 'Math',
   'area.logic': 'Logic',
+  'flip.tap': 'Tap',
+  'flip.open': '{label} – uncover',
+  'flip.done': 'All discovered!',
+  'flip.progress': '{n} of {total} discovered',
+  'match.hint': 'Tap left and right to make a pair.',
+  'area.world': 'World',
+  'areaLong.world': 'How the world works',
+  'topic.sources': 'Lesson sources',
+  'languages.partial': 'Untranslated text and lessons appear in English.',
   'area.cs': 'Computing',
   'area.data': 'Data',
   'area.ai': 'AI',
@@ -1195,8 +1215,7 @@ const en: Record<Key, string | readonly string[]> = {
 export type TKey = Key;
 
 export function translate(locale: UiLocale, key: TKey, vars?: Record<string, string | number>): string {
-  const dict = locale === 'en' ? en : (de as Record<Key, string | readonly string[]>);
-  let s = dict[key] ?? de[key];
+  let s = rawString(locale, key);
   if (Array.isArray(s)) s = s[Math.floor(Math.random() * s.length)];
   let out = s as string;
   // plural forms: [[n:Tag|Tage]] (may contain {vars})
@@ -1206,8 +1225,7 @@ export function translate(locale: UiLocale, key: TKey, vars?: Record<string, str
 }
 
 export function detectLocale(): UiLocale {
-  const l = typeof navigator !== 'undefined' ? navigator.language : 'de';
-  return l.toLowerCase().startsWith('de') ? 'de' : 'en';
+  return typeof navigator === 'undefined' ? 'en' : preferredLocale([navigator.language, ...(navigator.languages ?? [])]);
 }
 
 /** All UI string keys (for tests and tooling). */
@@ -1215,5 +1233,8 @@ export const allKeys = (): TKey[] => Object.keys(de) as TKey[];
 
 /** The untranslated source of a key: a string or a list of variants. */
 export function rawString(locale: UiLocale, key: TKey): string | readonly string[] {
-  return (locale === 'en' ? en : (de as Record<Key, string | readonly string[]>))[key];
+  if (locale === 'de') return de[key];
+  if (locale === 'en') return en[key];
+  const pack: Partial<Record<TKey, string>> = translations[locale];
+  return pack?.[key] ?? en[key];
 }

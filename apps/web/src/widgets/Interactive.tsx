@@ -1,3 +1,5 @@
+import { translate } from '../lib/i18n.ts';
+import { preferredLocale } from '../lib/locales.ts';
 /** Buckets, match, pixels, bits, logic gates, Venn diagrams and networks. */
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -190,7 +192,7 @@ export function MatchView({ params, state, dispatch, readOnly, locale, result }:
           );
         })}
       </div>
-      {!readOnly && <p className="small faint center" style={{ gridColumn: '1 / -1', margin: '4px 0 0' }}>{tr(locale, 'Tippe links und rechts, um ein Paar zu bilden.', 'Tap left and right to make a pair.')}</p>}
+      {!readOnly && <p className="small faint center" style={{ gridColumn: '1 / -1', margin: '4px 0 0' }}>{translate(preferredLocale([locale]), 'match.hint')}</p>}
     </div>
   );
 }

@@ -1,0 +1,152 @@
+id: world.global.lab
+type: concept
+title: Una factura en dólares bajo presión
+summary: Sol debe 1000 dólares. Un contrato fija 85 céntimos de euro por dólar para una parte. Cambia el precio de mercado y el porcentaje cubierto. ¿Cuándo coinciden las líneas?
+locale: es
+license: CC-BY-SA-4.0
+authors:
+  - Lumen-Team
+sources:
+  - https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis
+  - https://www.ecb.europa.eu/press/financial-stability-publications/fsr/html/ecb.fsr202205~f207f46ea0.en.html
+  - https://www.bis.org/publications/cgfs-paper-71-foreign-currency-funding-risk-and-cross-border-liquidity
+skills:
+  - world.global
+estimated_minutes: 9
+steps:
+  - id: intro
+    kind: explain
+    intro: true
+    title: Una factura en dólares bajo presión
+    body: Sol debe 1000 dólares. Un contrato fija 85 céntimos de euro por dólar para una parte. Cambia el precio de mercado y el porcentaje cubierto. ¿Cuándo coinciden las líneas?
+    visual:
+      widget: sim
+      interactive: true
+      alt: Sin contrato · Con contrato
+      params:
+        scene: fxHedge
+  - id: step2
+    kind: problem
+    widget: sim
+    params:
+      scene: fxHedge
+      controls:
+        spot:
+          value: 115
+          fixed: true
+        hedged:
+          value: 0
+    prompt: El dólar cuesta 115 céntimos. Ajusta la cobertura para pagar exactamente 940 €.
+    hints:
+      - Cada dólar cubierto ahorra 30 céntimos. Son 30 € por cada 100 dólares.
+    explanation: 700 dólares a 85 céntimos cuestan 595 €. Otros 300 dólares a 115 céntimos cuestan 345 €. En total son 940 €.
+    answer:
+      cost: 940
+  - id: step3
+    kind: explain
+    body: Ahora Sol cubre **toda la factura** a 85 céntimos. El precio de mercado para la misma fecha cae a 75 céntimos. Sol sigue pagando 850 € al vencimiento. Su contrato vale 100 € menos que uno nuevo a precio de mercado.
+  - id: step4
+    kind: problem
+    widget: numeric
+    params:
+      unit: €
+    variants:
+      params:
+        x: int[10,90]
+      defaults:
+        x: 30
+    answer:
+      value: "{{100-x}}"
+    prompt: El contrato exige ahora 100 € de garantía en efectivo. Sol dispone de {{x}} €. ¿Cuántos euros le faltan hoy?
+    hints:
+      - La garantía inmoviliza dinero hoy.
+      - Resta {{x}} de 100.
+    explanation: 100 − {{x}} = {{100-x}}. El banco devuelve la garantía al cumplirse el contrato. El precio es fijo, pero Sol necesita dinero por adelantado.
+  - id: step5
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: El banco rechaza el préstamo
+          correct: true
+        - label: El vendedor repite el mismo precio
+          feedback: ¿Cuándo hace falta el dinero?
+        - label: El tipo se mantiene en 75 céntimos
+          feedback: ¿Cuándo hace falta el dinero?
+    prompt: Sol quiere pedir prestado lo que falta. ¿Qué pone en peligro el pago pese al precio fijo?
+    hints:
+      - ¿Cuándo hace falta el dinero?
+    explanation: La cobertura limita el riesgo cambiario. Persiste el riesgo de quedarse sin financiación. La exigencia de garantías depende del contrato.
+  - id: step6
+    depth: 2
+    kind: explain
+    body: ¿Cómo se forma el **tipo a plazo**? Ahora 100 dólares cuestan 80 €. El interés anual es del 5 % en euros y del 12 % en dólares. Sin comisiones ni impagos, prestar y pedir prestado tienen tipos idénticos en cada moneda.
+  - id: step7
+    depth: 2
+    kind: problem
+    widget: order
+    params:
+      items:
+        - label: Pedir prestados 80 €
+        - label: Comprar 100 dólares
+        - label: Invertir los dólares al 12 %
+        - label: Entregar 112 dólares
+    prompt: ¿Cómo puede un banco asegurar hoy la entrega de 112 dólares en un año?
+    hints:
+      - ¿Qué debe tener primero la cuenta en dólares?
+    explanation: El banco deberá 84 € y entregará 112 dólares. Un precio de 84 ÷ 112 = 0,75 € por dólar cubre exactamente el coste.
+  - id: step8
+    depth: 2
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: El coste de asegurar la entrega
+          correct: true
+        - label: Un pronóstico seguro del tipo futuro
+          feedback: Compara los dos tipos de interés.
+        - label: Un tipo impuesto por el banco central
+          feedback: Compara los dos tipos de interés.
+    prompt: ¿Qué representan los 75 céntimos en este modelo?
+    hints:
+      - Compara los dos tipos de interés.
+    explanation: La paridad cubierta de intereses vincula intereses y tipos de cambio. Una desviación permitiría asegurar una ganancia mediante operaciones opuestas en el modelo.
+  - id: step9
+    depth: 3
+    kind: explain
+    body: Supón que alguien acepta pagar 78 céntimos por dólar. Pedir prestado, cambiar e invertir sigue costando 75 céntimos por dólar. ¿Por qué podría persistir la diferencia en la práctica?
+  - id: step10
+    depth: 3
+    kind: problem
+    widget: choice
+    params:
+      options:
+        - label: Costes adicionales de financiación y capital del banco
+          correct: true
+        - label: El color de los billetes
+          feedback: ¿Qué recursos requiere la operación?
+        - label: Otro nombre para el tipo a plazo
+          feedback: ¿Qué recursos requiere la operación?
+    prompt: ¿Qué puede reducir la ganancia aparente de 3 céntimos?
+    hints:
+      - ¿Qué recursos requiere la operación?
+    explanation: El banco necesita espacio en su balance y debe respetar límites de riesgo. Una demanda fuerte de cobertura puede mantener la diferencia.
+  - id: step11
+    depth: 3
+    kind: problem
+    widget: match
+    params:
+      pairs:
+        - left: Sube el dólar sin cobertura
+          right: Riesgo cambiario
+        - left: Garantía exigible de inmediato
+          right: Necesidad de liquidez
+        - left: El banco no entrega los dólares
+          right: Impago de la contraparte
+    prompt: Relaciona cada caso con su riesgo.
+    hints:
+      - ¿Importan el precio, el momento o el cumplimiento?
+    explanation: En una crisis los riesgos pueden combinarse. Si una contraparte incumple, Sol quizás deba reemplazar los dólares de inmediato a un precio mayor.
+srs:
+  cards_from:
+    - step4

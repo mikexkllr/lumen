@@ -1,6 +1,6 @@
 /** Choice, numeric and expression input widgets. */
 import { useEffect, useMemo, useRef } from 'react';
-import { optionIds, type ChoiceParams, type ChoiceState, type ExpressionParams, type ExpressionState, type NumericParams, type NumericState } from '@lumen/engine';
+import { decimalSeparator, optionIds, type ChoiceParams, type ChoiceState, type ExpressionParams, type ExpressionState, type NumericParams, type NumericState } from '@lumen/engine';
 import { inline } from '../lib/markdown.tsx';
 import { tr, type WidgetViewProps } from './types.ts';
 
@@ -53,7 +53,7 @@ export function NumericView({ params, state, dispatch, readOnly, labelledBy, onS
   useEffect(() => {
     if (!readOnly && !coarse) ref.current?.focus({ preventScroll: true });
   }, [readOnly, coarse]);
-  const decimal = locale.startsWith('de') ? ',' : '.';
+  const decimal = decimalSeparator(locale);
   const press = (k: string) => {
     if (k === '⌫') dispatch({ type: 'input', value: state.input.slice(0, -1) });
     else dispatch({ type: 'input', value: state.input + (k === '−' ? '-' : k) });

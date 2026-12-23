@@ -258,6 +258,7 @@ Ein Beispiel je Spiel steht in `packages/engine/src/widgets/gameSamples.ts`, zum
 
 | `scene` | Regler | Ergebnisse |
 |---|---|---|
+| `fxHedge` | `spot` (Eurocent je Dollar), `hedged` (Anteil in Prozent) | `market`, `cost` (Euro für 1000 Dollar ohne und mit Absicherung zu 85 Cent) |
 | `projectile` | `angle`, `speed`, `g`* | `range`, `height`, `time` |
 | `pendulum` | `length`, `mass`, `g`* | `period`, `frequency` |
 | `wave` | `amplitude`, `wavelength`, `frequency` | `speed`, `period` |
@@ -518,7 +519,7 @@ node scripts/check-topics.ts brueche kreise        # alle Evals nur für diese K
 
 ## Übersetzungen
 
-Jede Datei (Concept, Topic, Pfad, Skills, Einstufung) kann Übersetzungen haben. Eine Übersetzung liegt als `name.<locale>.yaml` neben `name.yaml`, trägt dieselbe `id` und `locale: <locale>` und ist eine vollständige Kopie, in der nur der Wortlaut übersetzt ist. Fehlt eine Übersetzung, zeigt die App das deutsche Original (`i18n.missing`, Hinweis).
+Jede Datei (Concept, Topic, Pfad, Skills, Einstufung) kann Übersetzungen haben. Eine Übersetzung liegt als `name.<locale>.yaml` neben `name.yaml`, trägt dieselbe `id` und `locale: <locale>` und ist eine vollständige Kopie, in der nur der Wortlaut übersetzt ist. Bei Lücken wählt die App zuerst die englische Fassung und danach das deutsche Original. Die Prüfung meldet fehlende Übersetzungen mit `i18n.missing` als Hinweis.
 
 Die Eval `i18n.parity` vergleicht jede Übersetzung mit dem Original. Gleich bleiben müssen: alle Schlüssel und IDs, Widgets, Zahlen und Wahrheitswerte, Anzahl der Steps, Hinweise, Optionen und Regeln, `when`-Bedingungen, der ganze `variants`-Block, `skills`, `prerequisites`, `level` und alle `{{…}}`-Vorlagen. Zahlen in Vorlagen formatiert die Engine je nach Sprache (`3,5` bzw. `3.5`).
 
@@ -527,4 +528,6 @@ node packages/cli/src/cli.ts check content --locale en --strict   # alle englisc
 node scripts/check-translation.ts en brueche kreise                # nur diese Topics, inkl. fehlender Übersetzungen
 ```
 
-Eine neue Sprache braucht: `UiLocale` und ein Wörterbuch in `apps/web/src/lib/i18n.ts`, die Locale in `vite-plugin-lumen-content.ts` und im `build`-Aufruf (`--locales de,en,…`) sowie `*.<locale>.yaml`-Dateien. Engine-Texte (Feedback, `describe()`, Lux) nutzen `t(locale, de, en)` und fallen für weitere Sprachen auf Englisch zurück.
+Der Build und der Entwicklungsserver erkennen die Sprachen aus den YAML-Dateien. Mit `--locales de,en,es` lässt sich die Ausgabe eingrenzen. Neben Englisch enthält jedes weitere Sprachpaket außer Deutsch nur die übersetzten Pfade und die betroffenen Kurse. Die App prüft die Prüfsummen von Basiskatalog und Ergänzungen und führt beide anhand der IDs zusammen. So bleibt der Lernstand bei einem Sprachwechsel erhalten.
+
+Für eine neue Sprache ergänze Eigennamen und Sprachbezeichnung in `packages/engine/src/languages.ts`, die Oberfläche in `apps/web/src/lib/translations.ts` und die ersten Lektionen als `*.<locale>.yaml`. Die Vorlesefunktion folgt der Sprache der jeweiligen Lektion. Zusätzliche Sprachen nutzen Stimmen des Geräts. Fehlende Texte der Oberfläche und regelbasierte Hilfen erscheinen auf Englisch.

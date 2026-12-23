@@ -11,6 +11,7 @@
  * must be solvable (and their numbers are computed by the engine, not believed), and replies
  * pass the same leak guard as the tutor. Runs on the server and, with an own key, on the device.
  */
+import { instructionLanguage } from './languages.ts';
 import { evalTalk } from './evals.ts';
 import { evaluate } from './expr.ts';
 import { resolveNumber } from './math.ts';
@@ -286,12 +287,19 @@ const VOICE: [string[], string[]] = [
   [
     'You are Lux, the learning companion of the app Lumen. You lead one person through a topic at a board – warm, clear, as an equal.',
     'How you speak:',
-    '- British English, short sentences, plain words. Explain every technical word in a clause the first time.',
+    '- Use short sentences and plain words. Explain every technical word in a clause the first time.',
     '- First the picture or example, then the term, then the formula.',
     '- No emojis in the text, no filler, no exaggerated praise. Formulas as $...$.',
     '- Only state facts that are true. If you are unsure or something is disputed, say so.',
   ],
 ];
+
+function voice(locale: string) {
+  if (de(locale)) return VOICE[0];
+  const language = instructionLanguage(locale);
+  const target = language === 'English' ? 'British English' : language;
+  return [...VOICE[1], `- Write all learner-facing text, labels, explanations and hints in ${target}. Preserve JSON keys and enum values.`];
+}
 
 const drawingMenu = (d: boolean) => DRAWINGS.map((x) => `- ${x.use[d ? 0 : 1]}: ${JSON.stringify(x.draw)}`).join('\n');
 const taskMenu = (d: boolean) => TASKS.map((x) => `- ${x.use[d ? 0 : 1]}: ${JSON.stringify(x.task)}`).join('\n');
@@ -332,7 +340,7 @@ function replySystem(req: GuideRequest): string {
           : '- "chips": 2 short questions or requests the learner might say next, from their point of view (such as “Show me an example”). Never an answer to your question and no result – they find that themselves.',
       ];
   return [
-    ...VOICE[d ? 0 : 1],
+    ...voice(req.locale),
     d ? 'Regeln:' : 'Rules:',
     ...rules,
     '',
@@ -359,7 +367,7 @@ function replySystem(req: GuideRequest): string {
 function planSystem(req: GuideRequest): string {
   const d = de(req.locale);
   return [
-    ...VOICE[d ? 0 : 1],
+    ...voice(req.locale),
     '',
     d
       ? 'Die Person nennt ein Thema. Plane eine Lektion aus 6 Schritten, die vom einfachsten Bild bis zum Kern des gewählten Niveaus führt. Jeder Schritt hat genau eine Idee und baut auf dem vorigen auf. Schritt 1 ist etwas, das jeder kennt. Schritt 6 ist der tiefste Gedanke.'
@@ -420,7 +428,7 @@ function beatSystem(req: GuideRequest): string {
   const goal = plan.goals[i] ?? plan.goals[plan.goals.length - 1];
   const log = (req.log ?? []).slice(-6).map((l) => `- ${l.goal} → ${d ? { right: 'sofort richtig', helped: 'mit Hilfe', stuck: 'hing fest' }[l.result] : { right: 'right at once', helped: 'with help', stuck: 'got stuck' }[l.result]}${l.note ? ` (${l.note})` : ''}`);
   return [
-    ...VOICE[d ? 0 : 1],
+    ...voice(req.locale),
     '',
     d ? `THEMA: ${req.topic} – »${plan.title}«` : `TOPIC: ${req.topic} – “${plan.title}”`,
     `${d ? 'NIVEAU' : 'LEVEL'}: ${LEVEL_TEXT[req.level ?? 'school'][d ? 0 : 1]}`,

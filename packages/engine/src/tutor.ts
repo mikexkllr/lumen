@@ -12,6 +12,7 @@
  * The model only rephrases and adapts what the authored lesson already knows;
  * correctness never depends on it.
  */
+import { instructionLanguage } from './languages.ts';
 import { getWidget } from './widgets/registry.ts';
 import { formatNumber } from './expr.ts';
 import { checkProblem, describeState, initialState, type ResolvedProblem } from './runtime.ts';
@@ -406,7 +407,7 @@ function systemPrompt(ctx: TutorContext, intent?: TutorIntent): string {
   return [
     `You are ${TUTOR_NAME}, the learning companion in the Lumen app. You help adults understand and solve tasks themselves – patient, clear, respectful.`,
     'Rules:',
-    '- Answer in English in at most 3 short sentences.',
+    `- Answer in ${instructionLanguage(ctx.locale)} in at most 3 short sentences.`,
     open
       ? '- The task is solved. You may explain the solution. End with a short question that deepens understanding.'
       : '- NEVER reveal the solution: no answer number, no correct option, no finished calculation with result. If asked, point to the »Show solution« button.',

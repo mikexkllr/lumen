@@ -1,3 +1,6 @@
+import { contentLocale } from '../lib/content.ts';
+import { languages } from '../lib/locales.ts';
+import { LanguageNote, LanguageSelect } from '../components/LanguageSelect.tsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Globe2, Heart, Play } from 'lucide-react';
 import { SubjectArt, type Subject } from '../components/SubjectArt.tsx';
@@ -14,21 +17,23 @@ const SampleLesson = lazy(() => import('./Player.tsx').then((m) => ({ default: m
 // Public samples use authored lessons, including the same visual, feedback and hints as the course.
 // Look up the group (not the generated part id) so re-cutting a lesson keeps its link intact.
 const SAMPLES: [Subject, string][] = [
-  ['math', 'math.fractions.parts'], ['physics', 'sci.space.gravity'],
+  ['math', 'math.fractions.parts'], ['physics', 'sci.space.gravity'], ['world', 'world.banks.credit'],
   ['biology', 'bio.body.lungs'], ['cs', 'cs.code.sequence'],
   ['chemistry', 'sci.chemistry.ph'], ['logic', 'logic.classics.hanoi'],
   ['ai', 'ai.llm.next'], ['ee', 'ee.everyday.battery'], ['data', 'stats.data.mean'],
 ];
 
 export function Welcome({ sample }: { sample?: string }) {
-  const { t, lib, settings, updateSettings } = useApp();
+  const { t, lib, settings } = useApp();
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ first: true, last: false });
   const samples = SAMPLES.flatMap(([area, group]) => {
     const id = lib?.catalog.groups?.[group]?.[0] ?? group;
     const lesson = lib?.catalog.concepts[id];
-    return lesson ? [{ area, lesson }] : [];
+    return lesson && lib ? [{ area, lesson, locale: contentLocale(lib.catalog, id) }] : [];
   });
+  // Keep the original order within each language, placing translated examples first.
+  samples.sort((a, b) => Number(b.locale === settings.locale) - Number(a.locale === settings.locale));
   const current = samples.find((s) => s.area === sample);
   const measure = () => {
     const el = rail.current;
@@ -60,16 +65,15 @@ export function Welcome({ sample }: { sample?: string }) {
         <div className="brand"><Logo size={42} /><span>Lumen</span></div>
         <label className="language-picker">
           <Globe2 size={18} aria-hidden="true" />
-          <span aria-hidden="true">{settings.locale === 'de' ? 'Deutsch' : 'English'}</span>
+          <span aria-hidden="true">{languages[settings.locale]}</span>
           <span aria-hidden="true" className="short">{settings.locale.toUpperCase()}</span>
           <Icon name="down" size={15} />
-          <select aria-label={t('settings.language')} value={settings.locale} onChange={(e) => updateSettings({ locale: e.target.value === 'de' ? 'de' : 'en' })}>
-            <option value="de">Deutsch</option><option value="en">English</option>
-          </select>
+          <LanguageSelect />
         </label>
         <ThemeToggle />
         <a className="btn" href={href('login')}>{t('signin.title')}</a>
       </header>
+      <LanguageNote />
 
       <section className="welcome-hero" aria-labelledby="welcome-title">
         <div className="welcome-copy">
@@ -106,13 +110,13 @@ export function Welcome({ sample }: { sample?: string }) {
             </button>
           ))}
         </div>
-        <div className="sample-list" ref={rail} onScroll={measure}>
-          {samples.map(({ area, lesson }) => (
+        <div className="sample-list" ref={rail} key={lib?.locale} onScroll={measure}>
+          {samples.map(({ area, lesson, locale }) => (
             <a key={area} className="sample" href={href(`welcome/${area}`)} data-area={area}>
               <SubjectArt area={area} />
               <span className="sample-play" aria-hidden="true"><Play size={15} fill="currentColor" /></span>
               <strong>{t(`areaLong.${area}`)}</strong>
-              <span className="sample-name">{lesson.title}</span>
+              <span className="sample-name" lang={locale}>{lesson.title}</span>
               <span className="sample-time"><Icon name="clock" size={14} />{t('home.minutes', { n: lesson.estimated_minutes })}</span>
             </a>
           ))}

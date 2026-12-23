@@ -32,7 +32,7 @@ test('public samples load on demand and leave progress and AI consent untouched'
   });
   await page.goto('/#/welcome');
   const samples = page.getByRole('region', { name: 'Einfach ausprobieren' }).getByRole('link');
-  await expect(samples).toHaveCount(9);
+  await expect(samples).toHaveCount(10);
   expect(topicRequests).toEqual([]);
   const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('lumen.settings.v1')!));
   const before = await settings();

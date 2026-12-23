@@ -104,7 +104,7 @@ export function useLux(getContext: () => TutorContext, opts: { revisit?: boolean
           return;
         }
       }
-      const ctx = ctxRef.current();
+      const ctx = { ...ctxRef.current(), locale: settings.locale };
       const history = msgsRef.current;
       const userMsg: LuxMessage = { role: 'user', content: userTextFor(intent, ctx.locale, message) };
       setMessages((m) => [...m, userMsg]);
@@ -141,11 +141,11 @@ export function useLux(getContext: () => TutorContext, opts: { revisit?: boolean
   const report = useCallback(async (index: number, reason: LuxReportReason) => {
     const m = msgsRef.current[index];
     if (!m || m.role !== 'assistant') return;
-    const ctx = ctxRef.current();
+    const ctx = { ...ctxRef.current(), locale: settings.locale };
     const question = [...msgsRef.current.slice(0, index)].reverse().find((x) => x.role === 'user')?.content;
     await reportLux({ reason, reply: m.content, question, task: ctx.task, kind: ctx.kind, locale: ctx.locale, model: m.model });
     setMessages((list) => list.map((x, i) => (i === index ? { ...x, reported: true } : x)));
-  }, []);
+  }, [settings.locale]);
   const last = messages[messages.length - 1];
   return { messages, busy, used: messages.length > 0, lastSource, offline, awaiting: !!last?.ask, send, askReasoning, consent: consent?.info ?? null, decideConsent, report };
 }

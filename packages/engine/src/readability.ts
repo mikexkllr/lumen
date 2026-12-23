@@ -37,6 +37,8 @@ export function syllables(word: string, locale: string): number {
 }
 
 export function readingEase(md: string, locale = 'de'): number | null {
+  // These syllable rules and thresholds are calibrated for German and English only.
+  if (!/^(de|en)(-|$)/i.test(locale)) return null;
   const text = plainText(md);
   const sentences = text.split(/[.!?:]+(?:\s|$)/).filter((s) => words(s).length > 0);
   const ws = words(text);
