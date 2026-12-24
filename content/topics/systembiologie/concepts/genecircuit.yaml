@@ -1,0 +1,120 @@
+id: bio.systems.genecircuit
+type: concept
+title: "Gene schalten"
+summary: "Baue Schaltungen aus Genen und bremse eine Epidemie."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Gene schalten
+    body: Eine Zelle rechnet. Ihre Bauteile sind **Gene**, die sich gegenseitig an- und ausschalten.
+
+  - kind: problem
+    id: c2
+    widget: gates
+    prompt: "Das Lac-Operon: Das Gen soll nur laufen, wenn Milchzucker da ist und **kein** Traubenzucker."
+    params:
+      inputs:
+        - id: L
+          value: 1
+        - id: G
+          value: 0
+      gates:
+        - id: n
+          type: NOT
+          in:
+            - G
+        - id: q
+          type: "?"
+          in:
+            - L
+            - n
+          options:
+            - AND
+            - OR
+            - XOR
+      outputs:
+        - id: Q
+          from: q
+    check:
+      predicate: table('Q') == [0, 0, 1, 0]
+    hints:
+      - Beide Bedingungen müssen stimmen.
+    explanation: So verschwendet das Bakterium keine Energie für Enzyme, die es nicht braucht.
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: Bremst sich das selbst oder schaukelt es sich auf?
+    params:
+      lanes:
+        - bremst sich
+        - schaukelt auf
+      cards:
+        - text: Schwitzen bei Hitze
+          lane: 0
+        - text: Wehen bei der Geburt
+          lane: 1
+        - text: Insulin nach dem Essen
+          lane: 0
+        - text: Lawine
+          lane: 1
+        - text: Blutgerinnung
+          lane: 1
+        - text: Protein stoppt sein Gen
+          lane: 0
+        - text: Thermostat
+          lane: 0
+        - text: Applaus steckt an
+          lane: 1
+    hints:
+      - Führt das Ergebnis zurück zum Ziel oder weiter weg?
+    explanation: Bremsende Schleifen halten stabil, verstärkende treffen klare Entscheidungen.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Ablesen: Aus DNA wird RNA. T kommt in RNA nicht vor."
+    params:
+      start: A T G
+      target: a u g
+      rules:
+        - name: A → a
+          from: A
+          to: a
+        - name: T → u
+          from: T
+          to: u
+        - name: G → g
+          from: G
+          to: g
+      maxMoves: 4
+    explanation: AUG ist das Startsignal für fast jedes Protein.
+
+  - kind: problem
+    id: c5
+    widget: sim
+    prompt: "Finale: Halte den Gipfel unter 10 %, bei R₀ = 3. Impf so wenig wie nötig, höchstens 45 %."
+    params:
+      scene: epidemic
+      controls:
+        r0:
+          value: 3
+          fixed: true
+        vaccinated:
+          value: 0
+          min: 0
+          max: 45
+          step: 5
+    answer:
+      peak:
+        - 0
+        - 9.9
+    hints:
+      - Taste dich in Fünferschritten heran.
+    explanation: Auch ohne Herdenschutz wird die Welle viel flacher.

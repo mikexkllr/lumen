@@ -1,0 +1,120 @@
+id: bio.systems.genecircuit
+type: concept
+title: "Switching genes"
+summary: "Build circuits from genes and slow an epidemic."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Switching genes
+    body: A cell computes. Its parts are **genes** that switch each other on and off.
+
+  - kind: problem
+    id: c2
+    widget: gates
+    prompt: "The lac operon: the gene should run only if there is milk sugar and **no** glucose."
+    params:
+      inputs:
+        - id: L
+          value: 1
+        - id: G
+          value: 0
+      gates:
+        - id: n
+          type: NOT
+          in:
+            - G
+        - id: q
+          type: "?"
+          in:
+            - L
+            - n
+          options:
+            - AND
+            - OR
+            - XOR
+      outputs:
+        - id: Q
+          from: q
+    check:
+      predicate: table('Q') == [0, 0, 1, 0]
+    hints:
+      - Both conditions must hold.
+    explanation: This way the bacterium wastes no energy on enzymes it does not need.
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: Does it slow itself or build up?
+    params:
+      lanes:
+        - slows itself
+        - builds up
+      cards:
+        - text: sweating in heat
+          lane: 0
+        - text: labour at birth
+          lane: 1
+        - text: insulin after a meal
+          lane: 0
+        - text: avalanche
+          lane: 1
+        - text: blood clotting
+          lane: 1
+        - text: protein stops its gene
+          lane: 0
+        - text: Thermostat
+          lane: 0
+        - text: clapping spreads
+          lane: 1
+    hints:
+      - Does the result lead back to the goal or further away?
+    explanation: Braking loops keep things stable, boosting loops make clear decisions.
+
+  - kind: problem
+    id: c4
+    widget: rewrite
+    prompt: "Reading: DNA becomes RNA. RNA has no T."
+    params:
+      start: A T G
+      target: a u g
+      rules:
+        - name: A → a
+          from: A
+          to: a
+        - name: T → u
+          from: T
+          to: u
+        - name: G → g
+          from: G
+          to: g
+      maxMoves: 4
+    explanation: AUG is the start signal for almost every protein.
+
+  - kind: problem
+    id: c5
+    widget: sim
+    prompt: "Final: keep the peak below 10%, with R₀ = 3. Vaccinate as few as needed, at most 45%."
+    params:
+      scene: epidemic
+      controls:
+        r0:
+          value: 3
+          fixed: true
+        vaccinated:
+          value: 0
+          min: 0
+          max: 45
+          step: 5
+    answer:
+      peak:
+        - 0
+        - 9.9
+    hints:
+      - Go up in steps of five.
+    explanation: Even without herd immunity the wave gets much flatter.

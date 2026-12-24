@@ -1,0 +1,123 @@
+id: stats.regression.pizza
+type: concept
+title: "What should a pizza cost?"
+summary: "With Lux, lay a line through real prices."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Estimate between points
+    say: |-
+      You open a pizzeria. Others charge €6 for 20 cm, €9 for 30 cm and €12 for 40 cm.
+  
+      What do you charge for 35 cm?
+    choices:
+      - label: About €10.50
+        correct: true
+        reply: Exactly, in between. You drew a line in your head!
+      - label: €9, like the 30 cm one
+        reply: Then you give dough away.
+      - label: €15
+        reply: More than for the 40 cm one?
+    nudges:
+      - 35 is right between 30 and 40.
+
+  - kind: talk
+    id: c2
+    goal: Fit a line
+    say: Real prices never sit exactly on a line. Find the line that comes closest to all.
+    task:
+      widget: curve
+      prompt: Lay the line through the three prices. x is in tens of cm.
+      params:
+        expr: m * x + b
+        params:
+          - id: m
+            min: 1
+            max: 5
+            step: 0.5
+            initial: 1
+          - id: b
+            min: 0
+            max: 5
+            step: 0.5
+            initial: 4
+        x:
+          - 0
+          - 5
+        y:
+          - 0
+          - 15
+        stars:
+          - x: 2
+            y: 6
+          - x: 3
+            y: 9
+          - x: 4
+            y: 12
+        tolerance: 0.3
+      explanation: m = 3 and b = 0. Each 10 cm adds €3.
+      hints:
+        - From 20 to 30 cm it is €3 more.
+    nudges:
+      - From 20 to 30 cm it is €3 more.
+
+  - kind: talk
+    id: c3
+    goal: Predict with the slope
+    say: "The **slope** says: €3 more per 10 cm."
+    task:
+      widget: numeric
+      prompt: What does the line say for 50 cm?
+      params:
+        unit: €
+      answer:
+        value: 15
+      explanation: 3 · 5 = 15.
+      hints:
+        - 5 times 3.
+    nudges:
+      - 5 times 3.
+
+  - kind: talk
+    id: c4
+    goal: The limit of a prediction
+    say: |-
+      A guest wants a pizza 2 metres wide, just for fun. The line says €60.
+  
+      Do you trust it?
+    choices:
+      - label: Yes, a formula is a formula
+        reply: The area would be 25 times that of 40 cm!
+      - label: No, it knows nothing that far out
+        correct: true
+        reply: Right. We only have data from 20 to 40 cm.
+    nudges:
+      - Where did you gather data?
+    done: To guess far past your data is called **extrapolation**. Take care!
+
+  - kind: talk
+    id: c5
+    goal: Read what is left over
+    say: One pizza sits €4 above your line. What might be the reason?
+    ask:
+      keywords:
+        - - topping
+          - truffle
+          - ingredient
+          - location
+          - organic
+          - quality
+          - mistake
+          - restaurant
+          - posh
+          - cheese
+      sample: Perhaps it has expensive toppings, or the place is in a prime location.
+    nudges:
+      - What sets the price besides size?
+    done: What is left above the line often tells the best story.
