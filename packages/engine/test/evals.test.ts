@@ -145,6 +145,24 @@ describe('learning paths run from zero to hero', () => {
   it('rejects unknown stage names', () => {
     expect(run([topic('t.odd', 'Mittelstufe'), conceptOf('t.odd')])).toContain('schema');
   });
+
+  const courseCodes = (steps: string, files = [topic('t.easy', 'Einstieg'), path(['t.easy'])]) =>
+    run([...files, { path: 't.easy.c.yaml', text: concept(steps).replace('id: test.c', 'id: t.easy.c') }]).filter((c) => c.startsWith('course.'));
+  const tasks = (n: number, step: (i: number) => string) => Array.from({ length: n }, (_, i) => step(i)).join('\n');
+  const number = (i: number) => `  - kind: problem\n    widget: numeric\n    prompt: Wie viel ist ${i} + 1?\n    params: {}\n    answer: { value: ${i + 1} }\n    hints: [Zähle weiter.]`;
+  const swipe = (i: number) => `  - kind: problem\n    widget: swipe\n    prompt: Stimmt das, Runde ${i}?\n    params: { cards: [{ text: Eins plus eins ist zwei., right: true }, { text: Eins plus eins ist drei., right: false }, { text: Zwei ist gerade., right: true }] }`;
+
+  it('asks every course on a path for a game, a lesson with Lux and enough to do', () => {
+    expect(courseCodes(tasks(1, swipe)).sort()).toEqual(['course.game', 'course.lux', 'course.thin']);
+  });
+  it('asks for tasks to handle, not only to tap or type', () => {
+    expect(courseCodes(tasks(20, number))).toContain('course.interactive');
+    expect(courseCodes(tasks(20, number))).not.toContain('course.thin');
+    expect(courseCodes(`${tasks(14, number)}\n${tasks(6, swipe)}`)).not.toContain('course.interactive');
+  });
+  it('leaves courses outside every path alone', () => {
+    expect(courseCodes(tasks(1, swipe), [topic('t.easy', 'Einstieg')])).toEqual([]);
+  });
 });
 
 describe('broken slider formulas', () => {

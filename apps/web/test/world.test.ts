@@ -51,10 +51,13 @@ describe('World course and language packs', () => {
     expect(cat.paths).toEqual(base.paths);
     expect(cat.groups).toEqual(base.groups);
     expect(contentLocale(cat, 'world.banks.credit')).toBe('ja');
-    expect(contentLocale(cat, 'world.banks.rates')).toBe('en');
-    expect(cat.concepts['world.banks.rates']).toEqual(base.concepts['world.banks.rates']);
+    const [rates] = base.groups['world.banks.rates'];
+    expect(contentLocale(cat, rates)).toBe('en');
+    expect(cat.concepts[rates]).toBeDefined();
+    expect(cat.concepts[rates]).toEqual(base.concepts[rates]);
     expect(cat.topics.find((tp) => tp.id === 'world.banks')?.locale).toBe('en');
-    expect(cat.concepts['world.systems.singapore'].title).toEqual(base.concepts['world.systems.singapore'].title);
+    const [singapore] = base.groups['world.systems.singapore'];
+    expect(cat.concepts[singapore].title).toEqual(base.concepts[singapore].title);
   });
 
   it('rejects unsafe output directory names before writing a language pack', () => {

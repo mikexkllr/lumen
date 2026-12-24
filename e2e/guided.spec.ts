@@ -62,6 +62,8 @@ test.describe('lessons led by Lux', () => {
     await openSignedIn(page, token);
     await page.goto('/#/lux');
     await expect(page.getByRole('heading', { name: 'Lerne mit Lux' })).toBeVisible();
+    // every course has such a lesson: the list starts short
+    await page.getByRole('button', { name: /^Alle \d+/ }).click();
     await page.getByText('Hören Primzahlen je auf?').click();
     await page.getByRole('button', { name: 'Ja, irgendwann ist Schluss.' }).click();
     await expect(page.getByText('Lass uns das prüfen.')).toBeVisible();

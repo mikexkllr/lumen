@@ -9,7 +9,7 @@ import type { Course, Issue } from './compile.ts';
 import { readingEase, wordCount } from './readability.ts';
 import { mulberry32 } from './rng.ts';
 import { initialState, isCorrect, predicateScope, resolveProblem, type ResolvedProblem } from './runtime.ts';
-import { levelIndex, type Concept, type ProblemStep, type TalkStep } from './schema.ts';
+import { levelIndex, type Concept, type ProblemStep, type TalkStep, type Topic } from './schema.ts';
 import { isTurn, talkBubbles, talkProblem } from './talk.ts';
 import { referenceSolve, searchSolutions, stableKey } from './solver.ts';
 import { resolveNumber } from './math.ts';
@@ -402,6 +402,26 @@ export function evalConcept(c: Concept, file: string | undefined, opts: EvalOpti
   return issues;
 }
 
+/** Tasks that are answered by tapping an option or typing a number; everything else is something to handle. */
+const PLAIN_WIDGETS = new Set(['choice', 'numeric', 'expression']);
+/** What every course on a learning path has to offer. */
+export const COURSE_MINIMUM = { turns: 20, interactive: 0.3 } as const;
+
+/** Quantity and quality of a whole course: enough to do, enough to handle, a game and a lesson led by Lux. */
+function courseIssues(t: Topic, course: Course): Issue[] {
+  const issues: Issue[] = [];
+  const push = (code: string, message: string) => issues.push({ level: 'warning', code, message, file: course.files[t.id] });
+  const lessons = t.units.flatMap((u) => u.concepts).map((id) => course.concepts[id]).filter(Boolean);
+  for (const mode of ['game', 'lux'] as const) {
+    if (!lessons.some((c) => c.mode === mode)) push(`course.${mode}`, `Kurs ${t.id} hat ${mode === 'game' ? 'kein Minigame (mode: game)' : 'keine Lektion mit Lux (mode: lux)'}.`);
+  }
+  const turns = lessons.flatMap((c) => c.steps).filter(isTurn);
+  if (turns.length < COURSE_MINIMUM.turns) push('course.thin', `Kurs ${t.id} hat nur ${turns.length} Aufgaben – mindestens ${COURSE_MINIMUM.turns}.`);
+  const handled = turns.filter((s) => s.kind === 'talk' || (s.kind === 'problem' && !PLAIN_WIDGETS.has(s.widget))).length;
+  if (turns.length && handled / turns.length < COURSE_MINIMUM.interactive) push('course.interactive', `Kurs ${t.id}: nur ${Math.round((100 * handled) / turns.length)} % der Aufgaben sind zum Anfassen – mindestens ${COURSE_MINIMUM.interactive * 100} %.`);
+  return issues;
+}
+
 export function runEvals(course: Course, opts: EvalOptions = {}): EvalReport {
   const issues: Issue[] = [];
   const stats: EvalStats = { paths: course.paths.length, topics: course.topics.length, concepts: Object.keys(course.concepts).length, steps: 0, problems: 0, byWidget: {}, solvedBy: {}, checkedInstances: 0 };
@@ -427,6 +447,7 @@ export function runEvals(course: Course, opts: EvalOptions = {}): EvalReport {
     });
   }
   if (course.paths.length) for (const t of course.topics) if (!inPath.has(t.id)) issues.push({ level: 'warning', code: 'path.orphan', message: `Topic ${t.id} gehört zu keinem Lernpfad.`, file: course.files[t.id] });
+  for (const t of course.topics) if (inPath.has(t.id)) issues.push(...courseIssues(t, course));
   const used = new Map<string, string>();
   for (const t of course.topics) {
     if (t.license !== REQUIRED_LICENSE) issues.push({ level: 'error', code: 'license', message: `Topic-Lizenz muss ${REQUIRED_LICENSE} sein.`, file: course.files[t.id] });
