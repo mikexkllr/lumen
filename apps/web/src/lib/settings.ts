@@ -31,6 +31,8 @@ export interface Settings {
   interests: string[];
   goal: 'school' | 'work' | 'curious' | null;
   age: AgeBand | null;
+  /** Offer a mini-game after each lesson. */
+  interludes: boolean;
   /** Current path on the home screen. */
   pathId: string | null;
   /** Where the placement check suggests to start. */
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   interests: [],
   goal: null,
   age: null,
+  interludes: true,
   pathId: null,
   startAt: null,
   depth: 1,

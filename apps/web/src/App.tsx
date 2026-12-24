@@ -26,6 +26,7 @@ const TopicScreen = lazy(() => import('./screens/Browse.tsx').then((m) => ({ def
 const SettingsScreen = lazy(() => import('./screens/Settings.tsx').then((m) => ({ default: m.SettingsScreen })));
 const Legal = lazy(() => import('./screens/Legal.tsx').then((m) => ({ default: m.Legal })));
 const Player = lazy(() => import('./screens/Player.tsx').then((m) => ({ default: m.Player })));
+const Interlude = lazy(() => import('./screens/Interlude.tsx').then((m) => ({ default: m.Interlude })));
 const Studio = lazy(() => import('./screens/Studio.tsx').then((m) => ({ default: m.Studio })));
 const LuxHome = lazy(() => import('./screens/Studio.tsx').then((m) => ({ default: m.LuxHome })));
 const Games = lazy(() => import('./screens/Games.tsx').then((m) => ({ default: m.Games })));
@@ -189,6 +190,11 @@ function Screens() {
       // a link that names a whole concept is being redirected to one of its lessons (see the effect above)
       if (a && !lib.catalog.concepts[a] && lib.catalog.groups?.[a]) return <Loading />;
       return <Suspense fallback={<Loading />}><Player key={`l-${a}`} mode={{ kind: 'lesson', conceptId: a }} /></Suspense>;
+    case 'play':
+      if (a && lib.catalog.concepts[a]) return <Suspense fallback={<Loading />}><Interlude key={`i-${a}-${b ?? ''}`} lessonId={a} /></Suspense>;
+      screen = <Home />;
+      tab = '';
+      break;
     case 'practice': {
       if (a === 'unit') {
         const topic = lib.catalog.topics.find((tp) => tp.units.some((u) => u.id === b));

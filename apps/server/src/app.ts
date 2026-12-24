@@ -20,7 +20,7 @@ import { parseTutorReport, type TutorReportStore } from './reports.ts';
 import { appleRefreshToken, appleSubHash, emailCodeHash, emailIdHash, googleSubHash, newDeviceCode, newEmailCode, normalizeEmail, PROVIDERS, revokeApple, verifyAppleToken, verifyGoogleToken, type AppleConfig, type AuthStore, type GoogleConfig, type Provider } from './auth.ts';
 import { loginMail, type SendMail } from './mail.ts';
 
-const EVENT_TYPES = new Set(['attempt', 'concept_completed', 'review', 'review_session_completed', 'placement_completed']);
+const EVENT_TYPES = new Set(['attempt', 'concept_completed', 'review', 'review_session_completed', 'placement_completed', 'interlude_completed']);
 const MAX_EVENTS_PER_REQUEST = 1000;
 const MAX_EVENT_BYTES = 8 * 1024;
 const PAGE = 2000;

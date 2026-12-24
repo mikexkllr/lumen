@@ -67,6 +67,7 @@ import { VIEWS, Visual } from '../widgets/index.tsx';
 import { AppContext } from '../lib/context.ts';
 import { SubjectArt, type Subject } from '../components/SubjectArt.tsx';
 import { TIER_COLORS } from '../lib/gamify.ts';
+import { InterludeTeaser } from './Interlude.tsx';
 
 export type PlayerMode = { kind: 'lesson'; conceptId: string; sample?: boolean } | { kind: 'review'; itemIds: string[]; unitId?: string } | { kind: 'placement' } | { kind: 'daily' } | { kind: 'mistakes'; topicId: string };
 
@@ -1257,6 +1258,7 @@ function Complete({ mode, outcomes, xpGained, placementResult, durationMs, topic
             ))}
           </motion.ul>
         )}
+        {mode.kind === 'lesson' && lessonMode !== 'game' && settings.interludes && <InterludeTeaser lessonId={mode.conceptId} />}
         <motion.div className="complete-actions" {...rise(0.5)}>
           {nextConcept && (
             <button className="btn primary lg block" autoFocus onClick={() => navigate(`learn/${nextConcept}`)}>

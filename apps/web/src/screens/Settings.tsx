@@ -100,6 +100,7 @@ function Learning() {
     <div className="list">
       <div className="list-row"><span className="lbl">{t('settings.dailyGoal')}</span><Segmented label={t('settings.dailyGoal')} value={settings.dailyGoal} options={[5, 10, 15, 20].map((m) => ({ value: m, label: `${m}′` }))} onChange={(v) => updateSettings({ dailyGoal: v })} /></div>
       <div className="list-row" style={{ flexWrap: 'wrap' }}><span className="lbl">{t('settings.depth')}</span><Segmented label={t('settings.depth')} value={settings.depth} options={([1, 2, 3] as const).map((d) => ({ value: d, label: t(`depth.name${d}`) }))} onChange={(v) => updateSettings({ depth: v })} /><span className="small faint" style={{ flexBasis: '100%' }}>{t('settings.depthNote')}</span></div>
+      <Switch label={t('settings.interludes')} hint={t('settings.interludesHint')} checked={settings.interludes} onChange={(v) => updateSettings({ interludes: v })} />
       <ReminderRow />
     </div>
   );

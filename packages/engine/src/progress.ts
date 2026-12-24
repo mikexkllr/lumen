@@ -67,12 +67,27 @@ export interface PlacementEvent extends Base {
   total: number;
 }
 
-export type LumenEvent = AttemptEvent | ConceptCompletedEvent | ReviewEvent | ReviewSessionEvent | PlacementEvent;
+/** A mini-game between two lessons (see interlude.ts). */
+export interface InterludeEvent extends Base {
+  type: 'interlude_completed';
+  topicId: string;
+  game: string;
+  points: number;
+  correct: number;
+  total: number;
+  durationMs: number;
+}
+
+export type LumenEvent = AttemptEvent | ConceptCompletedEvent | ReviewEvent | ReviewSessionEvent | PlacementEvent | InterludeEvent;
 
 export const XP = {
   conceptCompleted: 10,
   reviewSession: 5,
+  interlude: 3,
 } as const;
+
+/** Mini-games between lessons that give XP per day: a reward for a break, not a way to farm points. */
+export const INTERLUDES_WITH_XP = 5;
 
 export const FREEZES_PER_WEEK = 2;
 /** Problems that make a day count for the streak. */
@@ -225,6 +240,7 @@ export function computeStreak(days: Record<string, DayActivity>, today: string):
  *  - solved problem: its difficulty (1–3) XP, once per step and day
  *  - concept completed: +10, once per concept and day
  *  - review session: +5
+ *  - mini-game between lessons: +3, at most INTERLUDES_WITH_XP times a day
  * Repeating on the same day gives no XP; on a later day it does again.
  *
  * With a catalog, completions logged before concepts were cut into short
@@ -234,6 +250,7 @@ export function deriveProgress(events: readonly LumenEvent[], today: string, cat
   const days: Record<string, DayActivity> = {};
   const stepXpDays = new Set<string>();
   const conceptXpDays = new Set<string>();
+  const interludes = new Map<string, number>();
   const completed = new Set<string>();
   const lastCompleted: Record<string, string> = {};
   let xpTotal = 0;
@@ -286,6 +303,16 @@ export function deriveProgress(events: readonly LumenEvent[], today: string, cat
           xpTotal += XP.reviewSession;
         }
         break;
+      case 'interlude_completed': {
+        d.ms += Math.min(Math.max(0, e.durationMs || 0), MAX_STEP_MS);
+        const n = (interludes.get(e.day) ?? 0) + 1;
+        interludes.set(e.day, n);
+        if (n <= INTERLUDES_WITH_XP) {
+          d.xp += XP.interlude;
+          xpTotal += XP.interlude;
+        }
+        break;
+      }
       default:
         break;
     }
@@ -345,6 +372,18 @@ export function openMistakes(events: readonly LumenEvent[], filter: { topicId?: 
 export function starsFor(problems: number, firstTryCorrect: number): 1 | 2 | 3 {
   if (problems < 1 || firstTryCorrect >= problems) return 3;
   return firstTryCorrect / problems >= 0.6 ? 2 : 1;
+}
+
+/** Best score in each kind of mini-game of a course, and how often one was played there. */
+export function interludeRecord(events: readonly LumenEvent[], topicId: string): { played: number; best: Record<string, number> } {
+  const best: Record<string, number> = {};
+  let played = 0;
+  for (const e of events) {
+    if (e.type !== 'interlude_completed' || e.topicId !== topicId) continue;
+    played++;
+    best[e.game] = Math.max(best[e.game] ?? 0, e.points);
+  }
+  return { played, best };
 }
 
 /** Best stars per lesson over all runs (games show them; derived, so devices merge without conflicts). */

@@ -401,6 +401,18 @@ Im Tab »Lux« nennt man ein Thema und ein Niveau, und Lux baut eine Lektion daz
 
 **Nichts kommt ungeprüft auf den Bildschirm.** Das Modell wählt Zeichnungen und Aufgaben aus einem festen Menü. Die Engine prüft die Parameter, rechnet die Lösung einer Zahlenaufgabe selbst aus (das Modell liefert nur den Rechenausdruck), löst jede Aufgabe mit dem Referenzlöser und lässt die Evals darüberlaufen. Fällt ein Beat durch, bekommt das Modell einen Versuch, ihn zu reparieren; danach wird er ohne die kaputte Zeichnung gezeigt oder übersprungen. Ein Leak-Schutz verwirft Antworten, die die Lösung der laufenden Aufgabe verraten.
 
+## Zwischenspiele (nichts zu schreiben)
+
+Nach einer Lektion bietet die App ein Spiel von etwa einer Minute an, sobald genug Stoff für vier Karten oder drei Paare da ist. Die Engine mischt es aus dem, was in diesem Kurs schon gelernt ist (`packages/engine/src/interlude.ts`), halb aus der neuen Lektion, halb aus früheren:
+
+| Spiel | Woraus |
+|---|---|
+| Blitzrunde | `swipe`-Karten, Lücken aus `cloze`, fett gesetzte Begriffe aus Erklärungen, kurze `choice`-Aufgaben |
+| Sortier-Strudel | eine `buckets`- oder `stream`-Aufgabe ab vier Karten |
+| Paare finden | eine `match`- oder `memory`-Aufgabe ab drei Paaren |
+
+Übernommen wird nur, was ohne die Lektion verständlich ist: keine `variants`, kein `visual`, kein `body`, kurze Texte. Wer gute Swipe-, Sortier- und Zuordnungsaufgaben mit `why` schreibt, bekommt das Zwischenspiel geschenkt.
+
 ## Evals
 
 `lumen check` lässt für jede Aufgabe und jede gezogene Variante laufen:
@@ -415,6 +427,7 @@ Im Tab »Lux« nennt man ein Thema und ein Niveau, und Lux baut eine Lektion daz
 - **Layout-Lint**: Überlappungen, zu dichte Raster, zu viele Objekte
 - **Spiele**: ein Startbildschirm, dann mindestens drei Runden, jede lösbar
 - **Lux-Lektionen**: mindestens vier Beats, höchstens eine Aufgabe je Beat; jede `watch`-Bedingung ist auswertbar und gilt nicht schon am Anfang
+- **Ganzer Kurs** (`course.*`): Jeder Kurs auf einem Lernpfad hat mindestens ein Minigame (`mode: game`), mindestens eine Lektion mit Lux (`mode: lux`), mindestens 20 Aufgaben, und mindestens 30 % davon sind zum Anfassen (alles außer `choice`, `numeric` und `expression`).
 - **Tiefenstufen**: `depth` steigt nur, die Lektion beginnt mit Stufe 1.
 - **Text**: ≤ 40 Wörter pro Screen, Lesbarkeitsindex ≥ 40 (Amstad), Hinweise vorhanden
 - **Alt-Texte**: Bilder brauchen `alt`; Visuals bekommen ihre Beschreibung aus `describe()`.

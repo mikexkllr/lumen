@@ -75,3 +75,4 @@ export { wiresWidget, wirePorts, wireLabel, traceWires, type WiresParams, type W
 export { boundaryWidget, boundaryScore, type BoundaryParams, type BoundaryState } from './widgets/boundary.ts';
 export * from './tutor.ts';
 export * from './recall.ts';
+export * from './interlude.ts';
