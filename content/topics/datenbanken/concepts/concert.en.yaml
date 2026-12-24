@@ -1,0 +1,103 @@
+id: cs.databases.concert
+type: concept
+title: "The last ticket"
+summary: "With Lux, stop two people buying the same seat."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: See the problem
+    say: |-
+      One gig, one last seat. Anna and Bob click “buy” in the same second.
+  
+      What could go wrong?
+    choices:
+      - label: Both get it.
+        correct: true
+        reply: Exactly, this really used to happen.
+      - label: Nothing, computers are exact.
+        reply: Exact, yes. But both read “1 free” at the same time.
+    nudges:
+      - "Both read at the same time: 1 left."
+
+  - kind: talk
+    id: c2
+    goal: Order a transaction
+    say: "The database needs an all-or-nothing parcel: the **transaction**."
+    task:
+      widget: order
+      prompt: Put Anna's purchase in order.
+      params:
+        items:
+          - label: lock the seat
+          - label: "check: still free?"
+          - label: write the seat to Anna
+          - label: confirm and unlock
+      explanation: Bob waits at the lock. Then he reads “0 free”.
+      hints:
+        - First lock, then look.
+    nudges:
+      - First lock, then look.
+
+  - kind: talk
+    id: c3
+    goal: All or nothing
+    say: |-
+      The power fails in the middle of the purchase. Anna's money is gone, the seat not yet assigned.
+  
+      What should the database do?
+    choices:
+      - label: Half is better than nothing
+        reply: Ask Anna about that.
+      - label: Undo it all
+        correct: true
+        reply: Yes, that is a **rollback**. The money is back.
+    nudges:
+      - All or nothing.
+
+  - kind: talk
+    id: c4
+    goal: Keys, not copies
+    say: Anna's name is stored only once, in the table “customers”. The tickets just hold her number.
+    task:
+      widget: choice
+      prompt: Why not store the name everywhere?
+      params:
+        options:
+          - label: Numbers look better.
+            feedback: A matter of taste.
+          - label: If she marries, only one place needs changing.
+            correct: true
+          - label: Names are secret.
+            feedback: That is not the point here.
+      explanation: Each fact is stored exactly once. Then nothing can drift apart.
+      hints:
+        - What happens if her name changes?
+    nudges:
+      - What happens if her name changes?
+
+  - kind: talk
+    id: c5
+    goal: Spot it in daily life
+    say: Which app on your phone really needs transactions, and why?
+    ask:
+      keywords:
+        - - bank
+          - money
+          - pay
+          - transfer
+          - buy
+          - shop
+          - ticket
+          - book
+          - game
+          - order
+      sample: "The bank app: money must not vanish when it has left here but not yet arrived there."
+    nudges:
+      - Where would “half done” be a disaster?
+    done: Where something exists only once, you need locks and parcels.

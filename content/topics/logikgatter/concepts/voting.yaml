@@ -1,0 +1,130 @@
+id: cs.gates.voting
+type: concept
+title: "Die Abstimm-Maschine"
+summary: "Mit Lux eine Schaltung für drei Stimmen entwerfen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Die Regel in Worte fassen
+    say: |-
+      Drei Freunde stimmen ab: Pizza, ja oder nein? Die Lampe soll leuchten, wenn die **Mehrheit** Ja drückt.
+  
+      Wann leuchtet sie?
+    choices:
+      - label: Bei genau zwei Ja
+        reply: Und bei drei Ja?
+      - label: Bei zwei oder drei Ja
+        correct: true
+        reply: Genau. Das ist unsere Regel.
+      - label: Bei mindestens einem Ja
+        reply: Dann bestimmt ein einziger.
+    nudges:
+      - Mehrheit von drei sind …
+
+  - kind: talk
+    id: c2
+    goal: Alle Fälle zählen
+    say: Jeder Knopf ist 0 oder 1.
+    task:
+      widget: numeric
+      prompt: Wie viele verschiedene Stellungen gibt es bei drei Knöpfen?
+      answer:
+        value: 8
+      explanation: 2 · 2 · 2 = 8. In vier davon leuchtet die Lampe.
+      hints:
+        - 2 · 2 · 2
+    nudges:
+      - 2 · 2 · 2
+
+  - kind: talk
+    id: c3
+    goal: Aus dem Satz eine Schaltung machen
+    say: "Trick: Mehrheit heißt, irgendein **Paar** ist sich einig. A und B, oder B und C, oder A und C."
+    task:
+      widget: gates
+      prompt: Wähle die Gatter.
+      params:
+        inputs:
+          - id: A
+          - id: B
+          - id: C
+        gates:
+          - id: x
+            type: "?"
+            in:
+              - A
+              - B
+            options:
+              - AND
+              - OR
+          - id: y
+            type: AND
+            in:
+              - B
+              - C
+          - id: z
+            type: AND
+            in:
+              - A
+              - C
+          - id: q
+            type: "?"
+            in:
+              - x
+              - y
+              - z
+            options:
+              - AND
+              - OR
+        outputs:
+          - id: Q
+            from: q
+            label: Pizza
+      check:
+        predicate: table('Q') == [0, 0, 0, 1, 0, 1, 1, 1]
+      explanation: Drei UND für die Paare, ein ODER am Ende.
+      hints:
+        - »und« wird zu UND, »oder« zu ODER.
+    nudges:
+      - »und« wird zu UND, »oder« zu ODER.
+
+  - kind: talk
+    id: c4
+    goal: Den Nutzen erkennen
+    say: |-
+      Flugzeuge lassen drei Computer rechnen und nehmen die Mehrheit.
+  
+      Was passiert, wenn einer spinnt?
+    choices:
+      - label: Absturz
+        reply: Nein, genau davor schützt es.
+      - label: Die anderen zwei überstimmen ihn.
+        correct: true
+        reply: Genau. Deine Pizza-Maschine rettet Leben.
+    nudges:
+      - Zwei gegen einen.
+
+  - kind: talk
+    id: c5
+    goal: Weiterdenken
+    say: Warum nimmt man dafür drei Computer und nicht zwei?
+    ask:
+      keywords:
+        - - mehrheit
+          - unentschieden
+          - patt
+          - wer recht
+          - überstimm
+          - wer hat
+          - 1:1
+          - gleichstand
+      sample: Bei zwei gibt es ein Unentschieden, dann weiß keiner, wer recht hat.
+    nudges:
+      - Zwei Computer sagen Verschiedenes. Und nun?
+    done: Drei ist die kleinste Zahl mit einer klaren Mehrheit.

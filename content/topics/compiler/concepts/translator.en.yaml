@@ -1,0 +1,124 @@
+id: cs.languages.translator
+type: concept
+title: "From sentence to machine"
+summary: "With Lux, translate a formula the way a compiler does."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Spot the order
+    say: |-
+      You write: 2 + 3 · 4. Your processor only knows single steps such as “load” and “add”.
+  
+      What must it do first?
+    choices:
+      - label: 2 + 3
+        reply: Then you would get 20.
+      - label: 3 · 4
+        correct: true
+        reply: Yes. But how does the compiler know?
+    nudges:
+      - Times before plus.
+
+  - kind: talk
+    id: c2
+    goal: Count tokens
+    say: First the compiler cuts the text into words, the **tokens**.
+    task:
+      widget: numeric
+      prompt: "How many tokens are in: price = 2 + 3 · 4 ?"
+      answer:
+        value: 7
+      explanation: price, =, 2, +, 3, ·, 4. Spaces do not count.
+      hints:
+        - A name is one token, and so is each sign.
+    nudges:
+      - A name is one token, and so is each sign.
+
+  - kind: talk
+    id: c3
+    goal: Read the tree
+    say: Then it builds a **tree**. Whatever hangs lower is worked out first.
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: p
+            label: +
+          - id: a
+            label: "2"
+          - id: m
+            label: ·
+          - id: b
+            label: "3"
+          - id: c
+            label: "4"
+        edges:
+          - from: p
+            to: a
+          - from: p
+            to: m
+          - from: m
+            to: b
+          - from: m
+            to: c
+      interactive: true
+    choices:
+      - label: Times hangs at the bottom, so 12 first.
+        correct: true
+        reply: Exactly. “Times before plus” is built into the shape of the tree.
+      - label: Plus is on top, so plus first.
+        reply: Plus is still waiting for its right branch.
+    nudges:
+      - Can plus work already? Is it missing something?
+
+  - kind: talk
+    id: c4
+    goal: Generate commands
+    say: In the end the tree becomes a list of commands for a stack.
+    task:
+      widget: order
+      prompt: Put the commands for 2 + 3 · 4 in order.
+      params:
+        items:
+          - label: push 2
+          - label: push 3
+          - label: push 4
+          - label: multiply
+          - label: add
+      explanation: Multiply takes the top two, 3 and 4. Then add takes the 2 and the 12.
+      hints:
+        - Walk the tree from bottom to top.
+    nudges:
+      - Walk the tree from bottom to top.
+
+  - kind: talk
+    id: c5
+    goal: Weigh compiler against interpreter
+    say: |-
+      An **interpreter** reads and runs line by line. A **compiler** first turns the whole book into code.
+  
+      When do you use which?
+    ask:
+      keywords:
+        - - fast
+          - speed
+          - game
+        - - try
+          - test
+          - at once
+          - change
+          - small
+          - script
+      min: 1
+      sample: For a fast game the compiler, to try things out the interpreter, because it runs at once.
+    nudges:
+      - Which is faster in the end, which is handier at the start?
+    done: "Lots of languages now mix the two: Python, Java, JavaScript."

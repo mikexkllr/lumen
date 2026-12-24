@@ -1,0 +1,131 @@
+id: cs.gates.gateway
+type: concept
+title: "Gatter-Meister"
+summary: "Schalte Lampen mit UND, ODER und XOR."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Gatter-Meister
+    body: Aus **drei einfachen Gattern** besteht jeder Computer der Welt. Baue sie zusammen.
+
+  - kind: problem
+    id: c2
+    widget: stream
+    prompt: A = 1, B = 0. Was kommt heraus?
+    params:
+      lanes:
+        - "1"
+        - "0"
+      cards:
+        - text: A ODER B
+          lane: 0
+        - text: A UND B
+          lane: 1
+        - text: A XOR B
+          lane: 0
+        - text: NICHT A
+          lane: 1
+        - text: NICHT B
+          lane: 0
+        - text: A NAND B
+          lane: 0
+        - text: A NOR B
+          lane: 1
+        - text: B UND B
+          lane: 1
+    hints:
+      - "XOR heißt: genau eins von beiden."
+    explanation: NAND und NOR sind UND und ODER, nur umgedreht.
+
+  - kind: problem
+    id: c3
+    widget: gates
+    prompt: "Treppenlicht: Zwei Schalter, jeder soll das Licht umschalten. Welches Gatter?"
+    params:
+      inputs:
+        - id: A
+          label: unten
+        - id: B
+          label: oben
+      gates:
+        - id: q
+          type: "?"
+          in:
+            - A
+            - B
+          options:
+            - AND
+            - OR
+            - XOR
+      outputs:
+        - id: Q
+          from: q
+          label: Licht
+    check:
+      predicate: table('Q') == [0, 1, 1, 0]
+    hints:
+      - Bei gleichen Stellungen ist es aus.
+    explanation: "XOR: Jede Änderung an einem Schalter ändert das Ergebnis."
+
+  - kind: problem
+    id: c4
+    widget: gates
+    prompt: Alarm! Er soll losgehen, wenn die Anlage scharf ist **und** Tür **oder** Fenster offen ist.
+    params:
+      inputs:
+        - id: S
+          label: scharf
+        - id: T
+          label: Tür
+        - id: F
+          label: Fenster
+      gates:
+        - id: o
+          type: "?"
+          in:
+            - T
+            - F
+          options:
+            - AND
+            - OR
+            - XOR
+        - id: q
+          type: "?"
+          in:
+            - S
+            - o
+          options:
+            - AND
+            - OR
+      outputs:
+        - id: Q
+          from: q
+          label: Alarm
+    check:
+      predicate: table('Q') == [0, 0, 0, 0, 0, 1, 1, 1]
+    hints:
+      - Auch wenn beides offen ist, soll er losgehen.
+    explanation: Jeder Satz mit »und« und »oder« lässt sich so bauen.
+
+  - kind: problem
+    id: c5
+    widget: pixels
+    prompt: "Finale: Halbaddierer. Links der Übertrag, rechts die Summe von A + B. Zeilen: 0+0, 0+1, 1+0, 1+1."
+    params:
+      rows: 4
+      cols: 2
+    answer:
+      pattern:
+        - ..
+        - .#
+        - .#
+        - "#."
+    hints:
+      - 1 + 1 ist binär 10.
+    explanation: Rechts steht XOR, links UND. Mit zwei Gattern kann eine Maschine addieren!

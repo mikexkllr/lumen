@@ -1,0 +1,101 @@
+id: cs.cpu.assembly
+type: concept
+title: "Assembly line in a chip"
+summary: "With Lux, see how chips got faster without ticking faster."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Discover the pipeline
+    say: |-
+      Wash 30 minutes, dry 30, fold 30. You have four loads.
+  
+      How long do you need?
+    choices:
+      - label: 6 hours
+        reply: That is one after another. Is there a smarter way?
+      - label: 3 hours if all runs at once
+        correct: true
+        reply: Exactly! While one dries, the next one washes.
+    nudges:
+      - What is the washer doing while the dryer runs?
+
+  - kind: talk
+    id: c2
+    goal: Calculate the pipeline
+    say: "The CPU does the same: while one command runs, the next is already being fetched. This is a **pipeline**."
+    task:
+      widget: numeric
+      prompt: Three stages, 10 commands. How many ticks with a pipeline?
+      answer:
+        value: 12
+      explanation: "3 for the first, then one more each tick: 3 + 9."
+      hints:
+        - The first takes 3 ticks. And each one after?
+    nudges:
+      - The first takes 3 ticks. And each one after?
+    done: Without a pipeline it would be 30.
+
+  - kind: talk
+    id: c3
+    goal: Understand branch prediction
+    say: |-
+      Problem: “If x > 0, jump to A.” The next command must be fetched already, but x is not known yet.
+  
+      What does the CPU do?
+    choices:
+      - label: Wait
+        reply: Possible. But that costs time each time.
+      - label: Guess
+        correct: true
+        reply: Yes! And it is right over 90% of the time.
+    nudges:
+      - Waiting is costly. What else can it do?
+
+  - kind: talk
+    id: c4
+    goal: Judge more cores
+    say: "Since about 2005 the clock has hardly risen: the chips would get too hot. Today a processor has 8 cores instead."
+    task:
+      widget: choice
+      prompt: What gets almost 8 times as fast with 8 cores?
+      params:
+        options:
+          - label: One long chain of steps
+            feedback: Each step waits for the one before.
+          - label: Shrinking 800 photos
+            correct: true
+          - label: Waiting for a reply from the web
+            feedback: Waiting does not get faster.
+      explanation: Each core takes 100 photos. They do not get in each other's way.
+      hints:
+        - What can be split up well?
+    nudges:
+      - What can be split up well?
+
+  - kind: talk
+    id: c5
+    goal: The limit of splitting
+    say: |-
+      Nine women cannot have a baby in one month.
+  
+      What has that got to do with processors?
+    ask:
+      keywords:
+        - - split
+          - share
+          - one after
+          - order
+          - parallel
+          - same time
+          - wait
+          - more cores
+      sample: Some tasks cannot be split up, so more cores do not help.
+    nudges:
+      - Do more cores always help?
+    done: In essence that is **Amdahl's law**.

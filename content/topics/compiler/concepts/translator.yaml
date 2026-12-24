@@ -1,0 +1,124 @@
+id: cs.languages.translator
+type: concept
+title: "Vom Satz zur Maschine"
+summary: "Mit Lux eine Formel so übersetzen, wie es ein Compiler tut."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Die Reihenfolge erkennen
+    say: |-
+      Du schreibst: 2 + 3 · 4. Dein Prozessor versteht nur einzelne Schritte wie »lade« und »addiere«.
+  
+      Was muss er zuerst tun?
+    choices:
+      - label: 2 + 3
+        reply: Dann käme 20 heraus.
+      - label: 3 · 4
+        correct: true
+        reply: Ja. Aber woher weiß das der Compiler?
+    nudges:
+      - Punkt vor Strich.
+
+  - kind: talk
+    id: c2
+    goal: Tokens zählen
+    say: Zuerst zerlegt der Compiler den Text in Wörter, die **Tokens**.
+    task:
+      widget: numeric
+      prompt: "Wie viele Tokens hat: preis = 2 + 3 · 4 ?"
+      answer:
+        value: 7
+      explanation: preis, =, 2, +, 3, ·, 4. Leerzeichen zählen nicht.
+      hints:
+        - Ein Name ist ein Token, jedes Zeichen auch.
+    nudges:
+      - Ein Name ist ein Token, jedes Zeichen auch.
+
+  - kind: talk
+    id: c3
+    goal: Den Baum lesen
+    say: Dann baut er einen **Baum**. Was tiefer hängt, wird zuerst gerechnet.
+    board:
+      widget: figure
+      params:
+        scene: nodes
+        layout: tree
+        nodes:
+          - id: p
+            label: +
+          - id: a
+            label: "2"
+          - id: m
+            label: ·
+          - id: b
+            label: "3"
+          - id: c
+            label: "4"
+        edges:
+          - from: p
+            to: a
+          - from: p
+            to: m
+          - from: m
+            to: b
+          - from: m
+            to: c
+      interactive: true
+    choices:
+      - label: Unten hängt das Mal, also zuerst 12.
+        correct: true
+        reply: Genau. »Punkt vor Strich« steckt in der Form des Baums.
+      - label: Oben steht Plus, also zuerst Plus.
+        reply: Das Plus wartet noch auf seinen rechten Ast.
+    nudges:
+      - Kann das Plus schon rechnen? Fehlt ihm etwas?
+
+  - kind: talk
+    id: c4
+    goal: Befehle erzeugen
+    say: Zum Schluss wird der Baum zu einer Liste von Befehlen für einen Stapel.
+    task:
+      widget: order
+      prompt: Bring die Befehle für 2 + 3 · 4 in Ordnung.
+      params:
+        items:
+          - label: lade 2
+          - label: lade 3
+          - label: lade 4
+          - label: nimm mal
+          - label: addiere
+      explanation: Mal nimmt die obersten zwei, 3 und 4. Dann addiert Plus die 2 und die 12.
+      hints:
+        - Geh den Baum von unten nach oben.
+    nudges:
+      - Geh den Baum von unten nach oben.
+
+  - kind: talk
+    id: c5
+    goal: Compiler und Interpreter abwägen
+    say: |-
+      Ein **Interpreter** übersetzt Satz für Satz beim Lesen, ein **Compiler** das ganze Buch vorher.
+  
+      Wann nimmst du welchen?
+    ask:
+      keywords:
+        - - schnell
+          - tempo
+          - spiel
+        - - probier
+          - test
+          - sofort
+          - ändern
+          - klein
+          - skript
+      min: 1
+      sample: Für ein schnelles Spiel den Compiler, zum Ausprobieren den Interpreter, weil es sofort läuft.
+    nudges:
+      - Was ist schneller am Ende, was ist bequemer am Anfang?
+    done: "Viele Sprachen mischen heute beides: Python, Java, JavaScript."

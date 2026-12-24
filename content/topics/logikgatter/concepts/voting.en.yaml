@@ -1,0 +1,130 @@
+id: cs.gates.voting
+type: concept
+title: "The voting machine"
+summary: "With Lux, design a circuit for three votes."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Put the rule in words
+    say: |-
+      Three friends vote: pizza, yes or no? The lamp should light when the **majority** presses yes.
+  
+      When does it light?
+    choices:
+      - label: For exactly two yes votes
+        reply: And for three?
+      - label: For two or three yes votes
+        correct: true
+        reply: Exactly. That is our rule.
+      - label: For at least one yes
+        reply: Then a single person decides.
+    nudges:
+      - A majority of three is …
+
+  - kind: talk
+    id: c2
+    goal: Count every case
+    say: Each button is 0 or 1.
+    task:
+      widget: numeric
+      prompt: How many different settings do three buttons have?
+      answer:
+        value: 8
+      explanation: 2 · 2 · 2 = 8. The lamp lights in four of them.
+      hints:
+        - 2 · 2 · 2
+    nudges:
+      - 2 · 2 · 2
+
+  - kind: talk
+    id: c3
+    goal: Turn the sentence into a circuit
+    say: "A trick: a majority means that some **pair** agrees. A and B, or B and C, or A and C."
+    task:
+      widget: gates
+      prompt: Choose the gates.
+      params:
+        inputs:
+          - id: A
+          - id: B
+          - id: C
+        gates:
+          - id: x
+            type: "?"
+            in:
+              - A
+              - B
+            options:
+              - AND
+              - OR
+          - id: y
+            type: AND
+            in:
+              - B
+              - C
+          - id: z
+            type: AND
+            in:
+              - A
+              - C
+          - id: q
+            type: "?"
+            in:
+              - x
+              - y
+              - z
+            options:
+              - AND
+              - OR
+        outputs:
+          - id: Q
+            from: q
+            label: Pizza
+      check:
+        predicate: table('Q') == [0, 0, 0, 1, 0, 1, 1, 1]
+      explanation: Three ANDs for the pairs, one OR at the end.
+      hints:
+        - “and” becomes AND, “or” becomes OR.
+    nudges:
+      - “and” becomes AND, “or” becomes OR.
+
+  - kind: talk
+    id: c4
+    goal: See the use
+    say: |-
+      Planes let three computers work and take the majority.
+  
+      What happens if one goes crazy?
+    choices:
+      - label: Crash
+        reply: No, that is just what it guards against.
+      - label: The other two outvote it.
+        correct: true
+        reply: Exactly. Your pizza machine saves lives.
+    nudges:
+      - Two against one.
+
+  - kind: talk
+    id: c5
+    goal: Think further
+    say: Why use three computers for this and not two?
+    ask:
+      keywords:
+        - - majority
+          - tie
+          - draw
+          - which is right
+          - outvote
+          - who is right
+          - 1:1
+          - deadlock
+      sample: With two there can be a tie, and nobody knows which is right.
+    nudges:
+      - Two computers disagree. Now what?
+    done: Three is the smallest number with a clear majority.

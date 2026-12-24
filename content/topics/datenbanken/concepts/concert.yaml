@@ -1,0 +1,103 @@
+id: cs.databases.concert
+type: concept
+title: "Das letzte Ticket"
+summary: "Mit Lux verhindern, dass zwei denselben Platz kaufen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Das Problem erkennen
+    say: |-
+      Ein Konzert, ein letzter Platz. Anna und Bob klicken in derselben Sekunde auf »Kaufen«.
+  
+      Was könnte schiefgehen?
+    choices:
+      - label: Beide bekommen ihn.
+        correct: true
+        reply: Genau, das ist früher wirklich passiert.
+      - label: Nichts, Computer sind genau.
+        reply: Genau schon. Aber beide lesen gleichzeitig »1 frei«.
+    nudges:
+      - "Beide lesen gleichzeitig: noch 1 frei."
+
+  - kind: talk
+    id: c2
+    goal: Eine Transaktion ordnen
+    say: "Die Datenbank braucht ein Alles-oder-nichts-Paket: die **Transaktion**."
+    task:
+      widget: order
+      prompt: Bring Annas Kauf in Ordnung.
+      params:
+        items:
+          - label: Platz sperren
+          - label: "Prüfen: noch frei?"
+          - label: Platz auf Anna schreiben
+          - label: Bestätigen und Sperre lösen
+      explanation: Bob wartet am Schloss. Danach liest er »0 frei«.
+      hints:
+        - Erst abschließen, dann schauen.
+    nudges:
+      - Erst abschließen, dann schauen.
+
+  - kind: talk
+    id: c3
+    goal: Alles oder nichts
+    say: |-
+      Mitten im Kauf fällt der Strom aus. Annas Geld ist schon abgebucht, der Platz noch nicht vergeben.
+  
+      Was soll die Datenbank tun?
+    choices:
+      - label: Halb ist besser als nichts
+        reply: Frag Anna mal.
+      - label: Alles zurückdrehen
+        correct: true
+        reply: Ja, das heißt **Rollback**. Das Geld ist wieder da.
+    nudges:
+      - Alles oder nichts.
+
+  - kind: talk
+    id: c4
+    goal: Schlüssel statt Kopien
+    say: Annas Name steht nur einmal in der Tabelle »Kunden«. Bei den Tickets steht nur ihre Nummer.
+    task:
+      widget: choice
+      prompt: Warum nicht überall der Name?
+      params:
+        options:
+          - label: Nummern sehen besser aus.
+            feedback: Geschmackssache.
+          - label: Heiratet sie, muss man nur eine Stelle ändern.
+            correct: true
+          - label: Namen sind geheim.
+            feedback: Darum geht es hier nicht.
+      explanation: Jede Tatsache steht genau einmal. Dann kann nichts auseinanderlaufen.
+      hints:
+        - Was passiert, wenn sich ihr Name ändert?
+    nudges:
+      - Was passiert, wenn sich ihr Name ändert?
+
+  - kind: talk
+    id: c5
+    goal: Im Alltag erkennen
+    say: Welche App auf deinem Handy braucht unbedingt Transaktionen, und warum?
+    ask:
+      keywords:
+        - - bank
+          - geld
+          - zahl
+          - überweis
+          - kauf
+          - shop
+          - ticket
+          - buch
+          - spiel
+          - bestell
+      sample: "Die Bank-App: Geld darf nicht verschwinden, wenn es hier weg, aber dort noch nicht da ist."
+    nudges:
+      - Wo wäre »halb fertig« eine Katastrophe?
+    done: Wo etwas nur einmal da ist, braucht es Schlösser und Pakete.

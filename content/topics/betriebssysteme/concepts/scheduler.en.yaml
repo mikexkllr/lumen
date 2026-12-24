@@ -1,0 +1,109 @@
+id: cs.os.scheduler
+type: concept
+title: "Boss of the machine"
+summary: "Share out computing time, memory and locks."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Boss of the machine
+    body: A hundred programs want to run at once. You are the **kernel** and you decide.
+
+  - kind: problem
+    id: c2
+    widget: swap
+    prompt: "Shortest job first: sort by computing time."
+    params:
+      values:
+        - 8
+        - 1
+        - 20
+        - 3
+      labels:
+        - Update
+        - click
+        - Video
+        - Mail
+    hints:
+      - What is done soonest?
+    explanation: This way everyone waits least in total. Long jobs need patience.
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: May a normal program do this alone?
+    params:
+      lanes:
+        - yes
+        - kernel only
+      cards:
+        - text: add numbers
+          lane: 0
+        - text: write to the disk
+          lane: 1
+        - text: read another's memory
+          lane: 1
+        - text: sort its own list
+          lane: 0
+        - text: read the keyboard
+          lane: 1
+        - text: join text
+          lane: 0
+        - text: stop a process
+          lane: 1
+        - text: run a loop
+          lane: 0
+    hints:
+      - Does it touch devices or others?
+    explanation: "Programs must ask politely: this is a **system call**."
+
+  - kind: problem
+    id: c4
+    widget: bits
+    prompt: "Rights of a file: read 4, write 2, run 1. Set “read and run”."
+    params:
+      bits: 3
+      showValue: true
+    answer:
+      value: 5
+    hints:
+      - 4 + 1
+    explanation: "That is why Linux says chmod 755: 7 = all, 5 = read and run."
+
+  - kind: problem
+    id: c5
+    widget: river
+    prompt: "Final: move the processes into the critical section without two of them clashing."
+    params:
+      driver:
+        label: Kernel
+        icon: ⚙️
+      cargo:
+        - id: a
+          label: writer
+          icon: ✍️
+        - id: b
+          label: file
+          icon: 📄
+        - id: c
+          label: cleaner
+          icon: 🧹
+      seats: 1
+      maxMoves: 11
+      never:
+        - pair:
+            - a
+            - b
+          why: The writer changes the file unguarded.
+        - pair:
+            - b
+            - c
+          why: The cleaner removes the file.
+    hints:
+      - The file is in trouble with both.
+    explanation: A lock makes sure only one gets to the file at a time.

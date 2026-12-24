@@ -1,0 +1,111 @@
+id: ee.signals.mixdesk
+type: concept
+title: "Am Mischpult"
+summary: "Mische Wellen, filtere Brummen und jage Geisterfrequenzen."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Am Mischpult
+    body: Jeder Klang ist eine **Summe von Sinuswellen**. Du sitzt jetzt an den Reglern.
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: Mische Grundton und Oberton, bis die Kurve durch alle Sterne geht.
+    params:
+      expr: a * sin(x) + b * sin(3 * x)
+      params:
+        - id: a
+          min: 0
+          max: 4
+          step: 0.5
+          initial: 1
+        - id: b
+          min: 0
+          max: 2
+          step: 0.5
+          initial: 0
+      x:
+        - 0
+        - 6.3
+      y:
+        - -5
+        - 5
+      stars:
+        - x: 1.571
+          y: 2
+        - x: 0.524
+          y: 2.5
+        - x: 4.712
+          y: -2
+      tolerance: 0.15
+    hints:
+      - "Am Gipfel zieht der Oberton ab: a − b = 2."
+    explanation: Mit immer mehr Obertönen wird daraus ein Rechteck.
+
+  - kind: problem
+    id: c3
+    widget: sim
+    prompt: Leg die Grenzfrequenz des Tiefpasses auf etwa 1000 Hz.
+    params:
+      scene: lowpass
+      controls:
+        frequency:
+          value: 1000
+          fixed: true
+        capacitance:
+          value: 50
+    answer:
+      cutoff:
+        - 950
+        - 1050
+    hints:
+      - "Etwa 160 : (R in kΩ · C in nF) ergibt kHz."
+    explanation: Tiefe Töne kommen durch, hohe werden leiser.
+
+  - kind: problem
+    id: c4
+    widget: sim
+    prompt: Ein Ton mit 9 Hz. Taste so ab, dass du ihn richtig siehst, aber mit höchstens 22 Hz.
+    params:
+      scene: sampling
+      controls:
+        signal:
+          value: 9
+          fixed: true
+        rate:
+          value: 10
+          min: 2
+          max: 22
+    check:
+      predicate: aliased == 0 && seen == 9
+    hints:
+      - Mehr als doppelt so oft.
+    explanation: Über 18 Hz ist Schluss mit dem Geisterton. Das sagt Nyquist.
+
+  - kind: problem
+    id: c5
+    widget: swap
+    prompt: "Finale: Ordne nach Lautstärke, leise zuerst."
+    params:
+      values:
+        - 120
+        - 30
+        - 60
+        - 85
+        - 0
+      labels:
+        - Rockkonzert
+        - Flüstern
+        - Gespräch
+        - Verkehr
+        - Hörschwelle
+    hints:
+      - Alle 10 dB verzehnfacht sich die Leistung.
+    explanation: Zwischen Flüstern und Rockkonzert liegt ein Faktor von einer Milliarde.

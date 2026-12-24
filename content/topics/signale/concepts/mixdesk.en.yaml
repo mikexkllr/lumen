@@ -1,0 +1,111 @@
+id: ee.signals.mixdesk
+type: concept
+title: "At the mixing desk"
+summary: "Mix waves, filter hum and hunt ghost tones."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: At the mixing desk
+    body: Every sound is a **sum of sine waves**. You are now at the controls.
+
+  - kind: problem
+    id: c2
+    widget: curve
+    prompt: Mix the base tone and overtone until the curve hits all the stars.
+    params:
+      expr: a * sin(x) + b * sin(3 * x)
+      params:
+        - id: a
+          min: 0
+          max: 4
+          step: 0.5
+          initial: 1
+        - id: b
+          min: 0
+          max: 2
+          step: 0.5
+          initial: 0
+      x:
+        - 0
+        - 6.3
+      y:
+        - -5
+        - 5
+      stars:
+        - x: 1.571
+          y: 2
+        - x: 0.524
+          y: 2.5
+        - x: 4.712
+          y: -2
+      tolerance: 0.15
+    hints:
+      - "At the peak the overtone subtracts: a − b = 2."
+    explanation: With more and more overtones this becomes a square wave.
+
+  - kind: problem
+    id: c3
+    widget: sim
+    prompt: Set the cut-off of the low-pass to about 1000 Hz.
+    params:
+      scene: lowpass
+      controls:
+        frequency:
+          value: 1000
+          fixed: true
+        capacitance:
+          value: 50
+    answer:
+      cutoff:
+        - 950
+        - 1050
+    hints:
+      - About 160 ÷ (R in kΩ · C in nF) gives kHz.
+    explanation: Low tones pass, high ones get quieter.
+
+  - kind: problem
+    id: c4
+    widget: sim
+    prompt: A 9 Hz tone. Sample it so that you see it correctly, but at 22 Hz at most.
+    params:
+      scene: sampling
+      controls:
+        signal:
+          value: 9
+          fixed: true
+        rate:
+          value: 10
+          min: 2
+          max: 22
+    check:
+      predicate: aliased == 0 && seen == 9
+    hints:
+      - More than twice as often.
+    explanation: Above 18 Hz the ghost tone is gone. That is Nyquist's rule.
+
+  - kind: problem
+    id: c5
+    widget: swap
+    prompt: "Final: sort by loudness, quiet first."
+    params:
+      values:
+        - 120
+        - 30
+        - 60
+        - 85
+        - 0
+      labels:
+        - rock gig
+        - whisper
+        - talk
+        - traffic
+        - just audible
+    hints:
+      - Every 10 dB the power grows tenfold.
+    explanation: Between a whisper and a rock gig lies a factor of a billion.

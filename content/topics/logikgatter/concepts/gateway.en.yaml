@@ -1,0 +1,131 @@
+id: cs.gates.gateway
+type: concept
+title: "Gate master"
+summary: "Switch lamps with AND, OR and XOR."
+locale: en
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Gate master
+    body: Every computer in the world is built from **three simple gates**. Put them together.
+
+  - kind: problem
+    id: c2
+    widget: stream
+    prompt: A = 1, B = 0. What comes out?
+    params:
+      lanes:
+        - "1"
+        - "0"
+      cards:
+        - text: A OR B
+          lane: 0
+        - text: A AND B
+          lane: 1
+        - text: A XOR B
+          lane: 0
+        - text: NOT A
+          lane: 1
+        - text: NOT B
+          lane: 0
+        - text: A NAND B
+          lane: 0
+        - text: A NOR B
+          lane: 1
+        - text: B AND B
+          lane: 1
+    hints:
+      - "XOR means: exactly one of the two."
+    explanation: NAND and NOR are AND and OR, just flipped.
+
+  - kind: problem
+    id: c3
+    widget: gates
+    prompt: "Stair light: two switches, each should toggle the light. Which gate?"
+    params:
+      inputs:
+        - id: A
+          label: down
+        - id: B
+          label: up
+      gates:
+        - id: q
+          type: "?"
+          in:
+            - A
+            - B
+          options:
+            - AND
+            - OR
+            - XOR
+      outputs:
+        - id: Q
+          from: q
+          label: light
+    check:
+      predicate: table('Q') == [0, 1, 1, 0]
+    hints:
+      - When both match, it is off.
+    explanation: "XOR: every change of one switch changes the result."
+
+  - kind: problem
+    id: c4
+    widget: gates
+    prompt: Alarm! It should go off if the system is armed **and** the door **or** window is open.
+    params:
+      inputs:
+        - id: S
+          label: armed
+        - id: T
+          label: door
+        - id: F
+          label: window
+      gates:
+        - id: o
+          type: "?"
+          in:
+            - T
+            - F
+          options:
+            - AND
+            - OR
+            - XOR
+        - id: q
+          type: "?"
+          in:
+            - S
+            - o
+          options:
+            - AND
+            - OR
+      outputs:
+        - id: Q
+          from: q
+          label: alarm
+    check:
+      predicate: table('Q') == [0, 0, 0, 0, 0, 1, 1, 1]
+    hints:
+      - It should also go off if both are open.
+    explanation: You can build any sentence with “and” and “or” this way.
+
+  - kind: problem
+    id: c5
+    widget: pixels
+    prompt: "Final: half adder. Left the carry, right the sum of A + B. Rows: 0+0, 0+1, 1+0, 1+1."
+    params:
+      rows: 4
+      cols: 2
+    answer:
+      pattern:
+        - ..
+        - .#
+        - .#
+        - "#."
+    hints:
+      - 1 + 1 is 10 in binary.
+    explanation: On the right is XOR, on the left AND. Two gates, and a machine can add!
