@@ -1,0 +1,113 @@
+id: ai.transformers.spotlight
+type: concept
+title: "Der Aufmerksamkeits-Test"
+summary: "Verteile Blicke, staple Schichten und sag das nächste Wort voraus."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Der Aufmerksamkeits-Test
+    body: "Ein Transformer schaut bei jedem Wort auf **alle anderen** und fragt: Wer ist gerade wichtig?"
+
+  - kind: problem
+    id: c2
+    widget: stream
+    prompt: »Die Bank war nass, also setzte sie sich nicht.« Hilft das Wort, »Bank« zu verstehen?
+    params:
+      lanes:
+        - hilft
+        - kaum
+      cards:
+        - text: nass
+          lane: 0
+        - text: also
+          lane: 1
+        - text: setzte
+          lane: 0
+        - text: die
+          lane: 1
+        - text: war
+          lane: 1
+        - text: sie
+          lane: 0
+        - text: nicht
+          lane: 1
+    hints:
+      - Welche Wörter machen klar, worum es geht?
+    explanation: Der Transformer gibt hilfreichen Wörtern mehr Gewicht.
+
+  - kind: problem
+    id: c3
+    widget: chart
+    prompt: Aufmerksamkeit ergibt immer 100 %. Gib »sie« doppelt so viel für »Anna« wie für »Tür«, »und« bekommt 10.
+    params:
+      labels:
+        - Anna
+        - Tür
+        - und
+      values:
+        - 30
+        - 30
+        - 40
+      editable:
+        - 0
+        - 1
+        - 2
+      min: 0
+      max: 100
+      step: 10
+    answer:
+      values:
+        - 60
+        - 30
+        - 10
+    hints:
+      - 90 im Verhältnis 2 zu 1.
+    explanation: Diese Zahlen lernt das Modell selbst, für jedes Wort neu.
+
+  - kind: problem
+    id: c4
+    widget: distribution
+    prompt: Der Topf ist heiß. Zieh mindestens 100-mal das nächste Wort.
+    params:
+      items:
+        - label: Vorsicht
+          weight: 6
+        - label: Aua
+          weight: 3
+        - label: Banane
+          weight: 0.2
+      sample:
+        - 1
+        - 10
+        - 100
+    check:
+      predicate: draws >= 100
+    hints:
+      - Tippe auf die 100.
+    explanation: Das Modell gibt Chancen aus, dann würfelt es. Darum antwortet es nicht jedes Mal gleich.
+
+  - kind: problem
+    id: c5
+    widget: memory
+    prompt: "Finale: Welcher Teil hat welche Aufgabe?"
+    params:
+      pairs:
+        - a: Query
+          b: Was suche ich?
+        - a: Key
+          b: Wofür stehe ich?
+        - a: Value
+          b: Was gebe ich weiter?
+        - a: Position
+          b: An welcher Stelle?
+        - a: Softmax
+          b: macht Anteile daraus
+    hints:
+      - Query und Key passen zusammen wie Frage und Schild.
+    explanation: "Eine Bibliothek: deine Frage, die Buchrücken, der Inhalt."

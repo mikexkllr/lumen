@@ -1,0 +1,98 @@
+id: ai.search.chessmaster
+type: concept
+title: "Wie denkt ein Schachcomputer?"
+summary: "Mit Lux einen Spielbaum erklettern."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: lux
+estimated_minutes: 6
+steps:
+  - kind: talk
+    id: c1
+    goal: Die Explosion ahnen
+    say: |-
+      Im Schach hast du rund 30 mögliche Züge. Dein Gegner auch.
+  
+      Kann ein Computer einfach alles durchrechnen?
+    choices:
+      - label: Klar, er ist schnell.
+        reply: Es gibt mehr Partien als Atome im Universum.
+      - label: Nein, es sind zu viele
+        correct: true
+        reply: Richtig. Zählen wir kurz.
+    nudges:
+      - 30 · 30 · 30 · 30 …
+
+  - kind: talk
+    id: c2
+    goal: Den Baum zählen
+    say: Ein Zug von dir, einer vom Gegner.
+    task:
+      widget: numeric
+      prompt: Wie viele Stellungen sind es nach diesen zwei Zügen?
+      answer:
+        value: 900
+      explanation: 30 · 30. Nach acht Zügen sind es über 600 Milliarden.
+      hints:
+        - 30 · 30
+    nudges:
+      - 30 · 30
+
+  - kind: talk
+    id: c3
+    goal: Minimax anwenden
+    say: |-
+      Also schaut er nur ein paar Züge weit und **schätzt** dann: Wer steht besser?
+  
+      Du hast zwei Züge. Zug A: Der Gegner kann auf 3 oder −5 antworten. Zug B: auf 1 oder 2. Plus ist gut für dich.
+    choices:
+      - label: Zug A, wegen der 3
+        reply: Dein Gegner wird dir die 3 nicht schenken.
+      - label: Zug B
+        correct: true
+        reply: "Genau. Der Gegner wählt immer das Schlechteste für dich: −5 oder 1."
+    nudges:
+      - Was antwortet ein kluger Gegner auf A?
+
+  - kind: talk
+    id: c4
+    goal: Äste abschneiden
+    say: "Noch ein Trick: Du weißt schon, dass B dir 1 bringt. Bei C findest du sofort eine Antwort mit −8."
+    task:
+      widget: choice
+      prompt: Musst du C zu Ende prüfen?
+      params:
+        options:
+          - label: Ja, vielleicht kommt noch etwas Gutes.
+            feedback: Der Gegner nimmt trotzdem die −8.
+          - label: Nein, C ist schon schlechter als B.
+            correct: true
+      explanation: Das heißt **Alpha-Beta-Schnitt**. Er spart fast die ganze Arbeit.
+      hints:
+        - Was wird der Gegner bei C tun?
+    nudges:
+      - Was wird der Gegner bei C tun?
+
+  - kind: talk
+    id: c5
+    goal: Lernen und Suchen verbinden
+    say: |-
+      AlphaZero lernte Schach nur, indem es gegen sich selbst spielte. Nach Stunden schlug es alle.
+  
+      Was hat es gelernt, das die Suche besser macht?
+    ask:
+      keywords:
+        - - schätz
+          - bewert
+          - gefühl
+          - gute züge
+          - welche züge
+          - stellung
+          - intuition
+          - vielversprechend
+      sample: Es kann Stellungen gut bewerten und ahnt, welche Züge sich lohnen.
+    nudges:
+      - Womit entscheidet man, welche Äste man anschaut?
+    done: "Suchen plus Gespür: So spielen auch menschliche Meister."

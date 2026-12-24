@@ -1,0 +1,117 @@
+id: ai.embeddings.wordmap
+type: concept
+title: "Wort-Landkarte"
+summary: "Finde Wörter nach Bedeutung statt nach Buchstaben."
+locale: de
+license: CC-BY-SA-4.0
+authors: ["Lumen-Team"]
+skills: []
+mode: game
+estimated_minutes: 6
+steps:
+  - kind: explain
+    id: c1
+    title: Wort-Landkarte
+    body: Für eine KI ist jedes Wort ein **Punkt auf einer Karte**. Ähnliche Wörter wohnen nah beieinander.
+
+  - kind: problem
+    id: c2
+    widget: hunt
+    prompt: Irgendwo wohnt »Katze«. Die Zahl zeigt, wie weit dein Tipp entfernt ist.
+    params:
+      mode: grid
+      cols: 6
+      rows: 6
+      treasure:
+        - 4
+        - 1
+      metric: direct
+      tries: 6
+    hints:
+      - Zwei Abstände schneiden sich nur an wenigen Stellen.
+    explanation: "So ähnlich sucht eine KI: über Abstände, nicht über Buchstaben."
+
+  - kind: problem
+    id: c3
+    widget: stream
+    prompt: Wer wohnt näher an »Arzt«?
+    params:
+      lanes:
+        - nah
+        - fern
+      cards:
+        - text: Klinik
+          lane: 0
+        - text: Arztt … nein, Artz?
+          lane: 1
+          why: Ähnliche Buchstaben zählen nicht.
+        - text: Pflegerin
+          lane: 0
+        - text: Banane
+          lane: 1
+        - text: Medizin
+          lane: 0
+        - text: Vulkan
+          lane: 1
+        - text: Schraube
+          lane: 1
+        - text: Rezept
+          lane: 0
+    hints:
+      - Kommen sie in denselben Texten vor?
+    explanation: Wörter mit ähnlicher Nachbarschaft bekommen ähnliche Vektoren.
+
+  - kind: problem
+    id: c4
+    widget: graph
+    prompt: König liegt bei (2 | 1), Mann bei (1 | 1), Frau bei (1 | 4). Zieh P dorthin, wo »Königin« wohnen müsste.
+    params:
+      x:
+        - 0
+        - 5
+      y:
+        - 0
+        - 5
+      points:
+        - id: M
+          x: 1
+          y: 1
+          label: Mann
+        - id: F
+          x: 1
+          y: 4
+          label: Frau
+        - id: K
+          x: 2
+          y: 1
+          label: König
+        - id: P
+          x: 4
+          y: 3
+          draggable: true
+    answer:
+      points:
+        P:
+          x: 2
+          y: 4
+    hints:
+      - Geh vom König denselben Pfeil wie von Mann zu Frau.
+    explanation: König − Mann + Frau ≈ Königin. Bedeutung hat eine Richtung!
+
+  - kind: problem
+    id: c5
+    widget: memory
+    prompt: "Finale: Welche Suche findet was?"
+    params:
+      pairs:
+        - a: Laptop kaputt
+          b: Notebook-Reparatur
+        - a: billig fliegen
+          b: günstige Tickets
+        - a: Kopf tut weh
+          b: Migräne
+        - a: Hund adoptieren
+          b: Tierheim
+    hints:
+      - Kein Wort ist gleich, der Sinn schon.
+    explanation: Die alte Suche verglich Wörter, die neue vergleicht Bedeutungen.
