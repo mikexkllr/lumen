@@ -60,7 +60,7 @@ export function parseTutorRequest(body: unknown): TutorRequest | string {
   if (!c || typeof c !== 'object') return 'missing context';
   if (JSON.stringify(c).length > 8000) return 'context too large';
   if (!str(c.task, 1200) || !str(c.kind, 40) || !str(c.locale, 10) || !STATUSES.has(c.status as string)) return 'invalid context';
-  for (const k of ['course', 'lesson', 'setup', 'learner', 'answer', 'mistake', 'solution', 'explanation']) if (!strOpt(c[k], 600)) return `invalid ${k}`;
+  for (const k of ['lessonNote', 'example', 'observation', 'course', 'lesson', 'setup', 'learner', 'answer', 'mistake', 'solution', 'explanation']) if (!strOpt(c[k], 600)) return `invalid ${k}`;
   if (!Array.isArray(c.hints) || c.hints.length > 6 || !c.hints.every((h) => str(h, 400))) return 'invalid hints';
   if (c.options !== undefined && (!Array.isArray(c.options) || c.options.length > 8 || !c.options.every((o) => str(o, 200)))) return 'invalid options';
   const g = c.guard as Record<string, unknown> | undefined;

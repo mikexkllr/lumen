@@ -49,8 +49,17 @@ Topics haben zusätzlich `icon` (Motiv für das generierte Cover: fraction, bala
   intro: true
   title: Teile vom Ganzen            # 2–5 Wörter, macht neugierig
   body: Ein Bruch beschreibt einen **Teil vom Ganzen**. Tippe auf die Stücke des Sechsecks und färbe sie.
-  visual: { widget: fraction, interactive: true, params: { parts: 6, shape: hexagon, shaded: [0] } }
+  visual: { widget: fraction, interactive: true, params: { parts: 6, shape: hexagon, shaded: [0], showShare: true } }
+  watch:
+    - when: "shadedCount == 3"
+      say: "Drei gefärbt und drei frei. Genau die Hälfte!"
+    - when: "shadedCount < 3"
+      say: "Noch sind mehr Felder frei als gefärbt. Färbe eines dazu."
+    - when: "shadedCount > 3"
+      say: "Mehr als die Hälfte ist gefärbt. Tippe ein farbiges Feld erneut an."
 ```
+
+Bei interaktiven Erklärungen zeigt Lux nach jeder Änderung den ersten passenden `watch`-Hinweis. Die Bedingungen verwenden `state`, `params` und die berechneten Werte des Widgets. Beim Bruch zeigt `showShare` zusätzlich den Anteil als Prozentzahl und Balken. Schätzungen im normalen Lernmodus werden mit dem Richtwert verglichen und bleiben unbewertet.
 
 Als Visualisierung taugt jedes Widget mit festen Werten (Bruchformen, Waage, Labor-Szenen, Regler, Zahlenstrahl …). Wo keines passt, deckt man mit `flip` Karten auf (siehe Tabelle).
 
@@ -173,9 +182,13 @@ Autor:innen schreiben ein Concept mit drei Stufen – Lernende bekommen daraus m
 
 Die Autor:innen-Vorschau zeigt das Concept am Stück und daneben, in welche Lektionen es geschnitten wird.
 
+### Prüfung der ausgelieferten Lektionen
+
+Nach `npm run build:content` prüft `npm run check:learning` alle Sprachpakete. Es gleicht Lektionen mit dem Katalog ab, prüft die Lösungen und Übungsvarianten, testet den Kontext für Lux und rendert jede Aufgabe vor und nach dem Lösen. Für Layout und Bedienung im Browser gibt es zusätzlich die Playwright-Tests.
+
 ### Kurz-Check auf Erklär-Screens
 
-Ein reiner Text-Screen endet nicht mit »Weiter«, sondern mit einem Ein-Tipp-Check: Ein Kernbegriff des Textes wird ausgeblendet, zur Wahl stehen der richtige Begriff und zwei andere Kernbegriffe desselben Kurses. Richtig getippt geht es von selbst weiter; es gibt weder Punkte noch Abzug, und überspringen ist erlaubt.
+Ein reiner Text-Screen endet nicht mit »Weiter«, sondern mit einem Ein-Tipp-Check: Ein Kernbegriff des Textes wird ausgeblendet, zur Wahl stehen der richtige Begriff und zwei bereits eingeführte Begriffe aus der laufenden oder abgeschlossenen Lektionen desselben Kurses. Fehlen passende Begriffe, entfällt der Check. Richtig getippt geht es von selbst weiter; es gibt weder Punkte noch Abzug, und überspringen ist erlaubt.
 
 Dafür muss niemand etwas schreiben – außer **einen Kernbegriff pro Erklär-Screen fett zu setzen**. Als Ziel taugt ein Wort oder eine kurze Wendung (bis vier Wörter). Formeln, Zahlen und bloße Betonungen wie **alle** oder **nicht** überspringt die Engine. Screens mit `reveal` oder interaktivem `visual` bekommen keinen Check; sie sind schon aktiv. `node scripts/audit-lessons.ts` zeigt unter `passive`, welche Screens weder das eine noch das andere haben.
 

@@ -206,12 +206,12 @@ export async function playToEnd(page: Page, opts: { max?: number; stopAtStreak?:
       await recall.click();
       continue;
     }
-    const check = page.getByRole('button', { name: 'Prüfen' });
+    const check = page.getByRole('button', { name: /^(Prüfen|Vergleichen)$/ });
     if (await check.isVisible()) {
       // on Lux' stage the hook answers as well
       if (await page.locator('.ls-task').isVisible()) await page.evaluate(() => (window as { __lumenSolve?: () => boolean }).__lumenSolve?.());
       else {
-        await solve(page);
+        await solve(page, (await check.innerText()).trim());
         await check.click();
       }
       solved++;

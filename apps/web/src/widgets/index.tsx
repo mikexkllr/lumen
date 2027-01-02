@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { getWidget } from '@lumen/engine';
+import { getWidget, watchIndex, type ExplainStep } from '@lumen/engine';
 import { OrderView, TilesView } from './Arrange.tsx';
 import { GraphView, SliderView } from './Graphs.tsx';
 import { ChoiceView, ExpressionView, NumericView } from './Inputs.tsx';
@@ -74,7 +74,7 @@ export const VIEWS: Record<string, ComponentType<WidgetViewProps>> = {
 const CARDED = new Set(['fraction', 'balance', 'distribution', 'bits', 'pixels', 'chart', 'logic-grid', 'robot']);
 
 /** Display-only rendering of a widget (explain visuals, problem visuals). `onChange` hears every interaction (intro rewards). */
-export function Visual({ widget, params, locale, alt, interactive = false, onChange }: { widget: string; params: Record<string, unknown>; locale: string; alt?: string; interactive?: boolean; onChange?(info: { moves: number; solved: boolean; state: unknown }): void }) {
+export function Visual({ widget, params, locale, alt, interactive = false, watch, onChange }: { widget: string; params: Record<string, unknown>; locale: string; alt?: string; interactive?: boolean; watch?: ExplainStep['watch']; onChange?(info: { moves: number; solved: boolean; state: unknown; description: string }): void }) {
   const def = getWidget(widget);
   const View = VIEWS[widget];
   // a picture with broken params is left out; it must never take the lesson down with it (evals report it)
@@ -82,6 +82,8 @@ export function Visual({ widget, params, locale, alt, interactive = false, onCha
   const p = parsed?.success ? parsed.data : undefined;
   const [state, setState] = useState<unknown>(() => (def && parsed?.success ? def.init(p, { locale, seed: 1 }) : null));
   const moves = useRef(0);
+  const caption = watch?.length && moves.current && def && parsed?.success
+    ? watch[watchIndex({ watch }, { ...def.scope?.(state, p), state, params: p })]?.say : undefined;
   const listener = useRef(onChange);
   listener.current = onChange;
   useEffect(() => {
@@ -92,7 +94,7 @@ export function Visual({ widget, params, locale, alt, interactive = false, onCha
     } catch {
       /* a visual without a goal */
     }
-    listener.current?.({ moves: moves.current, solved, state });
+    listener.current?.({ moves: moves.current, solved, state, description: [caption, def.describe(state, p, locale)].filter(Boolean).join(' ').slice(0, 550) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   if (!def || !View || !parsed?.success) return null;
@@ -112,6 +114,7 @@ export function Visual({ widget, params, locale, alt, interactive = false, onCha
         readOnly={!interactive}
         locale={locale}
       />
+      {watch?.length ? <div className="visual-reaction" role="status">{caption && <><strong>Lux</strong> {caption}</>}</div> : null}
       <figcaption className="sr-only">{alt ?? def.describe(state, p, locale)}</figcaption>
     </figure>
   );

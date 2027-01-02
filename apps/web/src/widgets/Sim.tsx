@@ -1,5 +1,5 @@
 /** Animated lab scenes for the `sim` widget. Physics lives in the engine; this file only draws. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useEffect, useRef, useState, type ReactNode } from 'react';
 import { evalMath, formatNumber, logisticSeries, NEURON_POINTS, parseMath, predatorSeries, sirSeries, simCompute, simLabel, simControls, simOutputs, simWidget, type SimParams, type SimState } from '@lumen/engine';
 import { printed, sliderRow } from './Plane.tsx';
 import { type WidgetViewProps } from './types.ts';
@@ -789,7 +789,31 @@ function FxHedge({ v, o, p, locale }: SceneProps) {
   );
 }
 
+function BankComparison({ v, o, p, locale }: SceneProps) {
+  const loan = p.scene === 'repayment';
+  const net = p.scene === 'netting';
+  const rows: [string, number][] = loan
+    ? simOutputs({ ...p, show: undefined }).map((output) => [simLabel(output.label, locale), o[output.id]])
+    : net ? [['A → B', 80], ['B → A', v.back]]
+    : [['2 %', 20], [`${v.rate} %`, o.interest]];
+  const equation = loan ? `100 € − ${v.paid} € = ${o.debt} €`
+    : net ? (o.forward ? `A → B   ·   80 − ${v.back} = ${o.forward} €` : o.reverse ? `B → A   ·   ${v.back} − 80 = ${o.reverse} €` : '80 − 80 = 0 €')
+    : `${o.interest} € − 20 € = ${o.extra} €`;
+  const scale = 272 / (loan ? 100 : 120);
+  return <g fill="var(--ink)" fontSize="13" fontWeight="600">
+    {rows.map(([name, value], i) => <g key={i} transform={`translate(24 ${24 + 58 * i})`}>
+      <text>{name}</text><text x="272" textAnchor="end">{value} €</text>
+      <rect y="10" width="272" height="18" rx="6" fill="var(--surface-3)" />
+      <rect y="10" width={value * scale} height="18" rx="6" fill={i ? 'var(--accent)' : 'var(--ok)'} />
+    </g>)}
+    {!loan && <path d={`M${24 + rows[0][1] * scale} 52 v66`} stroke="var(--ink)" strokeDasharray="3 3" />}
+    <rect x="24" y="130" width="272" height="38" rx="12" fill="var(--accent-soft)" />
+    <text x="160" y="154" textAnchor="middle" fontSize="16">{equation}</text>
+  </g>;
+}
+
 const SCENES: Record<string, (p: SceneProps) => ReactNode> = {
+  repayment: BankComparison, netting: BankComparison, loanRate: BankComparison,
   fxHedge: FxHedge, projectile: Projectile, pendulum: Pendulum, wave: Wave, circuit: Circuit, gas: Gas, lever: Lever, tangent: Tangent, riemann: Riemann,
   unitcircle: UnitCircle, neuron: Neuron, descent: Descent, normal: Normal, decay: Decay, growth: Growth, lens: Lens, orbit: Orbit,
   arrhenius: Arrhenius, population: Population, epidemic: Epidemic, hardy: Hardy, enzyme: Enzyme, predator: Predator,
@@ -803,6 +827,7 @@ function AnimatedStage({ p, v, o, locale }: { p: SimParams; v: Record<string, nu
 }
 
 export function SimView({ params, state, dispatch, readOnly, locale, result }: WidgetViewProps<SimParams, SimState>) {
+  const id = useId();
   const controls = simControls(params).filter((c) => !c.fixed);
   const out = simCompute(params, state.values);
   const outputs = simOutputs(params);
@@ -823,9 +848,9 @@ export function SimView({ params, state, dispatch, readOnly, locale, result }: W
       )}
       {controls.map((c) => (
         <div className={sliderRow(simLabel(c.label, locale))} key={c.id}>
-          <label htmlFor={`sim-${c.id}`}>{simLabel(c.label, locale)}</label>
-          <input id={`sim-${c.id}`} type="range" min={c.min} max={c.max} step={c.step} value={state.values[c.id]} disabled={readOnly} aria-valuetext={`${formatNumber(state.values[c.id], locale)} ${c.unit ?? ''}`} onChange={(e) => dispatch({ type: 'set', id: c.id, value: Number(e.target.value) })} />
-          <output htmlFor={`sim-${c.id}`}>{printed(formatNumber(state.values[c.id], locale))}{c.unit ? ` ${c.unit}` : ''}</output>
+          <label htmlFor={`${id}-${c.id}`}>{simLabel(c.label, locale)}</label>
+          <input id={`${id}-${c.id}`} type="range" min={c.min} max={c.max} step={c.step} value={state.values[c.id]} disabled={readOnly} aria-valuetext={`${formatNumber(state.values[c.id], locale)} ${c.unit ?? ''}`} onChange={(e) => dispatch({ type: 'set', id: c.id, value: Number(e.target.value) })} />
+          <output htmlFor={`${id}-${c.id}`}>{printed(formatNumber(state.values[c.id], locale))}{c.unit ? ` ${c.unit}` : ''}</output>
         </div>
       ))}
     </div>

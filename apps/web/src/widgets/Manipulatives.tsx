@@ -4,6 +4,7 @@ import {
   balanceSolution,
   cellKey,
   formatTick,
+  formatNumber,
   fractionPieces,
   fractionWidget,
   numberLineWidget,
@@ -269,7 +270,12 @@ export function FractionView({ params, state, dispatch, readOnly, locale }: Widg
           <span key={`n${n}`} className="den">{n}</span>
         </span>
         <span className="small muted">{tr(locale, `${k} von ${n} Teilen gefärbt`, `${k} of ${n} parts shaded`)}</span>
+        {params.showShare && <strong className="tnum">{(1000 * k) % n ? '≈' : '='} {formatNumber(Math.round(1000 * k / n) / 10, locale)} %</strong>}
       </div>
+      {params.showShare && <div className="share-scale" aria-hidden="true">
+        <div><i style={{ width: `${100 * k / n}%` }} /></div>
+        <span>0 %</span><span>50 %</span><span>100 %</span>
+      </div>}
     </div>
   );
 }

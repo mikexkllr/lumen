@@ -46,6 +46,10 @@ export interface TutorContext {
   locale: string;
   course?: string;
   lesson?: string;
+  /** Prior theory, visible parallel example and last manipulation of the illustration. */
+  lessonNote?: string;
+  example?: string;
+  observation?: string;
   /** Task text (body + prompt) or explanation text for explain steps. */
   task: string;
   kind: string;
@@ -435,6 +439,9 @@ function contextBlock(ctx: TutorContext): string {
   const lines: string[] = [];
   if (ctx.course || ctx.lesson) lines.push(`${L.lesson}: ${[ctx.course, ctx.lesson].filter(Boolean).join(' › ')}`);
   lines.push(`${L.task}: ${ctx.task}`);
+  if (ctx.lessonNote) lines.push(de ? 'Knüpfe an diese letzte Erklärung an. Definiere fehlende Begriffe vor der Rückfrage.' : 'Build on this prior explanation. Define missing terms before asking a question.', ctx.lessonNote);
+  if (ctx.example) lines.push(de ? 'Separates Übungsbeispiel. Erkläre den Rechenweg daran und frage nach dem ersten Schritt für die eigentliche Aufgabe.' : 'Separate worked example. Explain its method and ask for the first step on the actual task.', ctx.example);
+  if (ctx.observation) lines.push(de ? 'Aktueller Stand der Grafik. Greife die Beobachtung auf und schlage eine gezielte Änderung vor.' : 'Current visual state. Interpret it and suggest one change to try.', ctx.observation);
   if (ctx.status === 'explain') return lines.join('\n');
   lines.push(`${L.format}: ${(de ? KIND_DE : KIND_EN)[ctx.kind] ?? ctx.kind}`);
   if (ctx.options?.length) lines.push(`${L.options}: ${ctx.options.join(' · ')}`);
@@ -442,6 +449,7 @@ function contextBlock(ctx: TutorContext): string {
   if (ctx.status === 'unanswered') lines.push(`${L.state}: ${L.open}`);
   else if (ctx.status === 'wrong') lines.push(`${L.state}: ${L.answer}: ${ctx.learner ?? '–'} (${L.wrong}, ${L.try} ${ctx.attempts})`);
   else if (ctx.status === 'correct') lines.push(`${L.state}: ${L.right}${ctx.learner ? ` – ${ctx.learner}` : ''}`);
+  else if (ctx.kind === 'estimate' && ctx.learner) lines.push(ctx.learner, de ? 'Vergleiche die Markierung mit dem Richtwert und erkläre die Größenordnung ohne Wertung.' : 'Compare the mark with the reference and explain the scale without grading.');
   else lines.push(`${L.state}: ${L.shown}`);
   if (ctx.mistake) lines.push(`${L.mistake}: ${ctx.mistake}`);
   if (solved(ctx)) {
@@ -633,6 +641,7 @@ export function ruleReply(ctx: TutorContext, intent: TutorIntent, turn = 0, mess
         start: 'Where would you start?',
       };
   if (ctx.status === 'explain') {
+    if (ctx.observation && (intent === 'example' || intent === 'quiz' || intent === 'explain-step')) return ctx.observation + (de ? ' Verändere eine Sache. Was bleibt gleich, was ändert sich?' : ' Change one thing. What stays the same and what changes?');
     const first = ctx.task.split(/(?<=[.!?])\s+/)[0];
     if (intent === 'simpler') return de ? `Der Kern in einem Satz: ${first} Welches Wort darin ist dir noch unklar?` : `The core in one sentence: ${first} Which word in it is still unclear?`;
     if (intent === 'example') return de ? 'Such dir etwas aus deinem Alltag, auf das dieser Satz passt – und schreib es mir. Ich sage dir, ob das Beispiel trägt.' : 'Pick something from your everyday life that this sentence fits – and send it to me. I will tell you whether the example holds.';
@@ -641,10 +650,13 @@ export function ruleReply(ctx: TutorContext, intent: TutorIntent, turn = 0, mess
     return S.explainStep;
   }
   if (solved(ctx)) {
+    if (ctx.kind === 'estimate' && ctx.status === 'revealed' && ctx.learner) return [ctx.learner, ctx.explanation ?? ctx.solution].filter(Boolean).join(' ');
     const parts = [ctx.explanation, ctx.solution && !ctx.explanation ? ctx.solution : undefined].filter(Boolean);
     if (intent === 'rephrase' && hints.length) return `${hints[turn % hints.length]} ${ctx.explanation ?? ''}`.trim();
     return parts.join(' ') || S.look;
   }
+  if (intent === 'example' && ctx.example && !findLeak(ctx.example, ctx)) return ctx.example + (de ? ' Welche Werte ändern sich in deiner Aufgabe?' : ' Which values change in your task?');
+  if (intent === 'explain-task' && ctx.lessonNote && !findLeak(ctx.lessonNote, ctx)) return [ctx.lessonNote, hints[0] && !findLeak(hints[0], ctx) ? hints[0] : S.start].join(' ');
   if (intent === 'reasoning') {
     const h = hints[Math.min(ctx.hintsShown + Math.max(0, turn - 1), hints.length - 1)];
     if (message && GUESS.test(message)) return [S.guess, h ? `${S.tip} ${h}` : S.task, S.start].join(' ');

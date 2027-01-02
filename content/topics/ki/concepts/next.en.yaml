@@ -12,7 +12,12 @@ steps:
     id: intro-hook
     intro: true
     title: What comes next?
-    body: Your phone suggests the **next word** as you type. At its core, a language model does the same. Tap “Sample next word” a few times. Do you always get the same word?
+    body: "A **token** is a piece of text, such as a word or part of one. The model gives each continuation a chance. Longer bars mean higher chances. Draw once, then ten times. Does the longest bar always win?"
+    watch:
+      - when: "draws >= 10"
+        say: "Compare your draws with the bars. The bars show chances. The counts show what actually happened this time."
+      - when: "draws > 0"
+        say: "One draw shows just one possible result. Draw ten times and compare the flavours."
     visual:
       widget: distribution
       interactive: true
@@ -37,7 +42,8 @@ steps:
   - kind: problem
     id: hook
     widget: estimate
-    prompt: "Take a guess: from roughly how many different tokens does a large language model choose at each step?"
+    body: "Here you see five possible words. A real model can also choose punctuation and parts of words."
+    prompt: "How many different tokens might a large model have to choose from?"
     params:
       min: 100
       max: 10000000
@@ -45,7 +51,7 @@ steps:
     answer:
       value: 100000
       within: 70
-    explanation: About 100,000. It computes a probability for every single one – anew for each word.
+    explanation: "Our example uses 100,000. Vocabulary size varies by model. At each step the model assigns new probabilities."
 
   - kind: problem
     id: lueckensatz
@@ -77,8 +83,7 @@ steps:
 
   - kind: explain
     id: s3
-    body: |
-      Try it – draw a few words. Most often you get “coffee”, but not always.
+    body: "Draw a few words. A 30% chance means you expect 30 hits per 100 draws on average. For 50 draws, calculate 0.30 × 50 = 15. Individual rounds can differ."
     visual:
       widget: distribution
       interactive: true
@@ -132,12 +137,13 @@ steps:
 
   - kind: problem
     id: d1
+    body: "Multiply the chances of independent hits. At 50% per draw that gives 0.5 × 0.5 = 0.25 or 25%."
     visual:
       widget: figure
       params: { scene: bars, unit: "%", max: 100, items: [ { label: sunny, value: 60 }, { label: rainy, value: 30 }, { label: foggy, value: 10 } ] }
     depth: 2
     widget: numeric
-    prompt: A model gives “sunny” 60%, “rainy” 30% and “foggy” 10%. How likely is “sunny” twice in **two** independent draws? In percent.
+    prompt: "“Sunny” has a 60% chance. How likely is “sunny” twice in two independent draws? In percent."
     params:
       unit: "%"
     answer:
@@ -149,12 +155,13 @@ steps:
 
   - kind: problem
     id: la-d1
+    body: "Multiply along the sequence. A 40% chance of “Good” followed by a 50% chance of “morning” gives “Good morning” a 20% chance."
     visual:
       widget: figure
       params: { scene: cells, items: [ The, dog, barks ], pointers: [ { at: 0, label: 50% }, { at: 1, label: 20% }, { at: 2, label: 60% } ] }
     depth: 2
     widget: numeric
-    prompt: 'A model estimates: “The” 50%, then “dog” 20%, then “barks” 60%. How likely is the whole sentence “The dog barks”? In percent.'
+    prompt: "“The” 50%, then “dog” 20%, then “barks” 60%. What is the sentence probability in percent?"
     answer:
       value: 6
       tolerance: 0.01
@@ -207,12 +214,13 @@ steps:
 
   - kind: problem
     id: la-x1
+    body: "Here −log₂ counts halvings from 1. Reaching 0.5 takes one halving. Each halving adds one bit of loss."
     visual:
       widget: figure
       params: { scene: pie, slices: [ { value: "{{1 / 2 ** k}}", label: "correct: {{1 / 2 ** k}}" }, { value: "{{1 - 1 / 2 ** k}}", label: other tokens, tone: muted } ] }
     depth: 3
     widget: numeric
-    prompt: During training the model gave the correct next token probability {{p}}. The loss is −log₂({{p}}) bits. How large is it?
+    prompt: "The correct token has probability {{p}}. What is the loss −log₂({{p}}) in bits?"
     answer:
       value: "{{k}}"
     hints:

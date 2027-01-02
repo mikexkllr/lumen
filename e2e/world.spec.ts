@@ -107,3 +107,29 @@ test('all offered languages fit the compact welcome page and lead with a local s
     expect(overflow, locale).toBeLessThanOrEqual(1);
   }
 });
+
+test('experiment and worked examples leave the graded task untouched', async ({ request, page }) => {
+  const { token } = await apiAccount(request, uniqueEmail('worked'));
+  await openSignedIn(page, token);
+  const cat = await loadCatalog(request);
+  await page.goto('/#/learn/' + cat.groups['world.banks.credit'][0]);
+  await page.getByRole('button', { name: /^Los geht/ }).click();
+  await page.getByRole('button', { name: /Guthaben und Schulden/ }).click();
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  const next = page.getByRole('button', { name: 'Weiter', exact: true });
+  await next.click();
+  await page.getByRole('slider', { name: 'Getilgt' }).press('End');
+  await expect(page.locator('.sim-read .v').last()).toContainText('0 €');
+  await next.click();
+  const aid = page.locator('.learning-aid');
+  await expect(aid).toContainText('Sol tilgt');
+  const prompt = page.locator('.prompt');
+  const before = await prompt.innerText();
+  await aid.getByRole('button', { name: /So geht/ }).click();
+  await expect(aid.locator('.aid-method')).toContainText('Buchgeld');
+  const sample = await aid.innerText();
+  await aid.getByRole('button', { name: 'Noch ein Beispiel' }).click();
+  await expect(aid).not.toHaveText(sample);
+  await expect(prompt).toHaveText(before);
+  await expect(page.getByRole('button', { name: 'Prüfen' })).toBeDisabled();
+});

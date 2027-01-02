@@ -12,7 +12,12 @@ steps:
     id: intro-hook
     intro: true
     title: Was kommt als Nächstes?
-    body: Dein Handy schlägt beim Tippen das **nächste Wort** vor. Ein Sprachmodell macht im Kern dasselbe. Tippe ein paar Mal auf »Nächstes Wort ziehen«. Kommt immer dasselbe Wort?
+    body: "Ein **Token** ist ein Textstück, etwa ein Wort oder ein Wortteil. Das Modell gibt jeder Fortsetzung eine Chance. Längere Balken bedeuten höhere Chancen. Zieh erst ein Wort, dann zehn. Gewinnt immer der längste Balken?"
+    watch:
+      - when: "draws >= 10"
+        say: "Vergleiche die Ziehungen mit den Balken. Die Balken zeigen Chancen. Die Treffer zählen, was diesmal tatsächlich passiert ist."
+      - when: "draws > 0"
+        say: "Eine Ziehung zeigt nur ein mögliches Ergebnis. Zieh zehnmal und vergleiche die Sorten."
     visual:
       widget: distribution
       interactive: true
@@ -37,7 +42,8 @@ steps:
   - kind: problem
     id: hook
     widget: estimate
-    prompt: "Schätz mal: Aus wie vielen verschiedenen Tokens wählt ein großes Sprachmodell bei jedem Schritt ungefähr?"
+    body: "Hier siehst du fünf mögliche Wörter. Ein echtes Modell kann auch Satzzeichen und Wortteile wählen."
+    prompt: "Wie viele verschiedene Tokens könnte ein großes Modell zur Auswahl haben?"
     params:
       min: 100
       max: 10000000
@@ -45,7 +51,7 @@ steps:
     answer:
       value: 100000
       within: 70
-    explanation: Etwa 100 000. Für jedes einzelne berechnet es eine Wahrscheinlichkeit – bei jedem Wort neu.
+    explanation: "In unserem Beispiel sind es 100 000. Der Wortschatz hängt vom Modell ab. Bei jedem Schritt verteilt es die Chancen neu."
 
   - kind: problem
     id: lueckensatz
@@ -77,8 +83,7 @@ steps:
 
   - kind: explain
     id: s3
-    body: |
-      Probier es aus – ziehe ein paar Wörter. Meist kommt »Kaffee«, aber nicht immer.
+    body: "Ziehe ein paar Wörter. 30 % heißt, dass du im Schnitt 30 Treffer auf 100 Ziehungen erwartest. Für 50 Ziehungen rechnest du 0,30 × 50 = 15. Einzelne Runden können anders ausfallen."
     visual:
       widget: distribution
       interactive: true
@@ -132,12 +137,13 @@ steps:
 
   - kind: problem
     id: d1
+    body: "Für zwei unabhängige Treffer multiplizierst du die Chancen. Bei 50 % pro Zug ergibt das 0,5 × 0,5 = 0,25 oder 25 %."
     visual:
       widget: figure
       params: { scene: bars, unit: "%", max: 100, items: [ { label: sonnig, value: 60 }, { label: regnerisch, value: 30 }, { label: neblig, value: 10 } ] }
     depth: 2
     widget: numeric
-    prompt: Ein Modell gibt »sonnig« 60 %, »regnerisch« 30 % und »neblig« 10 %. Wie wahrscheinlich kommt bei **zwei** unabhängigen Ziehungen zweimal »sonnig«? In Prozent.
+    prompt: "„Sonnig“ hat 60 % Chance. Wie wahrscheinlich ziehst du zweimal unabhängig „sonnig“? In Prozent."
     params:
       unit: "%"
     answer:
@@ -149,12 +155,13 @@ steps:
 
   - kind: problem
     id: la-d1
+    body: "Multipliziere die Chancen entlang der Wortfolge. Kommt „Guten“ zu 40 % und danach „Morgen“ zu 50 %, beginnt der Text zu 20 % mit „Guten Morgen“."
     visual:
       widget: figure
       params: { scene: cells, items: [ Der, Hund, bellt ], pointers: [ { at: 0, label: 50 % }, { at: 1, label: 20 % }, { at: 2, label: 60 % } ] }
     depth: 2
     widget: numeric
-    prompt: "Ein Modell schätzt: »Der« 50 %, dann »Hund« 20 %, dann »bellt« 60 %. Wie wahrscheinlich ist der ganze Satz »Der Hund bellt«? In Prozent."
+    prompt: "„Der“ 50 %, dann „Hund“ 20 %, dann „bellt“ 60 %. Wie wahrscheinlich ist der Satz in Prozent?"
     answer:
       value: 6
       tolerance: 0.01
@@ -207,12 +214,13 @@ steps:
 
   - kind: problem
     id: la-x1
+    body: "Hier zählt −log₂ die Halbierungen ab 1. Von 1 bis 0,5 ist es eine. Jede Halbierung erhöht den Fehler um ein Bit."
     visual:
       widget: figure
       params: { scene: pie, slices: [ { value: "{{1 / 2 ** k}}", label: "richtig: {{1 / 2 ** k}}" }, { value: "{{1 - 1 / 2 ** k}}", label: andere Tokens, tone: muted } ] }
     depth: 3
     widget: numeric
-    prompt: Im Training gab das Modell dem richtigen nächsten Token die Wahrscheinlichkeit {{p}}. Der Fehler ist −log₂({{p}}) Bit. Wie groß ist er?
+    prompt: "Das richtige Token hat die Chance {{p}}. Wie groß ist der Fehler −log₂({{p}}) in Bit?"
     answer:
       value: "{{k}}"
     hints:

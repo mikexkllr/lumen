@@ -13,8 +13,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   buildExplainContext,
   buildTutorContext,
-  recallCheck,
-  recallPool,
   type RecallCheck,
   checkProblem,
   dailyPuzzle,
@@ -38,6 +36,9 @@ import {
   starsFor,
   talkProblem,
 } from '@lumen/engine';
+import { Practice } from '../components/Practice.tsx';
+import { LearningAid } from '../components/LearningAid.tsx';
+import { learnedChecks, lessonNote, lessonSupport, workedExamples, type Support } from '../lib/scaffolding.ts';
 import { contentLocale } from '../lib/content.ts';
 import { translate } from '../lib/i18n.ts';
 import { preferredLocale } from '../lib/locales.ts';
@@ -82,6 +83,7 @@ interface PlayItem {
   revisit?: { state: unknown };
   /** One-tap recall check after a plain explain screen, built from its key terms. */
   recall?: RecallCheck;
+  support?: Support;
 }
 
 type Phase = 'answering' | 'wrong' | 'correct' | 'revealed';
@@ -200,8 +202,10 @@ export function Player({ mode, onSampleDone }: { mode: PlayerMode; onSampleDone?
         if (mode.kind === 'lesson') {
           const c = await lib.concept(mode.conceptId);
           const topicId = lib.catalog.concepts[c.id].topicId;
-          const pool = recallPool((await lib.topic(topicId)).concepts.filter((x) => x.locale === c.locale).flatMap((x) => x.steps.filter((s) => s.kind !== 'talk')));
-          list = c.steps.map((s) => ({ key: s.id, step: s, conceptId: c.id, topicId, seed: 0, recall: s.kind === 'explain' && c.mode !== 'game' ? (recallCheck(s, pool) ?? undefined) : undefined }));
+          const { concepts } = await lib.topic(topicId);
+          const support = lessonSupport(c, concepts);
+          const checks = learnedChecks(c, concepts, app.progress.completedConcepts);
+          list = c.steps.map((s) => ({ key: s.id, step: s, conceptId: c.id, topicId, seed: 0, support: support.get(s.id), recall: checks.get(s.id) }));
         } else if (mode.kind === 'daily') {
           const dp = dailyPuzzle(lib.catalog, app.today);
           if (!dp) throw new Error('No daily puzzle available');
@@ -432,10 +436,11 @@ function StepView({ item, mode, combo, game, meta, onDone, onConcluded }: { item
     setMonitoringContext({ mode: mode.kind, concept: item.conceptId ?? null, step: item.step.id, widget: item.step.kind === 'problem' ? (item.step as ProblemStep).widget : item.step.kind === 'talk' ? `talk:${item.step.task?.widget ?? item.step.board?.widget ?? ''}` : 'explain', seed: item.seed });
     return () => setMonitoringContext({ mode: null, concept: null, step: null, widget: null, seed: null });
   }, [item.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const observation = useRef('');
   const explainLux = useLux(() => {
     const s = item.step;
     const text = s.kind === 'explain' ? [s.title, s.body, revealed ? s.reveal?.body : undefined].filter(Boolean).join('\n') : '';
-    return buildExplainContext(text, { locale, ...lessonTitles(app, item) });
+    return { ...buildExplainContext(text, { locale, ...lessonTitles(app, item) }), observation: observation.current || undefined };
   });
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
   useEffect(() => () => { stopSpeaking(); if (quizTimer.current) clearTimeout(quizTimer.current); }, []);
@@ -516,7 +521,7 @@ function StepView({ item, mode, combo, game, meta, onDone, onConcluded }: { item
           </div>
           <h1 ref={headingRef} tabIndex={-1} className={s.title ? 'explain-title' : 'sr-only'}>{s.title ?? t('player.idea')}</h1>
           <Markdown text={s.body} className="explain-body" />
-          {s.visual && <Visual widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} />}
+          {s.visual && <Visual watch={s.watch} widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} onChange={(info) => { observation.current = info.description; }} />}
           {s.image && (
             <figure className="visual">
               <img src={s.image.src} alt={s.image.alt} style={{ maxWidth: '100%', borderRadius: 'var(--r)' }} />
@@ -601,7 +606,8 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
   ], [first, title, lines, interactive, narration]);
   const tryAt = interactive ? script.length - 1 : -1;
   const guide = useGuide(script, { locale, voice: settings.voice && !luxOpen, reduce, skip: (i) => i === tryAt && playedRef.current !== 'none' });
-  const lux = useLux(() => buildExplainContext([s.title, s.body].filter(Boolean).join('\n'), { locale, ...titles }));
+  const observation = useRef('');
+  const lux = useLux(() => ({ ...buildExplainContext([s.title, s.body].filter(Boolean).join('\n'), { locale, ...titles }), observation: observation.current || undefined }));
 
   const onPlay = ({ moves, solved }: { moves: number; solved: boolean }) => {
     if (solved && played !== 'done') {
@@ -659,13 +665,13 @@ function IntroView({ item, step: s, meta, headingRef, onFinish }: { item: PlayIt
         </motion.section>
         {s.visual && (
           <motion.div className="intro-play" {...rise(0.4)}>
-            {interactive && (
+            {interactive && !(s.watch?.length && played !== 'none') && (
               <div className={`intro-nudge ${played}`} role="status">
                 {played === 'none' ? <><Icon name="nudge" size={15} /> {t('intro.try')}</>
                   : played === 'done' ? t('intro.done') : t('intro.played')}
               </div>
             )}
-            <Visual widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} onChange={onPlay} />
+            <Visual watch={s.watch} widget={s.visual.widget} params={s.visual.params} locale={locale} alt={s.visual.alt} interactive={s.visual.interactive} onChange={(info) => { observation.current = info.description; onPlay(info); }} />
             {spark > 0 && !reduce && <Burst key={spark} color={topic?.color} power={played === 'done' ? 3 : 1} seed={spark} x="50%" y="40%" />}
           </motion.div>
         )}
@@ -749,7 +755,28 @@ function ProblemView({
   const helped = useRef(!!revisit);
   /** The first wrong answer of this step, to revisit it with Lux at the end. */
   const firstWrong = useRef<unknown>(undefined);
-  const lux = useLux(() => buildTutorContext(rp!, state, { status: TUTOR_STATUS[phase], attempts: attemptNo, hintsShown: hints, ...lessonTitles(app, item) }), { revisit: !!revisit });
+  const examples = useMemo(() => item.support && rp ? workedExamples(rp) : [], [item, rp]);
+  const [practice, setPractice] = useState<ResolvedProblem | null>(null);
+  const returned = useRef(false);
+  useEffect(() => {
+    if (!practice && returned.current) headingRef.current?.focus();
+  }, [practice, headingRef]);
+  const moved = useRef(false);
+  const example = useRef<ResolvedProblem | undefined>(undefined);
+  const aidObservation = useRef('');
+  const observation = useRef('');
+  const lux = useLux(() => {
+    const current = luxAuto?.intent === 'example' ? example.current : undefined;
+    const context = buildTutorContext(rp!, state, { status: TUTOR_STATUS[phase], attempts: attemptNo, hintsShown: hints, ...lessonTitles(app, item) });
+    return {
+      ...context,
+      lessonNote: lessonNote(item.support?.idea),
+      observation: aidObservation.current || observation.current ||
+        (moved.current && phase === 'answering' && rp && ['fraction', 'pixels', 'sim', 'graph', 'chart', 'numberline', 'balance', 'slider'].includes(rp.widget.kind)
+          ? rp.widget.describe(state, rp.params, locale).slice(0, 550) : undefined),
+      example: current && [current.body, current.prompt, current.explanation].filter(Boolean).join(' ').slice(0, 550),
+    };
+  }, { revisit: !!revisit });
   /** The first problem a learner ever sees: Lux says once that he is there to help. */
   const [coach, setCoach] = useState(() => mode.kind === 'lesson' && !revisit && !settings.seenTips.includes('help'));
   useEffect(() => {
@@ -816,6 +843,8 @@ function ProblemView({
 
   if (!rp) return <main className="lesson-stage"><p role="alert">Diese Aufgabe konnte nicht geladen werden ({item.step.id}).</p></main>;
   const View = VIEWS[rp.widget.kind];
+  // Estimates introduce a scale. Preserve the learner's mark for comparison without a scored attempt.
+  const prediction = mode.kind === 'lesson' && !revisit && !game && rp.widget.kind === 'estimate';
   const answered = isAnswered(rp, state);
   const editable = phase === 'answering';
   const difficulty = (item.step as ProblemStep).difficulty ?? 1;
@@ -826,6 +855,8 @@ function ProblemView({
 
   const dispatch = (a: unknown) => {
     if (!editable || over) return;
+    moved.current = true;
+    aidObservation.current = '';
     // every move ticks softly (a dragged slider ticks like a dial, not like a machine gun)
     const now = Date.now();
     if (now - lastTick.current > 80) {
@@ -851,6 +882,13 @@ function ProblemView({
 
   const check = () => {
     if ((!answered && !over) || !editable) return;
+    if (prediction) {
+      app.addEvents([{ type: 'attempt', ...logBase, problem: false, correct: true, final: true, attemptNo: 1, hintsUsed: 0, durationMs: Date.now() - stepStart.current, difficulty: 1 }]);
+      setPhase('revealed');
+      onConcluded();
+      play(settings.sound, 'reveal');
+      return;
+    }
     const res = checkProblem(rp, state);
     if (placement) {
       log({ correct: res.correct, final: true });
@@ -909,7 +947,7 @@ function ProblemView({
   const openLux = (intent: LuxOpener | null) => {
     setCoach(false);
     if (phase === 'answering' || phase === 'wrong') helped.current = true;
-    setLuxAuto(intent ? { intent, key: `${phase}-${attemptNo}-${intent}` } : null);
+    setLuxAuto(intent ? { intent, key: `${phase}-${attemptNo}-${intent}-${example.current?.seed ?? 0}-${aidObservation.current}` } : null);
     setLuxOpen(true);
   };
 
@@ -924,6 +962,7 @@ function ProblemView({
   };
 
   const next = () => {
+    if (prediction) return onDone({ problem: false, correct: true, firstTry: true });
     const correct = phase === 'correct';
     let rating: 1 | 2 | 3 | 4 | undefined;
     if (item.itemId) {
@@ -951,22 +990,31 @@ function ProblemView({
 
   const promptId = `prompt-${item.key.replace(/[^a-z0-9]/gi, '')}`;
   const hintsLeft = !placement && phase === 'answering' && hints < Math.min(2, rp.hints.length);
-  const footState = phase === 'answering' ? 'idle' : phase;
+  const footState = phase === 'answering' || prediction ? 'idle' : phase;
   const primary = phase === 'answering' ? check : phase === 'wrong' ? retry : next;
   const streakNow = phase === 'correct' && firstTry.current && assisted === 0 ? combo + 1 : 0;
   const title = phase === 'correct' ? (streakNow >= 10 ? t('player.streak10', { n: streakNow }) : streakNow >= 5 ? t('player.streak5', { n: streakNow }) : streakNow >= 3 ? t('player.streak3', { n: streakNow }) : praise) : phase === 'wrong' ? (revisit && attemptNo === 2 ? t('mistakes.earlier') : t('player.wrong')) : t('player.solution');
   // a choice or a number is changed by tapping again; only what is built up in several moves gets a "start over"
   const canReset = !['choice', 'numeric'].includes(rp.widget.kind);
   // Lux looks over the feedback panel: wild on a streak, glad after a hit, wincing after a miss
-  const peekMood: LuxMood | null = luxOpen ? null : phase === 'correct' ? (streakNow >= 3 ? 'party' : firstTry.current ? 'cheer' : 'love') : phase === 'wrong' ? 'oops' : phase === 'revealed' ? 'think' : null;
+  const peekMood: LuxMood | null = luxOpen || prediction ? null : phase === 'correct' ? (streakNow >= 3 ? 'party' : firstTry.current ? 'cheer' : 'love') : phase === 'wrong' ? 'oops' : phase === 'revealed' ? 'think' : null;
+
+  if (practice) return <Practice key={practice.seed} problem={practice} note={lessonNote(item.support?.idea)}
+    onBack={() => { returned.current = true; setPractice(null); example.current = undefined; aidObservation.current = ''; }}
+    onAnother={examples.length > 1 ? () => setPractice(examples[(examples.indexOf(practice) + 1) % examples.length]) : undefined} />;
 
   return (
     <>
       <Stage reduce={reduce}>
         {game && <span className="step-chip game"><Icon name="game" size={13} /> {t('game.round', { n: game.round, total: game.rounds })}</span>}
         {(revisit || mode.kind === 'review' || mode.kind === 'daily') && <span className="step-chip"><Icon name={revisit ? 'reset' : mode.kind === 'daily' ? 'puzzle' : 'review'} size={13} /> {revisit ? t('mistakes.chip') : mode.kind === 'review' ? t('player.reviewChip') : t('daily.title')}</span>}
+        {prediction && <span className="step-chip"><Icon name="eye" size={14} /> {t('player.predict')}</span>}
+        {item.support && <LearningAid returned={returned.current} onPractice={setPractice} support={item.support} examples={examples} locale={locale}
+          onObservation={(text) => { aidObservation.current = text; }}
+          onExample={(value) => { example.current = value; }}
+          ask={() => openLux(example.current ? 'example' : 'explain-task')} />}
         {rp.body && <Markdown text={rp.body} className="context" />}
-        {rp.visual && <Visual key={`${rp.step.id ?? ''}-${rp.seed}`} widget={rp.visual.widget} params={rp.visual.params} locale={locale} alt={rp.visual.alt} interactive={rp.visual.interactive} />}
+        {rp.visual && <Visual key={`${rp.step.id ?? ''}-${rp.seed}`} widget={rp.visual.widget} params={rp.visual.params} locale={locale} alt={rp.visual.alt} interactive={rp.visual.interactive} onChange={(info) => { observation.current = info.description; }} />}
         <h1 ref={headingRef} tabIndex={-1} id={promptId} className="prompt">
           {inline(rp.prompt, 'p')}
         </h1>
@@ -979,7 +1027,7 @@ function ProblemView({
               dispatch={dispatch}
               readOnly={!editable}
               locale={locale}
-              result={phase === 'correct' || phase === 'revealed' ? 'ok' : phase === 'wrong' ? 'bad' : null}
+              result={prediction ? null : phase === 'correct' || phase === 'revealed' ? 'ok' : phase === 'wrong' ? 'bad' : null}
               answer={phase === 'correct' || phase === 'revealed' ? rp.answer : undefined}
               labelledBy={promptId}
               onSubmit={primary}
@@ -1024,13 +1072,16 @@ function ProblemView({
                   <Icon name={phase === 'correct' ? 'check' : phase === 'wrong' ? 'close' : 'info'} size={19} strokeWidth={2.8} />
                 </motion.span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="title">{title}</div>
+                  <div className="title">{prediction ? t('player.comparison') : title}</div>
                   <div className="text">
                     {phase === 'wrong' && feedback && <Markdown text={feedback} />}
                     {phase === 'revealed' && feedback && <p>{feedback}</p>}
                     {(phase === 'correct' || phase === 'revealed') && rp.explanation && <Markdown text={rp.explanation} />}
-                    {phase === 'revealed' && <p className="small faint">{t('player.solutionShown')}</p>}
+                    {phase === 'revealed' && !prediction && <p className="small faint">{t('player.solutionShown')}</p>}
                   </div>
+                  {phase === 'wrong' && examples.length > 0 && (
+                    <button className="lux-cta quiet" onClick={() => { retry(); setPractice(examples[0]); }}>{t('player.practice')}</button>
+                  )}
                   {phase === 'wrong' && (
                     <button type="button" className="lux-cta" onClick={() => openLux('ask-reasoning')}>
                       <Lux mood="oops" size={28} still={reduce} /> {t('lux.walk')}
@@ -1066,9 +1117,9 @@ function ProblemView({
                 </button>
               )}
               <LuxButton onClick={() => openLux(null)} label={t('lux.ask')} reduce={reduce} badge={attemptNo > 1 && !lux.used} />
-              <button className="tool-btn" onClick={showHint} disabled={!hintsLeft} aria-label={hintsLeft ? t('player.hint') : t('player.noMoreHints')} title={t('player.hint')}>
+              {!prediction && <button className="tool-btn" onClick={showHint} disabled={!hintsLeft} aria-label={hintsLeft ? t('player.hint') : t('player.noMoreHints')} title={t('player.hint')}>
                 <Icon name="bulb" size={18} /> <span className="tb-label">{t('player.hint')}</span>
-              </button>
+              </button>}
             </div>
           )}
           {(phase === 'wrong' || (auto && phase === 'answering' && !placement && (attemptNo > 1 || hints > 0 || late))) && (
@@ -1080,7 +1131,7 @@ function ProblemView({
             disabled={phase === 'answering' && !answered}
             autoFocus={phase !== 'answering'}
           >
-            {phase === 'answering' ? t('player.check') : phase === 'wrong' ? t('player.retry') : t('player.continue')}
+            {phase === 'answering' ? t(prediction ? 'player.compare' : 'player.check') : phase === 'wrong' ? t('player.retry') : t('player.continue')}
           </button>}
         </div>
       </Footer>

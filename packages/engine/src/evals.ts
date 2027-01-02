@@ -268,6 +268,28 @@ function visualIssues(visual: { widget: string; params: Record<string, unknown> 
   return issues;
 }
 
+function watchIssues(rules: TalkStep['watch'], spec: { widget: string; params?: Record<string, unknown> } | undefined, locale: string, at: Partial<Issue>, kind: 'talk' | 'explain'): Issue[] {
+  if (!rules.length) return [];
+  const code = kind + '.watch';
+  const w = spec && getWidget(spec.widget);
+  if (!spec || !w) return [{ level: 'error', code, message: 'watch braucht eine Aufgabe oder eine interaktive Grafik.', ...at }];
+  const scope = safely(() => {
+    const params = w.params.parse(spec.params ?? {});
+    const state = w.init(params, { locale, seed: 1 });
+    return { ...(w.scope?.(state, params) ?? {}), params, state };
+  });
+  if (!scope.ok) return [{ level: 'error', code, message: scope.error, ...at }];
+  const issues: Issue[] = [];
+  for (const rule of rules) {
+    const err = checkSyntax(rule.when);
+    if (err) { issues.push({ level: 'error', code: 'predicate.syntax', message: err, ...at }); continue; }
+    const res = safely(() => evaluatePredicate(rule.when, scope.value));
+    if (!res.ok) issues.push({ level: 'error', code, message: `Bedingung »${rule.when}« wirft im Startzustand: ${res.error}`, ...at });
+    else if (res.value && kind === 'talk') issues.push({ level: 'warning', code: 'talk.watch-early', message: `Bedingung »${rule.when}« gilt schon am Anfang – die Bemerkung käme sofort.`, ...at });
+  }
+  return issues;
+}
+
 /** One beat of a lesson led by Lux: short bubbles, one turn, remarks that can fire, a task that can be solved. */
 export function evalTalk(step: TalkStep, ctx: { id?: string; locale: string }, file: string | undefined, opts: EvalOptions = {}, stats?: EvalStats): Issue[] {
   const issues: Issue[] = [];
@@ -285,27 +307,7 @@ export function evalTalk(step: TalkStep, ctx: { id?: string; locale: string }, f
   if (step.board) issues.push(...visualIssues(step.board, ctx.locale, at));
   if (step.task && !getWidget(step.task.widget)?.interactive) push('error', 'widget.unknown', `Aufgabe mit unbekanntem Widget »${step.task.widget}«.`);
   if (issues.some((i) => i.level === 'error')) return issues;
-  if (step.watch.length) {
-    // the remarks look at the task, else at the interactive board
-    const spec = step.task ?? (step.board?.interactive ? step.board : undefined);
-    if (!spec) push('error', 'talk.watch', 'watch braucht etwas zum Bedienen: eine task oder ein board mit interactive: true.');
-    else {
-      const w = getWidget(spec.widget)!;
-      const scope = safely(() => {
-        const params = w.params.parse(spec.params ?? {});
-        const state = w.init(params, { locale: ctx.locale, seed: 1 });
-        return { ...(w.scope?.(state, params) ?? {}), params, state };
-      });
-      for (const rule of step.watch) {
-        const err = checkSyntax(rule.when);
-        if (err) { push('error', 'predicate.syntax', err); continue; }
-        if (!scope.ok) { push('error', 'talk.watch', scope.error); break; }
-        const res = safely(() => evaluatePredicate(rule.when, scope.value));
-        if (!res.ok) push('error', 'talk.watch', `Bedingung »${rule.when}« wirft im Startzustand: ${res.error}`);
-        else if (res.value) push('warning', 'talk.watch-early', `Bedingung »${rule.when}« gilt schon am Anfang – die Bemerkung käme sofort.`);
-      }
-    }
-  }
+  issues.push(...watchIssues(step.watch, step.task ?? (step.board?.interactive ? step.board : undefined), ctx.locale, at, 'talk'));
   const problem = talkProblem(step);
   if (problem) {
     if (stats) {
@@ -372,6 +374,10 @@ export function evalConcept(c: Concept, file: string | undefined, opts: EvalOpti
       issues.push(...textIssues([{ label: 'body', text: step.body }], c.locale, sat));
       if (step.reveal) issues.push(...textIssues([{ label: 'reveal', text: step.reveal.body }], c.locale, sat));
       if (step.visual) issues.push(...visualIssues(step.visual, c.locale, sat));
+      if (step.watch) {
+        issues.push(...watchIssues(step.watch, step.visual?.interactive ? step.visual : undefined, c.locale, sat, 'explain'));
+        for (const rule of step.watch) issues.push(...textIssues([{ label: 'watch', text: rule.say }], c.locale, sat));
+      }
       continue;
     }
     if (step.kind === 'talk') {

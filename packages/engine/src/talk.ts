@@ -59,9 +59,9 @@ export function talkProblem(s: TalkStep): ProblemStep | null {
 }
 
 /** Index of the next remark whose condition holds and that has not been said yet, or -1. */
-export function watchIndex(s: TalkStep, scope: Record<string, unknown>, said: ReadonlySet<number>): number {
+export function watchIndex(s: Pick<TalkStep, 'watch'>, scope: Record<string, unknown>, said?: ReadonlySet<number>): number {
   return s.watch.findIndex((w, i) => {
-    if (said.has(i)) return false;
+    if (said?.has(i)) return false;
     try {
       return evaluatePredicate(w.when, scope);
     } catch {

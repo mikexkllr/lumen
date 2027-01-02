@@ -44,6 +44,8 @@ export const ImageSchema = z.object({
 /** How deep a step goes: 1 = core idea, 2 = deeper, 3 = expert. Lessons climb, never descend. */
 const Depth = z.number().int().min(1).max(3).optional();
 
+const WatchRules = z.array(z.object({ when: z.string().min(1), say: z.string().min(1) }).strict()).max(5);
+
 export const ExplainStepSchema = z.object({
   kind: z.literal('explain'),
   id: Id.optional(),
@@ -52,6 +54,8 @@ export const ExplainStepSchema = z.object({
   body: z.string().min(1),
   visual: VisualSchema.optional(),
   image: ImageSchema.optional(),
+  /** Live caption: first matching condition on the interactive visual after a move. */
+  watch: WatchRules.optional(),
   /** Active recall: the learner thinks first, then taps to reveal this text. */
   reveal: z.object({ label: z.string().optional(), body: z.string().min(1) }).optional(),
   /** Lesson intro: opens the lesson as a big welcome screen (only at the very start, best with an interactive visual). */
@@ -107,7 +111,7 @@ export const TalkStepSchema = z.object({
   /** What stands on the board. `interactive: true`: the learner may play with it. */
   board: VisualSchema.optional(),
   /** Remarks when the board or the task reaches a state (expression over the widget's scope), each said once. */
-  watch: z.array(z.object({ when: z.string().min(1), say: z.string().min(1) }).strict()).max(5).default([]),
+  watch: WatchRules.default([]),
   /** Something to do on the board, checked like a problem. */
   task: ProblemStepSchema.omit({ kind: true, id: true, depth: true, variants: true, tutor: true, visual: true }).optional(),
   /** Answers to tap; every one gets its own reply. Without any `correct` one they are opinions and every choice goes on. */

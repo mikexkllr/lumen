@@ -9,10 +9,10 @@ import { t, type LintIssue, type WidgetDefinition } from './types.ts';
  * the animated view, the checks and the tutor. Goals are ranges over controls
  * or outputs (`answer`) or a predicate over the same names.
  */
-type SimLabel = { de: string; en: string; es?: string; it?: string };
+type SimLabel = { de: string; en: string; [locale: string]: string };
 
 export function simLabel(label: SimLabel, locale: string) {
-  if (locale === 'es' || locale === 'it') return label[locale] ?? label.en;
+  if (Object.hasOwn(label, locale)) return label[locale];
   return t(locale, label.de, label.en);
 }
 
@@ -107,6 +107,36 @@ export function predatorSeries(birth: number, hunt: number, prey0 = 60, pred0 = 
 }
 
 export const SIM_SCENES: Record<string, SimScene> = {
+  repayment: {
+    title: { de: 'Kredit über 100 €', en: '€100 loan' },
+    controls: [{ id: 'paid', label: { de: 'Getilgt', en: 'Repaid',
+        bg: 'Погасено', cs: 'Splaceno', da: 'Tilbagebetalt', el: 'Αποπληρωμή', es: 'Devuelto', et: 'Tagasi makstud', fi: 'Maksettu', fr: 'Remboursé', ga: 'Aisíoctha', hi: 'चुकाया', hr: 'Otplaćeno', hu: 'Törlesztés', id: 'Dibayar', it: 'Rimborsato', ja: '返済額', ko: '상환액', lt: 'Grąžinta', lv: 'Atmaksāts', mt: 'Imħallas lura', nl: 'Afgelost', pl: 'Spłacono', pt: 'Reembolsado', ro: 'Rambursat', ru: 'Погашено', sk: 'Splatené', sl: 'Odplačano', sv: 'Återbetalt', tr: 'Ödenen', uk: 'Погашено', vi: 'Đã trả', zh: '已还款' }, unit: '€', min: 0, max: 100, step: 5, value: 0 }],
+    outputs: [
+      { id: 'balance', label: { de: 'Guthaben', en: 'Deposit',
+        bg: 'Наличност', cs: 'Zůstatek', da: 'Indestående', el: 'Κατάθεση', es: 'Saldo', et: 'Saldo', fi: 'Saldo', fr: 'Solde', ga: 'Iarmhéid', hi: 'जमा', hr: 'Saldo', hu: 'Egyenleg', id: 'Saldo', it: 'Saldo', ja: '預金残高', ko: '예금 잔액', lt: 'Indėlis', lv: 'Atlikums', mt: 'Bilanċ', nl: 'Saldo', pl: 'Saldo', pt: 'Saldo', ro: 'Sold', ru: 'На счёте', sk: 'Zostatok', sl: 'Stanje', sv: 'Saldo', tr: 'Bakiye', uk: 'На рахунку', vi: 'Số dư', zh: '存款余额' }, unit: '€' },
+      { id: 'debt', label: { de: 'Restschuld', en: 'Debt left',
+        bg: 'Остатък', cs: 'Dluh', da: 'Restgæld', el: 'Υπόλοιπο χρέους', es: 'Deuda pendiente', et: 'Jääkvõlg', fi: 'Velkaa jäljellä', fr: 'Dette restante', ga: 'Fiach fágtha', hi: 'बकाया', hr: 'Preostali dug', hu: 'Tartozás', id: 'Sisa utang', it: 'Debito residuo', ja: '借入残高', ko: '남은 빚', lt: 'Likusi skola', lv: 'Atlikušais parāds', mt: 'Dejn li fadal', nl: 'Restschuld', pl: 'Pozostały dług', pt: 'Dívida restante', ro: 'Datorie rămasă', ru: 'Остаток долга', sk: 'Zvyšný dlh', sl: 'Preostali dolg', sv: 'Kvarvarande skuld', tr: 'Kalan borç', uk: 'Залишок боргу', vi: 'Nợ còn lại', zh: '剩余债务' }, unit: '€' },
+    ],
+    compute: ({ paid }) => ({ balance: 100 - paid, debt: 100 - paid }),
+  },
+  netting: {
+    title: { de: 'Verrechnung', en: 'Netting', es: 'Compensación', it: 'Compensazione' },
+    controls: [{ id: 'back', label: { de: 'B an A', en: 'B to A', es: 'B a A', it: 'Da B ad A' }, unit: '€', min: 0, max: 120, step: 5, value: 50 }],
+    outputs: [
+      { id: 'forward', label: { de: 'A zahlt netto', en: 'A pays net', es: 'Pago neto de A', it: 'Saldo dovuto da A' }, unit: '€' },
+      { id: 'reverse', label: { de: 'B zahlt netto', en: 'B pays net', es: 'Pago neto de B', it: 'Saldo dovuto da B' }, unit: '€' },
+    ],
+    compute: ({ back }) => ({ forward: Math.max(0, 80 - back), reverse: Math.max(0, back - 80) }),
+  },
+  loanRate: {
+    title: { de: 'Jahreszins auf 1.000 €', en: 'Annual interest on €1,000', es: 'Interés anual sobre 1000 €', it: 'Interesse annuo su 1000 €' },
+    controls: [{ id: 'rate', label: { de: 'Neuer Zins', en: 'New rate', es: 'Nuevo tipo', it: 'Nuovo tasso' }, unit: '%', min: 2, max: 12, step: 1, value: 4 }],
+    outputs: [
+      { id: 'interest', label: { de: 'Zinsen pro Jahr', en: 'Annual interest', es: 'Interés anual', it: 'Interesse annuo' }, unit: '€' },
+      { id: 'extra', label: { de: 'Mehr als bei 2 %', en: 'Extra above 2%', es: 'Extra sobre el 2 %', it: 'In più rispetto al 2%' }, unit: '€' },
+    ],
+    compute: ({ rate }) => ({ interest: rate * 10, extra: (rate - 2) * 10 }),
+  },
   fxHedge: {
     title: { de: 'Eine Rechnung in Dollar', en: 'A dollar invoice', es: 'Una factura en dólares', it: 'Una fattura in dollari' },
     controls: [
@@ -755,7 +785,7 @@ export const simWidget: WidgetDefinition<SimParams, SimState, SimAction, SimAnsw
     const out = simCompute(p, s.values);
     const ctl = simControls(p).filter((c) => !c.fixed).map((c) => `${simLabel(c.label, locale)} = ${formatNumber(s.values[c.id], locale)}${c.unit ? ` ${c.unit}` : ''}`);
     const res = simOutputs(p).map((o) => `${simLabel(o.label, locale)} = ${formatNumber(out[o.id], locale)}${o.unit ? ` ${o.unit}` : ''}`);
-    if (locale === 'es' || locale === 'it') return [simLabel(scene.title, locale), ...ctl, ...res].join('. ');
+    if (locale !== 'de' && locale !== 'en') return [scene.title[locale] ?? scene.title.en, ...ctl, ...res].join('. ');
     return t(locale, `Labor »${scene.title.de}«. Regler: ${ctl.join(', ')}. Ergebnis: ${res.join(', ')}.`, `Lab "${scene.title.en}". Controls: ${ctl.join(', ')}. Result: ${res.join(', ')}.`);
   },
   validateState(s, p) {

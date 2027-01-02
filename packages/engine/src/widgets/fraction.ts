@@ -5,6 +5,7 @@ import { t, type LintIssue, type WidgetDefinition } from './types.ts';
 const Params = z.object({
   /** Number of equal parts (up to 24; a square grid up to 100, e.g. 10 × 10 for percent). */
   parts: z.number().int().min(1).max(100),
+  showShare: z.boolean().optional(),
   /** bar · circle (pizza) · square (grid) · triangle · hexagon. Every part has the same area. */
   shape: z.enum(['bar', 'circle', 'square', 'triangle', 'hexagon']).default('bar'),
   shaded: z.array(z.number().int().min(0)).default([]),
